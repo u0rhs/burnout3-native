@@ -1,4 +1,4 @@
-# decomp 953597f507
+# decomp ec76eaf141
 address	size	kind	c	name
 00100000	4	crt0	none	func_00100000
 00100008	528	crt0	none	_start

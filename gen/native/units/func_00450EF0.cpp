@@ -54,7 +54,8 @@ struct UnkStruct_00450EF0_vo {
 struct UnkStruct_00450EF0_pad { unsigned char pad_0[0x1B4]; b3host::gp<UnkStruct_00450EF0_vo> field_1B4; };
 struct UnkStruct_D_0051BA88 { b3host::gp<UnkStruct_00450EF0_pad> field_0; unsigned char pad_4[0xC]; };
 struct UnkStruct_00450EF0_loc {
-    int field_0;
+    short field_0;
+    unsigned char pad_2[2];
     unsigned char pad_4[8];
     ps2f field_C;
     unsigned char pad_10[0x3C];
