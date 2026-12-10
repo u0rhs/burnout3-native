@@ -446,7 +446,7 @@ TEST(pages_of_nineteen) {   // carpacks: CUSTOM / BETA in pages of 19, each a se
     CHECK(cars[0].code() == 10 && cars[18].code() == 10 && cars[19].code() == 12 && cars[38].code() == 14 && cars[39].code() == 14);
     CHECK(cars[40].code() == 11 && cars[42].code() == 11 && cars[42].gtid_name() == "XBETCAR3" && cars[39].gtid_name() == "XCUSCAR40");
     CHECK(extra_series_cars(cars, 12).size() == 19 && extra_series_cars(cars, 14).size() == 2 && extra_series_cars(cars, 11).size() == 3);
-    CHECK(kExtraPageCars + 2 <= kExtraListRoom && kExtraPagesMax == 11);   // (200 CUSTOM cars: 11 pages)
+    CHECK(kExtraPageCars + 2 <= kExtraListRoom && kCustomPagesMax == 106 && kBetaPagesMax == 3);   // (carlist: 2000 CUSTOM cars)
     const std::vector<int> order = extra_series_order(cars);
     CHECK(order == std::vector<int>({10, 12, 14, 11}));
     CHECK(extra_next_series(8, 8, order) == 10 && extra_next_series(10, 8, order) == 12 && extra_next_series(14, 8, order) == 11 &&
@@ -454,11 +454,61 @@ TEST(pages_of_nineteen) {   // carpacks: CUSTOM / BETA in pages of 19, each a se
     CHECK(extra_prev_series(11, 8, order) == 14 && extra_prev_series(12, 8, order) == 10 && extra_prev_series(10, 8, order) == 8);
     CHECK(extra_series_kind(14) == kCustomSeries && extra_series_page(14) == 2 && extra_series_kind(13) == kBetaSeries && extra_series_page(13) == 1);
     CHECK(gtid_compress("XCUSCAR200") != gtid_compress("XCUSCAR20") && std::string("XCUSCAR200").size() <= 12);   // (12 characters)
-    // the cap: 200 CUSTOM cars
-    std::vector<ExtraCar> many(205), dropped;
-    for (std::size_t i = 0; i < many.size(); ++i) many[i].source = std::to_string(1000 + i);
+    // carlist: the cap, 2000 CUSTOM cars: XCUS/CAR2000 (11 characters), every series code 10..127 (a row's class: a signed
+    // byte) and each a series of its own, 1.5.1's codes unchanged, every car's string id below custom_soundtrack.h's 0xF000
+    std::vector<ExtraCar> many(2005), dropped;
+    for (std::size_t i = 0; i < many.size(); ++i) many[i].source = std::to_string(10000 + i), many[i].donor_cls = "COMP", many[i].donor_car = "CAR1";
     extra_assign_slots(many, kCustomCarsMax, &dropped);
-    CHECK(many.size() == 200 && dropped.size() == 5 && many.back().page == 10 && many.back().code() == 30);
+    CHECK(many.size() == 2000 && dropped.size() == 5 && many.back().page == 105 && many.back().code() == 109);
+    CHECK(many.back().gtid_name() == "XCUSCAR2000" && gtid_text(many.back().id()) == "XCUSCAR2000" && many.back().id() != many[199].id());
+    CHECK(many[199].code() == 30 && many[58 * 19].code() == 126 && many[59 * 19].code() == 17);   // (200 cars: 10 .. 30 as before)
+    std::vector<int> seen;
+    for (int kind : {kCustomSeries, kBetaSeries})
+        for (int page = 0; page < extra_pages_max(kind); ++page) {
+            const int c = extra_page_series(kind, page);
+            CHECK(c >= 10 && c <= 127 && extra_series(c) && extra_series_kind(c) == kind && extra_series_page(c) == page);
+            CHECK(std::find(seen.begin(), seen.end(), c) == seen.end());
+            seen.push_back(c);
+        }
+    CHECK(extra_page_series(kBetaSeries, 0) == 11 && extra_page_series(kBetaSeries, 2) == 15 && extra_page_series(kCustomSeries, 1) == 12);
+    for (int c = 0; c < 256; ++c) CHECK(extra_series(c) == (std::find(seen.begin(), seen.end(), c) != seen.end()));
+    CHECK(kExtraStringCar0 + std::uint32_t(kExtraCarsMax) < 0xF000u && kExtraStringBase + 127u - kCustomSeries < kExtraStringCar0);
+    CHECK(extra_series_order(many).size() == 106 && extra_series_cars(many, 109).size() == 2000 - 105 * 19);
+    CHECK(many.back().disc_base() == "PVEH/XCUS/CAR2000." && extra_alias(many, {}, "PVEH/XCUS/CAR200.HWD") == "PVEH/COMP/CAR1.HWD");
+}
+
+// carlist: the vehicle list's plan when the game's own list leaves no room (a pack's VLIST.BIN)
+TEST(vehicle_list_room) {
+    CHECK(gtid_text(gtid_compress("COMPCAR1")) == "COMPCAR1" && gtid_text(gtid_compress("TSPC_CAR-6/")) == "TSPC_CAR-6/" && gtid_text(0).empty());
+    CHECK(vlist_class_of(gtid_compress("COMPCAR1")) == 0 && vlist_class_of(gtid_compress("HEVYCAR3")) == 6 &&
+          vlist_class_of(gtid_compress("TRAFCAR1")) == 7 && vlist_class_of(gtid_compress("TSPCCAR1")) == 8 &&
+          vlist_class_of(gtid_compress("XCUSCAR1")) == 9);
+    std::vector<std::uint8_t> file(kVlistBytes, 0);
+    file[4] = 127;
+    CHECK(vlist_file_count(file) == 127);
+    file[4] = 129;
+    CHECK(vlist_file_count(file) == -1 && vlist_file_count(std::vector<std::uint8_t>(16, 0)) == -1);
+    // the list: race cars of classes 0, 1, 6, traffic (not driveable, and one driveable traffic vehicle), a pack's two
+    // additions (driveable, neither a race car nor a traffic vehicle)
+    auto e = [](const char* name, bool drv, bool race, bool traffic) {
+        VlistEntry v;
+        v.id = gtid_compress(name), v.driveable = drv, v.race_car = race, v.traffic = traffic, v.cls = vlist_class_of(v.id);
+        return v;
+    };
+    const std::vector<VlistEntry> game = {e("COMPCAR1", true, true, false),  e("COMPCAR2", true, true, false), e("COMPCAR11", false, false, true),
+                                          e("MSCLCAR1", true, true, false),  e("HEVYCAR1", true, true, false), e("HEVYCAR36", true, false, true),
+                                          e("TSPCCAR1", false, false, true), e("TRAFCAR1", true, false, false), e("TRAFCAR2", true, false, false)};
+    // a race: the pack's additions only, from the end; never more than asked; none chosen by a slot
+    CHECK(vlist_leave_out(game, 1, {}, {}, false) == std::vector<int>({8}));
+    CHECK(vlist_leave_out(game, 2, {}, {}, false) == std::vector<int>({7, 8}));
+    CHECK(vlist_leave_out(game, 5, {}, {}, false) == std::vector<int>({7, 8}));
+    CHECK(vlist_leave_out(game, 2, {gtid_compress("TRAFCAR2")}, {}, false) == std::vector<int>({7}));
+    // SELECT CAR's page: then the race cars of classes not kept (from the end), never a chosen car, traffic or a kept class
+    CHECK(vlist_leave_out(game, 3, {}, {0}, true) == std::vector<int>({4, 7, 8}));
+    CHECK(vlist_leave_out(game, 9, {}, {0}, true) == std::vector<int>({3, 4, 7, 8}));
+    CHECK(vlist_leave_out(game, 9, {gtid_compress("MSCLCAR1")}, {0, 8}, true) == std::vector<int>({4, 7, 8}));
+    CHECK(vlist_leave_out(game, 9, {}, {0, 1, 6}, true) == std::vector<int>({7, 8}));
+    CHECK(vlist_leave_out(game, 0, {}, {}, true).empty());
 }
 
 TEST(words_in_the_games_languages) {

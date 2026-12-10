@@ -48,13 +48,20 @@ struct Config {
     // getmods: GET MODS' ONLINE LIST (on: the page asks GitHub for the port's current mod list when it opens; off: the
     // list shipped with the release, no request). Written only when off (mod_catalogue = 0).
     bool mod_catalogue = true;
+    // whatsnew: the release this launcher last started as ("1.5.1"): another one (or none, with launcher.ini there)
+    // opens the WHAT'S NEW page once (notes.h open_after_update). Written when set.
+    std::string seen_version;
+    // hdpackdl: the folder the HD Textures page's Download and install puts the pack in (its SLUS-21050 folder inside
+    // it; UTF-8); empty: hdpack::default_install (<user data>/hd-pack). Written only when set.
+    std::string hd_pack_install;
     bool operator==(const Config&) const = default;
 };
 std::string config_to_ini(const Config& c);
 Config config_from_ini(std::string_view text);           // unknown keys ignored
-// portable mode (1.3.0): game_dir, saves_dir and the Steam pictures that lie inside `install` (the launcher's folder)
-// are written as "<install>/..." and read back against it (b3port/user_dir.h): load_config / save_config do it with the
-// program's own folder, so a USB stick whose drive letter changes still finds them
+// portable mode (1.3.0): game_dir, saves_dir, the Steam pictures (and hdpackdl's hd_pack_install) that lie inside
+// `install` (the launcher's folder) are written as "<install>/..." and read back against it (b3port/user_dir.h):
+// load_config / save_config do it with the program's own folder, so a USB stick whose drive letter changes still finds
+// them
 void config_paths_to_install(Config& c, const fs::path& install);
 void config_paths_from_install(Config& c, const fs::path& install);
 bool load_config(const fs::path& path, Config& c);       // false: no file (c unchanged)

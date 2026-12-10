@@ -171,7 +171,8 @@ foreach ($r in $runs) {
     $a = @("--game", $Game, "--keys", $r.keys, "--record-pad", (Join-Path $dir "pads.txt"))
     if ($r.keys2) { $a += @("--keys2", $r.keys2) }
     if ($Offscreen) { $a += @("--offscreen", "--no-pace", "--render-args", ("--settings " + (Join-Path $user "pc_settings.ini"))) }
-    else { $a += @("--pace-from", [string]$r.pace_from) }
+    # (the window too: the renderer reads the run's settings, never the player's own pc_settings.ini in the data folder)
+    else { $a += @("--pace-from", [string]$r.pace_from, "--render-args", ("--settings " + (Join-Path $user "pc_settings.ini"))) }
     $argLine = ($a | ForEach-Object { Quote $_ }) -join " "
     $saved = @{}
     foreach ($k in $envs.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k, "Process"); [Environment]::SetEnvironmentVariable($k, $envs[$k], "Process") }

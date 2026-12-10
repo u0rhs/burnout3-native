@@ -34,10 +34,8 @@ game data.
   shows the same).
 - DRIVER LABELS show the names the game gives its rivals; on the US disc they are DRIVER1 to DRIVER5.
 - Night and rain (SETTINGS > EXTRAS > EXPERIMENTAL) are experimental: still being finished, so expect bugs. They change
-  only the picture and sound, so their races count as usual. Known so far, and being fixed for the next update: in
-  the distance, the light from street lamps and headlights appears late (it fills in as you get closer), and there is
-  a slight haze in the distance at night. Tell us what you think and what looks wrong; suggestions and help with night
-  mode are very welcome.
+  only the picture and sound, so their races count as usual. Tell us what you think and what looks wrong; suggestions
+  and help with night mode are very welcome.
 - The Signature Takedown's flash (issue #17) is still being looked into.
 - Cars far ahead fade in over the last stretch of the game's draw distance instead of popping in. Tell us if any
   still pop in.

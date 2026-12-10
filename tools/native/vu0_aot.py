@@ -97,6 +97,33 @@ def has(dest, lane):
     return (dest >> (3 - lane)) & 1
 
 
+def sq4(reg, lanes):
+    """vu0fast: SQ / SQI / SQD's dest lanes of VF reg into data memory m as one 16-byte store"""
+    return "store4<%du>(m, c.vf[%d]);" % (sum(1 << l for l in lanes), reg)
+
+
+def wb4(dest, lanes, val):
+    """vu0fast: a register's dest lanes written as one 16-byte store (vu0_aot_rt.h store4v); val(l): lane l's value"""
+    m = sum(1 << l for l in lanes)
+    vals = ", ".join(val(l) if l in lanes else "0u" for l in range(4))
+    if dest == "c.acc":   # ACC: the function's local A
+        return "A = v4_set(%s);" % vals if m == 15 else "A = v4_blend<%du>(A, v4_set(%s));" % (m, vals)
+    return "store4v<%du>(%s, %s);" % (m, dest, vals)
+
+
+# vu0fast (2026-12-10): clamp elision. retail's VCALLMS entries -- every `vcallms` immediate in the decomp's assembly
+# (36 sites; the immediate / 8 is the pair; no vcallmsr, no .word forms): the four images are entered only there by
+# retail code. For each image a second form of its program is generated, entered at these pairs only, in which a
+# four-lane FMAC skips clamp255 on an operand whose dest lanes are proven finite (exponent below 255) on every path from
+# such an entry: clamp255 is the identity there, so the results are the same. Every other entry (a code mod, a path
+# never seen) runs the first form, which clamps every operand as before. Finite: a result of an FMAC / OPMULA / OPMSUB
+# (hw and ref give Fmax for an overflow), ITOF, ABS, and of MAX / MIN of finite inputs, VF0; a MOVE / MR32 copies its
+# source lanes' state; a load, FTOI, MFIR, MFP and every register at an entry are unknown.
+KNOWN_ENTRIES = (0, 5, 12, 24, 39, 113, 114, 123, 124, 170, 179, 251, 292, 301, 307, 315, 323, 330, 338, 347, 362, 437,
+                 442, 447)
+_CUR = {}   # the pair being decoded: its clamp operands ("need") and register effects ("eff"), for _finite_states
+
+
 class Unsupported(Exception):
     pass
 
@@ -108,7 +135,7 @@ def upper_slot(up):
     uop = up & 0x3F
     uop2 = (((up >> 6) & 0x1F) << 2) | (up & 3)
     vf = lambda r, l: "c.vf[%d][%d]" % (r, l)
-    acc = lambda l: "c.acc[%d]" % l
+    acc = lambda l: "v4_lane<%d>(A)" % l   # vu0fast: ACC is the function's local A (a register)
 
     def fmac(kind, lane, a, b):
         return {0: "fr::add(%s, %s)" % (a, b), 1: "fr::sub(%s, %s)" % (a, b),
@@ -121,6 +148,13 @@ def upper_slot(up):
     def arith(kind, scalar, bc, to_acc):
         # ures[l] for the dest lanes; the others are not written (VF) or keep ACC (all lanes written back = same)
         pre = []
+        dest = "ACC" if to_acc else ufd
+        if dest != 0 and lanes:
+            if kind in (4, 5):   # MAX / MIN: one of the inputs
+                b_src = None if scalar else (uft, (lambda l: bc) if bc is not None else (lambda l: l))
+                _CUR["eff"].append((dest, lanes, "cond", [(ufs, lambda l: l), b_src]))
+            else:
+                _CUR["eff"].append((dest, lanes, "fin", None))
         if scalar == "Q":
             pre.append("const std::uint32_t us = rt.qread();")
             sb = "us"
@@ -136,17 +170,25 @@ def upper_slot(up):
             else:
                 bexpr, shape = "c.vf[%d]" % uft, "vv"
             mask = sum(1 << l for l in lanes)
-            pre.append("alignas(16) std::uint32_t uv[4];")
-            pre.append("fr4::%s_%s(uv, %sc.vf[%d], %s, %du);" % (name, shape, "c.acc, " if kind in (2, 3) else "", ufs, bexpr, mask))
-            for l in lanes:
-                pre.append("const std::uint32_t u%d = uv[%d];" % (l, l))
+            # vu0fast: the operands whose clamp255 the fast form may skip, in the template's order (ACC, a, b)
+            need = [("ACC", mask)] if kind in (2, 3) else []
+            need.append((ufs, mask))
+            need.append((None, 0) if scalar else ((uft, 1 << bc) if bc is not None else (uft, mask)))
+            _CUR["need"] = need
+            pre.append("const V4 uv = fr4::%s_%s_r<@CL@>(%sc.vf[%d], %s, %du);" % (name, shape, "A, " if kind in (2, 3) else "", ufs, bexpr, mask))
+            # vu0fast: the result in a register: ACC kept there, a VF register written as one store, the flags from it
+            if to_acc:
+                w = ["A = uv;" if mask == 15 else "A = v4_blend<%du>(A, uv);" % mask]
+            else:
+                w = [] if ufd == 0 else ["store4<%du>(c.vf[%d], uv);" % (mask, ufd)]
+            if kind not in (4, 5):
+                w.append("rt.push_flags(mac4<%du>(uv));" % mask)
+            return pre, w
         else:
             for l in lanes:
                 b = sb if scalar else (vf(uft, bc) if bc is not None else vf(uft, l))
                 pre.append("const std::uint32_t u%d = %s;" % (l, fmac(kind, l, vf(ufs, l), b)))
-        w = []
-        for l in lanes:
-            w.append("%s = u%d;" % (acc(l) if to_acc else vf(ufd, l), l))
+        w = [wb4("c.acc" if to_acc else "c.vf[%d]" % ufd, lanes, lambda l: "u%d" % l)] if lanes else []
         if not to_acc and ufd == 0:
             w = []   # VF0 is never written (the flags still are)
         if kind not in (4, 5):
@@ -168,13 +210,15 @@ def upper_slot(up):
             return arith(k, s, None, False)
         if uop == 0x2E:   # OPMSUB fd.xyz = ACC - fs.yzx * ft.zxy; flags over every dest lane (w keeps fd.w)
             a1, a2 = [1, 2, 0], [2, 0, 1]
+            if ufd:
+                _CUR["eff"].append((ufd, [l for l in lanes if l < 3], "fin", None))
             for l in lanes:
                 if l < 3:
                     comp.append("const std::uint32_t u%d = fr::msub(%s, %s, %s);" % (l, acc(l), vf(ufs, a1[l]), vf(uft, a2[l])))
                 else:
                     comp.append("const std::uint32_t u3 = %s;" % vf(ufd, 3))
-            if ufd:
-                wb += ["%s = u%d;" % (vf(ufd, l), l) for l in lanes]
+            if ufd and lanes:
+                wb.append(wb4("c.vf[%d]" % ufd, lanes, lambda l: "u%d" % l))
             wb.append("rt.push_flags(%s);" % (" | ".join("lane_mac(u%d, %d)" % (l, l) for l in lanes) or "0"))
             return comp, wb
         raise Unsupported("upper op %02X" % uop)
@@ -187,16 +231,20 @@ def upper_slot(up):
     if 0x10 <= uop2 <= 0x17:   # ITOF / FTOI
         fb = [0, 4, 12, 15][uop2 & 3]
         fn = "itof" if uop2 < 0x14 else "ftoi"
+        if uft:
+            _CUR["eff"].append((uft, lanes, "fin" if fn == "itof" else "unk", None))
         for l in lanes:
             comp.append("const std::uint32_t u%d = %s(%s, %d);" % (l, fn, vf(ufs, l), fb))
-        if uft:
-            wb += ["%s = u%d;" % (vf(uft, l), l) for l in lanes]
+        if uft and lanes:
+            wb.append(wb4("c.vf[%d]" % uft, lanes, lambda l: "u%d" % l))
         return comp, wb
     if uop2 == 0x1D:   # ABS
+        if uft:
+            _CUR["eff"].append((uft, lanes, "fin", None))
         for l in lanes:
             comp.append("const std::uint32_t u%d = fr::clamp(%s) & 0x7FFFFFFFu;" % (l, vf(ufs, l)))
-        if uft:
-            wb += ["%s = u%d;" % (vf(uft, l), l) for l in lanes]
+        if uft and lanes:
+            wb.append(wb4("c.vf[%d]" % uft, lanes, lambda l: "u%d" % l))
         return comp, wb
     if uop2 == 0x1F:   # CLIP
         comp.append("std::uint32_t ucl = 0; { const float aw = b3fp::flt(fr::clamp(%s) & 0x7FFFFFFFu);" % vf(uft, 3))
@@ -214,12 +262,14 @@ def upper_slot(up):
         return arith(k, s, None, True)
     if uop2 == 0x2E:   # OPMULA ACC.xyz = fs.yzx * ft.zxy
         a1, a2 = [1, 2, 0], [2, 0, 1]
+        _CUR["eff"].append(("ACC", [l for l in lanes if l < 3], "fin", None))
         for l in lanes:
             if l < 3:
                 comp.append("const std::uint32_t u%d = fr::mul(%s, %s);" % (l, vf(ufs, a1[l]), vf(uft, a2[l])))
             else:
                 comp.append("const std::uint32_t u3 = %s;" % acc(3))
-        wb += ["%s = u%d;" % (acc(l), l) for l in lanes]
+        if lanes:
+            wb.append(wb4("c.acc", lanes, lambda l: "u%d" % l))
         wb.append("rt.push_flags(%s);" % (" | ".join("lane_mac(u%d, %d)" % (l, l) for l in lanes) or "0"))
         return comp, wb
     raise Unsupported("upper op2 %02X" % uop2)
@@ -242,11 +292,13 @@ def lower_slot(pc, lo, up):
     run, wb = [], []
     vi_writes = []   # (reg, value expr, eligible) in write order (lvi2 first, then lvi)
 
-    def lres(src_of_lane, reg):
+    def lres(src_of_lane, reg, copy=None):
+        if reg and lanes:   # vu0fast: a MOVE / MR32 copies its source lanes' state (copy = (reg, lane map)), others unknown
+            _CUR["eff"].append((reg, lanes, "copy" if copy else "unk", copy))
         for l in lanes:
             run.append("const std::uint32_t l%d = %s;" % (l, src_of_lane(l)))
-        if reg:
-            wb.extend("%s = l%d;" % (vf(reg, l), l) for l in lanes)
+        if reg and lanes:
+            wb.append(wb4("c.vf[%d]" % reg, lanes, lambda l: "l%d" % l))
 
     def lvi(reg, expr, eligible=True):
         run.append("const std::uint16_t lv = static_cast<std::uint16_t>(%s);" % expr)
@@ -276,9 +328,9 @@ def lower_slot(pc, lo, up):
                 raise Unsupported("lower op1 %02X" % lop)
         else:
             if lop2 == 0x30:     # MOVE (lower NOP: no dest lanes)
-                lres(lambda l: vf(lis, l), lit)
+                lres(lambda l: vf(lis, l), lit, (lis, lambda l: l))
             elif lop2 == 0x31:   # MR32
-                lres(lambda l: vf(lis, (l + 1) & 3), lit)
+                lres(lambda l: vf(lis, (l + 1) & 3), lit, (lis, lambda l: (l + 1) & 3))
             elif lop2 == 0x34:   # LQI
                 run.append("const std::uint32_t* m = rt.qw(%s);" % vis(lis))
                 lres(lambda l: "m[%d]" % l, lit)
@@ -290,12 +342,12 @@ def lower_slot(pc, lo, up):
                 lvi2(lis, "la")
             elif lop2 == 0x35:   # SQI
                 if lanes:
-                    run.append("{ std::uint32_t* m = rt.qw(%s); %s }" % (vis(lit), " ".join("m[%d] = %s;" % (l, vf(lis, l)) for l in lanes)))
+                    run.append("{ std::uint32_t* m = rt.qw(%s); %s }" % (vis(lit), sq4(lis, lanes)))
                 lvi2(lit, "%s + 1" % vis(lit))
             elif lop2 == 0x37:   # SQD
                 run.append("const std::uint16_t la = static_cast<std::uint16_t>(%s - 1);" % vis(lit))
                 if lanes:
-                    run.append("{ std::uint32_t* m = rt.qw(la); %s }" % " ".join("m[%d] = %s;" % (l, vf(lis, l)) for l in lanes))
+                    run.append("{ std::uint32_t* m = rt.qw(la); %s }" % sq4(lis, lanes))
                 lvi2(lit, "la")
             elif lop2 in (0x38, 0x39, 0x3A):   # DIV, SQRT, RSQRT
                 run.append("{ const std::uint32_t n = %s, d = %s; std::uint32_t st = 0; if (rt.qp) rt.commit_q();" % (vf(lis, lfsf), vf(lit, lftf)))
@@ -338,7 +390,7 @@ def lower_slot(pc, lo, up):
         elif lop == 0x01:   # SQ
             if lanes:
                 run.append("{ std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(%s + (%d))); %s }" % (
-                    vis(lit), s11(lo), " ".join("m[%d] = %s;" % (l, vf(lis, l)) for l in lanes)))
+                    vis(lit), s11(lo), sq4(lis, lanes)))
         elif lop == 0x04:   # ILW
             if lanes:
                 run.append("const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(%s + (%d)));" % (vis(lis), s11(lo)))
@@ -467,18 +519,129 @@ def _reach_exact(start, succ, k):
     return cur
 
 
+_VF_REF = re.compile(r"c\.vf\[(\d+)\]")
+_VI_REF = re.compile(r"c\.vi\[(\d+)\]|rt\.(?:write_vi|set_vi|branch_vi)\((\d+)")
+_VF_SET = re.compile(r"store4v?<\d+u>\(c\.vf\[(\d+)\]|c\.vf\[(\d+)\]\[\d\] =(?!=)")
+_VI_SET = re.compile(r"rt\.(?:write_vi|set_vi)\((\d+)|c\.vi\[(\d+)\] =(?!=)")
+
+
+def _reg_masks(n, succ, dec):
+    """vu0fast: per entry pair, the VF / VI registers any pair reachable from it names (read or written; the control flow
+    over-approximated as for the flags), and of those the ones a pair writes -> [(vf named, vf written, vi named, vi
+    written)]. Vu0Unit copies the named ones into the program's core and the written ones back (a register no reachable
+    pair names keeps its value in the EE's file, one none writes keeps it too: the same as a copy in and out)."""
+    named = {}
+    for p in range(n):
+        d = dec[p]
+        m4 = [0, 0, 0, 0]
+        if isinstance(d, tuple):
+            for line in d[0] + d[1] + d[2] + d[3]:
+                for m in _VF_REF.finditer(line):
+                    m4[0] |= 1 << int(m.group(1))
+                for m in _VF_SET.finditer(line):
+                    m4[1] |= 1 << int(m.group(1) or m.group(2))
+                for m in _VI_REF.finditer(line):
+                    m4[2] |= 1 << (int(m.group(1) or m.group(2)) & 15)
+                for m in _VI_SET.finditer(line):
+                    m4[3] |= 1 << (int(m.group(1) or m.group(2)) & 15)
+        named[p] = m4
+    out = []
+    for e in range(n):
+        seen, stack = set(), [e]
+        acc = [0, 0, 0, 0]
+        while stack:
+            p = stack.pop()
+            if p == -1 or p in seen:
+                continue
+            seen.add(p)
+            acc = [x | y for x, y in zip(acc, named[p])]
+            stack.extend(succ.get(p, []))
+        if acc[1] & ~acc[0] or acc[3] & ~acc[2]:
+            sys.exit("vu0_aot: a written register not named (the register masks' patterns)")
+        out.append(tuple(acc))
+    return out
+
+
+_NOW_CALLS = re.compile(r"rt\.(commit_flags|commit_clip|commit_q_due|commit_p_due|finish)\(\)")
+_NOW_ARGS = re.compile(r"rt\.(push_flags|push_clip|write_vi|branch_vi)\(")
+
+
+def nowify(line):
+    """vu0fast: the pair count is the function's local `now` (vu0_aot_rt.h), passed to the runtime calls that use it"""
+    line = _NOW_CALLS.sub(r"rt.\1(now)", line)
+    line = _NOW_ARGS.sub(r"rt.\1(now, ", line)
+    return line.replace("rt.now", "now")
+
+
+def _finite_states(n, succ, effs, entries):
+    """vu0fast: per pair, the lanes known finite on arriving there from any of `entries` (a must-analysis over the
+    over-approximated control flow): {reg: 4-bit lane mask}, reg a VF number or "ACC"; None for a pair no entry reaches"""
+    regs = list(range(32)) + ["ACC"]
+    unknown = {r: (0xF if r == 0 else 0) for r in regs}
+
+    def transfer(st, eff):
+        out = dict(st)
+        for part in eff:   # the lower slot's effects, then the upper's (the upper wins a register both write)
+            for dest, lanes, kind, src in part:
+                for l in lanes:
+                    if kind == "fin":
+                        ok = True
+                    elif kind == "unk":
+                        ok = False
+                    elif kind == "copy":
+                        ok = bool((st[src[0]] >> src[1](l)) & 1)
+                    else:   # cond: every input lane finite (None: Q / I, unknown)
+                        ok = all(x is not None and (st[x[0]] >> x[1](l)) & 1 for x in src)
+                    out[dest] = (out[dest] | (1 << l)) if ok else (out[dest] & ~(1 << l))
+        out[0] = 0xF
+        return out
+
+    state = {}
+    work = []
+    for e in entries:
+        state[e] = dict(unknown)
+        work.append(e)
+    while work:
+        p = work.pop()
+        out = transfer(state[p], effs[p])
+        for q in succ.get(p, []):
+            if q == -1:
+                continue
+            if q not in state:
+                state[q] = dict(out)
+                if q in entries:
+                    state[q] = {r: state[q][r] & unknown[r] for r in regs}
+                work.append(q)
+            else:
+                new = {r: state[q][r] & out[r] for r in regs}
+                if new != state[q]:
+                    state[q] = new
+                    work.append(q)
+    return state
+
+
 def gen_image(name, lower, upper, n):
     out = []
-    W = out.append
+    W = lambda x: out.append(nowify(x))
     # first pass: decode every pair
     dec, branches, ebits = {}, {}, {}
+    effs, needs = {}, {}
     for p in range(n):
         lo, up = lower[p], upper[p]
         try:
+            _CUR.clear()
+            _CUR["eff"] = []
             uc, uw = upper_slot(up)
+            up_eff, need = _CUR["eff"], _CUR.get("need")
+            _CUR.clear()
+            _CUR["eff"] = []
             lr, lw, br = lower_slot(p, lo, up)
+            effs[p] = ([] if (up >> 31) & 1 else _CUR["eff"], up_eff)   # (an I-bit pair's lower is the I literal)
+            needs[p] = need
         except Unsupported as ex:
             dec[p] = ex
+            effs[p] = ([], [])
+            needs[p] = None
             branches[p] = None
             ebits[p] = 0
             continue
@@ -505,75 +668,112 @@ def gen_image(name, lower, upper, n):
             if _reach_exact(p, succ, k) & cond:
                 vi_hist.add(p)
                 break
-    W("bool run_%s(Core& c, std::uint32_t* data, std::uint32_t entry) {" % name)
-    W("    Rt rt(c, data);")
-    W("    const std::uint64_t fb = rt.flag_commits; (void)fb;")
-    W("    bool bp = false, ending = false;")
-    W("    (void)bp; (void)ending;")
-    W("    switch (entry & 511u) {")
-    for p in range(n):
-        W("    case %d: goto P%d;" % (p, p))
-    W("    default: return false;")
-    W("    }")
-    for p in range(n):
-        W("P%d: {" % p)
-        d = dec[p]
-        if not isinstance(d, tuple):
-            W('    b3host::fatal("vu0 aot: %s pair %d: %s (the interpreter refuses it too)");' % (name, p, d))
+    masks = _reg_masks(n, succ, dec)
+    W("const RegMask kMasks_%s[%d] = {%s};" % (name, n, ", ".join("{0x%08Xu, 0x%08Xu, 0x%04Xu, 0x%04Xu}" % m for m in masks)))
+    entries = [e for e in KNOWN_ENTRIES if e < n]
+    fin = _finite_states(n, succ, effs, set(entries))
+    skipped = [0]
+
+    def clamp_args(p):
+        """vu0fast: the template arguments of pair p's four-lane FMAC in the fast form (true: clamp that operand)"""
+        st = fin.get(p)
+        out = []
+        for reg, lm in needs[p]:
+            ok = st is not None and reg is not None and (st[reg] & lm) == lm
+            skipped[0] += ok
+            out.append("false" if ok else "true")
+        return ", ".join(out)
+
+    def emit(form):   # form "safe": every entry, every clamp; "fast": the known entries, the proven clamps skipped
+        fast = form == "fast"
+        W("bool run_%s_%s(Core& c, std::uint32_t* data, std::uint32_t entry) {" % (name, form))
+        W("    Rt rt(c, data);")
+        W("    std::uint64_t now = 0;")
+        W("    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch")
+        W("    const std::uint64_t fb = rt.flag_commits; (void)fb;")
+        W("    bool bp = false, ending = false;")
+        W("    (void)bp; (void)ending;")
+        W("    switch (entry & 511u) {")
+        for p in (entries if fast else range(n)):
+            W("    case %d: goto P%d;" % (p, p))
+        W("    default: return false;")
+        W("    }")
+        for p in range(n):
+            W(("P%d: __attribute__((unused)); {" if fast else "P%d: {") % p)   # (the fast form: a pair no retail entry reaches is never jumped to)
+            d = dec[p]
+            if not isinstance(d, tuple):
+                W('    b3host::fatal("vu0 aot: %s pair %d: %s (the interpreter refuses it too)");' % (name, p, d))
+                W("}")
+                continue
+            uc, uw, lr, lw, br = d
+            uc = [x.replace("<@CL@>", "<%s>" % clamp_args(p) if fast and needs[p] else "") for x in uc]
+            if push[p] and p not in live:
+                uw = [x for x in uw if "rt.push_flags" not in x]   # a push nobody can observe (see above)
+            if p not in vi_hist:
+                lw = [x.replace("rt.write_vi(", "rt.set_vi(") for x in lw]
+            parts = []
+            if p in flag_slot:
+                parts.append("rt.commit_flags();")
+            if has_clip:
+                parts.append("rt.commit_clip();")
+            if has_q and (status_read or any("rt.qread()" in x for x in uc)):
+                # vu0fast: a due Q is committed where it is read (the Q-form FMACs) instead of at every pair. The same: Q is
+                # read only there, a DIV / SQRT / RSQRT and WAITQ commit a pending one themselves, the launch's end commits
+                # it, and its STATUS bits (D / I and their sticky copies) are not read inside a launch (no FSxxx: else the
+                # per-pair commit stays, status_read)
+                parts.append("rt.commit_q_due();")
+            if has_p:
+                parts.append("rt.commit_p_due();")
+            for x in parts:
+                W("    " + x)
+            if br and br[0] == "cond":
+                W("    bool taken = false;")
+            for l in uc:
+                W("    " + l)
+            if lr or lw:
+                W("    {")
+                for l in lr:
+                    W("        " + l)
+                for l in lw:
+                    W("        " + l)
+                W("    }")
+            for l in uw:
+                W("    " + l)
+            W("    ++rt.now;")
+            # epilogue (Vu1::run's tail)
+            nxt = (p + 1) & 511
+            prev = branches.get(p - 1) if p > 0 else None
+            if p > 0 and ebits.get(p - 1):
+                tgt = ("bp ? %du : %du" % (prev[2], nxt)) if prev else ("%du" % nxt)
+                W("    if (ending) { c.tpc = %s; fr4::v4_store(c.acc, A); rt.finish(); return true; }" % tgt)
+            if ebits[p]:
+                W("    ending = true;")
+            if prev:
+                W("    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P%d; }" % prev[2])
+            if br:
+                if br[0] == "always":
+                    W("    bp = true;")
+                else:
+                    W("    bp = taken;")
+            if nxt >= n:
+                W('    b3host::fatal("vu0 aot: %s ran past its last pair");' % name)
             W("}")
-            continue
-        uc, uw, lr, lw, br = d
-        if push[p] and p not in live:
-            uw = [x for x in uw if "rt.push_flags" not in x]   # a push nobody can observe (see above)
-        if p not in vi_hist:
-            lw = [x.replace("rt.write_vi(", "rt.set_vi(") for x in lw]
-        parts = []
-        if p in flag_slot:
-            parts.append("rt.commit_flags();")
-        if has_clip:
-            parts.append("rt.commit_clip();")
-        if has_q:
-            parts.append("rt.commit_q_due();")
-        if has_p:
-            parts.append("rt.commit_p_due();")
-        for x in parts:
-            W("    " + x)
-        if br and br[0] == "cond":
-            W("    bool taken = false;")
-        for l in uc:
-            W("    " + l)
-        if lr or lw:
-            W("    {")
-            for l in lr:
-                W("        " + l)
-            for l in lw:
-                W("        " + l)
-            W("    }")
-        for l in uw:
-            W("    " + l)
-        W("    ++rt.now;")
-        # epilogue (Vu1::run's tail)
-        nxt = (p + 1) & 511
-        prev = branches.get(p - 1) if p > 0 else None
-        if p > 0 and ebits.get(p - 1):
-            tgt = ("bp ? %du : %du" % (prev[2], nxt)) if prev else ("%du" % nxt)
-            W("    if (ending) { c.tpc = %s; rt.finish(); return true; }" % tgt)
-        if ebits[p]:
-            W("    ending = true;")
-        if prev:
-            W("    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P%d; }" % prev[2])
-        if br:
-            if br[0] == "always":
-                W("    bp = true;")
-            else:
-                W("    bp = taken;")
-        if nxt >= n:
-            W('    b3host::fatal("vu0 aot: %s ran past its last pair");' % name)
         W("}")
+
+    emit("safe")
+    emit("fast")
+    W("bool run_%s(Core& c, std::uint32_t* data, std::uint32_t entry) {   // vu0fast: retail's entries run the fast form" % name)
+    W("    switch (entry & 511u) {")
+    for e in entries:
+        W("    case %d:" % e)
+    W("        return run_%s_fast(c, data, entry);" % name)
+    W("    default:")
+    W("        return run_%s_safe(c, data, entry);" % name)
+    W("    }")
     W("}")
-    stats = "// %s: %d pairs, %d flag pushes (%d kept%s), flag-slot commits at %d pairs, VI history at %d pairs" % (
+    stats = "// %s: %d pairs, %d flag pushes (%d kept%s), flag-slot commits at %d pairs, VI history at %d pairs; fast form: %d entries, %d operand clamps skipped" % (
         name, n, sum(1 for v in push.values() if v), len(live), ": it reads STATUS, all kept" if status_read else "",
-        len(flag_slot), len(vi_hist))
+        len(flag_slot), len(vi_hist), len(entries), skipped[0])
     return stats + "\n" + "\n".join(out)
 
 
@@ -629,7 +829,7 @@ def main():
             lower, upper, n = load_textbin(os.path.join(vu_dir, "game_%s.textbin.bin" % img))
         digest = check_hash(img, lower, upper, n)
         parts.append(gen_image(img, lower, upper, n))
-        table.append('{"%s", %du, "%s", run_%s}' % (img, n, digest, img))
+        table.append('{"%s", %du, "%s", run_%s, kMasks_%s, run_%s_safe}' % (img, n, digest, img, img, img))
     parts.append("const Image kImages[] = {%s};" % ", ".join(table))
     parts.append("}  // namespace")
     parts.append("const Image* images(unsigned* n) { *n = %d; return kImages; }" % len(table))

@@ -3,8 +3,9 @@
 #   burnout3-native-<version>-win64.zip under $REL (default $WIN/release, outside the repo) holding
 #     burnout3-native-<version>-win64/
 #       Burnout3Launcher.exe  native_play.exe  b3render.dll  SDL3.dll  b3-icon.png  b3modtool.exe  mod-catalogue.ini
-#       b3_car_tools.zip  (the Blender add-on for car mods, a front end on b3modtool: tools/blender/make_addon_zip.py)
-#       README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt
+#       Blender add-on/  b3_car_tools.zip (the Blender add-on for car mods, a front end on b3modtool:
+#                        tools/blender/make_addon_zip.py; not to be unzipped) and README.txt (README-blender-addon.txt)
+#       README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt  WHATS-NEW.md (docs/release/notes-<version>.md)  WHATS-NEW/ (the earlier ones)
 #       LICENSES/  (THIRD-PARTY-NOTICES.txt and the license texts: SDL3, zlib, stb_truetype, the decoders, Lua, libchdr
 #                  with LZMA SDK / miniz / zstd, MinGW-w64, GCC runtime)
 #   No developer tools (b3view, b3replay, b3assetdump, gameview_replay, native_boot), no game data, no saves.
@@ -62,7 +63,8 @@ ST=$REL/stage/$NAME
 python3 -I -c 'import shutil,sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$REL/stage"
 mkdir -p "$ST/LICENSES"
 for f in "${FILES[@]}"; do cp "$OUT/$f" "$ST/"; done
-python3 -I "$PORT/tools/blender/make_addon_zip.py" "$ST/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"   # blender1
+mkdir -p "$ST/Blender add-on"   # (in a folder with its README: players unzipped the zip beside the game)
+python3 -I "$PORT/tools/blender/make_addon_zip.py" "$ST/Blender add-on/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"   # blender1
 cp -r "$PORT/lights" "$ST/lights"   # nightlights2: the port's night lights files (<region>/<place>.lights, docs/modding/night-lights.md)
 
 # strip the port's own programs (a no-op on a STRIP=1 build) with the toolchain's strip.exe, through cmd.exe as the
@@ -83,6 +85,18 @@ text() {   # text <source> <dest>
 }
 text "$HERE/README-TESTERS.txt" "$ST/README-TESTERS.txt"
 text "$HERE/KNOWN-ISSUES.txt" "$ST/KNOWN-ISSUES.txt"
+text "$HERE/README-blender-addon.txt" "$ST/Blender add-on/README.txt"
+# whatsnew: this version's release notes, read by the launcher's WHAT'S NEW page (none: it links GitHub's releases)
+if [ -f "$PORT/docs/release/notes-$BASE.md" ]; then cp "$PORT/docs/release/notes-$BASE.md" "$ST/WHATS-NEW.md"; chmod 644 "$ST/WHATS-NEW.md"
+else echo "package_win: WARNING: no docs/release/notes-$BASE.md: the package has no WHATS-NEW.md" >&2; fi
+# whatsnew2: the earlier releases' notes (every docs/release/notes-<version>.md before this version), shown below this
+# version's on WHAT'S NEW, newest first
+mkdir -p "$ST/WHATS-NEW"
+for n in "$PORT"/docs/release/notes-*.md; do
+    v=$(basename "$n" .md); v=${v#notes-}
+    [ "$v" != "$BASE" ] && [ "$(printf '%s\n%s\n' "$v" "$BASE" | sort -V | head -1)" = "$v" ] || continue
+    cp "$n" "$ST/WHATS-NEW/"; chmod 644 "$ST/WHATS-NEW/$(basename "$n")"
+done
 text "$HERE/THIRD-PARTY-NOTICES.txt" "$ST/LICENSES/THIRD-PARTY-NOTICES.txt"
 printf 'Burnout 3 native port %s\r\ntest build for Windows (64-bit), packaged %s\r\n' "$VER" "$(date -u +%Y-%m-%d)" > "$ST/VERSION.txt"
 L=$TC/share/licenses

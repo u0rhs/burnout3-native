@@ -12,6 +12,8 @@
 #include "rwa_iop.h"
 #include "../audio/b3route.h"
 #include "../audio/spu2_mixer_impl.h"
+#include "../audio/spu2_split.h"   // spu2thread: the mixing on a thread of its own (B3_SPU2_SPLIT)
+#include "custom_music.h"          // ... Player::apply_add (the custom song added to the frames read)
 #include "../audio/spu2_stub_mixer.h"
 
 #include "b3asset/discfs.h"
@@ -25,6 +27,7 @@
 #include <array>
 #include <atomic>
 #include <cstring>
+#include <deque>
 #include <vector>
 #include <memory>
 #include <string>
@@ -224,7 +227,12 @@ void create_route() {
     for (const auto& l : g_route_early) route_call(l.data(), static_cast<std::uint32_t>(l.size()));
     g_route_early.clear();
 }
-void (*g_music_overlay)(std::int16_t*, std::size_t) = nullptr;   // set_music_overlay
+void (*g_music_render)(std::int32_t*, std::size_t) = nullptr;   // set_music_overlay
+void (*g_music_after)(const std::int16_t*, std::size_t) = nullptr;
+bool (*g_output_current)() = nullptr;                             // set_output_current_hook
+// spu2thread: the custom song's share of the frames rendered but not yet read, from frame g_add_from on (2 per frame)
+std::deque<std::int32_t> g_add_q;
+std::uint64_t g_add_from = 0, g_rendered = 0, g_read = 0;
 
 
 }  // namespace
@@ -241,7 +249,7 @@ void install_rwa_iop(b3audio::AudioSink* sink) {
         g_mixer = std::make_unique<b3audio::Spu2StubMixer>();
         stub_note("RW Audio mixer", "B3NATIVE_MIXER=stub: the stub mixer (positions and the clock, no sound)");
     } else {
-        g_mixer = std::make_unique<b3audio::Spu2MixerImpl>();
+        g_mixer = b3audio::make_spu2_mixer();   // spu2thread: the mixing thread unless B3_SPU2_SPLIT=0
         const std::string libsd = disc::root() + "/IOP/LIBSD.IRX";
         std::vector<std::uint8_t> irx;   // iso1: from the disc folder or the disc image (b3asset/discfs.h)
         if (!b3asset::disc::read_file(b3io::u8path(libsd), irx) || !b3audio::load_libsd_reverb_presets_bytes(irx))
@@ -282,14 +290,48 @@ void install_rwa_iop(b3audio::AudioSink* sink) {
     add_vblank_hook([] {
         if (!g_rwa) return;
         if (const int o = g_sound_original.load(); o != g_sound_applied && o >= 0) {   // audioq: SOUND OUTPUT
-            if (auto* mi = dynamic_cast<b3audio::Spu2MixerImpl*>(g_mixer.get())) mi->set_hard_clip(o != 0);
+            g_mixer->set_hard_clip(o != 0);   // (spu2thread: a virtual; the stub ignores it)
             g_sound_applied = o;
         }
         rwa_catch_up(At::vblank);
+        // the custom soundtrack (custom_music.h; headless too): its share of this VBlank's frames now, in the pieces the
+        // reads below take them in when they are all read at once (spu2thread: they may come a VBlank later)
+        const std::uint64_t rendered = g_mixer->time_rendered();
+        if (g_music_render) {
+            if (g_add_q.empty()) g_add_from = g_rendered;
+            std::int32_t add[2 * 2048];
+            for (std::uint64_t left = rendered - g_rendered; left > 0;) {
+                const std::size_t c = static_cast<std::size_t>(std::min<std::uint64_t>(left, 2048));
+                g_music_render(add, c);
+                g_add_q.insert(g_add_q.end(), add, add + 2 * c);
+                left -= c;
+            }
+        }
+        const std::uint64_t own = g_rendered;   // this VBlank's own frames start here
+        g_rendered = rendered;
+        g_mixer->set_output_current(g_output_current && g_output_current());
         std::int16_t buf[2 * 2048];
         for (std::size_t n; (n = g_mixer->read_output(buf, 2048)) > 0;) {
-            if (g_music_overlay) g_music_overlay(buf, n);   // the custom soundtrack (custom_music.h); headless too
-            if (g_sink) g_sink->push(buf, n);
+            const std::size_t mark = g_read <= own && own < g_read + n ? static_cast<std::size_t>(own - g_read) : n;   // (n: none here)
+            // (frames from before the song was installed have none; the queue's first is frame g_add_from)
+            std::size_t skip = g_read < g_add_from ? static_cast<std::size_t>(std::min<std::uint64_t>(n, g_add_from - g_read)) : 0;
+            if (!g_add_q.empty() && skip < n) {
+                const std::size_t m = std::min(n - skip, g_add_q.size() / 2);
+                std::int32_t add[2 * 2048];
+                std::copy(g_add_q.begin(), g_add_q.begin() + std::ptrdiff_t(2 * m), add);
+                g_add_q.erase(g_add_q.begin(), g_add_q.begin() + std::ptrdiff_t(2 * m));
+                b3music::Player::apply_add(buf + 2 * skip, add, m);
+                g_add_from = g_read + skip + m;
+            }
+            g_read += n;
+            if (g_music_after) g_music_after(buf, n);
+            if (g_sink) {   // (split where this VBlank's own frames begin)
+                if (mark > 0) g_sink->push(buf, mark);
+                if (mark < n) {
+                    g_sink->vblank_frames();
+                    g_sink->push(buf + 2 * mark, n - mark);
+                }
+            }
         }
     });
 }
@@ -309,6 +351,10 @@ bool b3route_sif_dma(std::uint32_t iop_addr, const void* src, std::uint32_t n) {
     return g_route && g_route->sif_dma_to_iop(iop_addr, src, n);
 }
 
-void set_music_overlay(void (*mix)(std::int16_t* lr, std::size_t frames)) { g_music_overlay = mix; }
+void set_music_overlay(void (*render)(std::int32_t* add, std::size_t frames), void (*after)(const std::int16_t* lr, std::size_t frames)) {
+    g_music_render = render;
+    g_music_after = after;
+}
+void set_output_current_hook(bool (*current)()) { g_output_current = current; }
 
 }  // namespace b3native::platform

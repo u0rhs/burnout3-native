@@ -119,6 +119,7 @@ inline void local_canary_set(void* p) { if (kLocalCanary) std::memset(p, 0xB3, k
 inline void local_canary_check(const void* p, gaddr a, std::size_t size) {
     if (!kLocalCanary) return;
     const auto* c = static_cast<const std::uint8_t*>(p);
+    if (canary_intact(c, kLocalCanary)) return;   // perfwin: the usual case in 8-byte compares
     for (std::uint32_t k = 0; k < kLocalCanary; ++k)
         if (c[k] != 0xB3) {
             char m[200];
@@ -609,31 +610,52 @@ public:
         // next to the local), and libc++'s vector::assign sets before_'s own pointers before it copies: snapshotting
         // after the guest copy left the two differing there, and ~PtrArg "wrote back" stale pointers into before_
         // (free(): invalid size, test_nonatomic with libc++ -- Apple's library). libstdc++ sets them after copying.
-        before_.assign(base_, base_ + n);
+        // perfwin: the snapshot and the guest bytes under the window in one block of this thread's arena (LIFO, as
+        // the windows), or a heap block of its own when the arena is full
+        if (detail::t_bounce_n == detail::kMaxBounceWindows) fatal("b3host: more than 64 open ptr_arg windows");
+        const std::uint32_t keep = (2u * n + kBounceCanary + 15u) & ~15u;
+        detail::BounceArena& ar = detail::bounce_arena();
+        if (ar.base && ar.cap - ar.top >= keep) {
+            mark_ = ar.top;
+            before_ = ar.base + ar.top;
+            ar.top += keep;
+        } else {
+            heap_.reset(new std::uint8_t[keep]);
+            before_ = heap_.get();
+        }
+        std::memcpy(before_, base_, n);
+        guest_under_ = before_ + n;
         // gen1 (determinism, 2026-11-07): the guest bytes under the window (and its canary), put back when it closes.
         // The window is a copy of host memory around the object (kBounceLead before, kBounceWindow in all): host stack
         // neighbours, saved registers, return addresses, heap pointers. Left on the guest stack, retail code read them
         // later as its stale stack: UpdateSuspension's wheel matrix w lanes (vu0: 0x1FFF6B0 / 0x1FFF9B8 / 0x1FFFB00 held
         // 0x000078D5... heap and 0x00005E21... PIE addresses, a new value per run, ASLR off too)
-        guest_under_.resize(n + kBounceCanary);
-        copy_from_guest(guest_under_.data(), frame_->addr(), n + kBounceCanary);
-        copy_to_guest(frame_->addr(), before_.data(), n);
+        copy_from_guest(guest_under_, frame_->addr(), n + kBounceCanary);
+        copy_to_guest(frame_->addr(), before_, n);
         if constexpr (kBounceCanary != 0) {
             std::uint8_t canary[kBounceCanary ? kBounceCanary : 1];
             std::memset(canary, kBounceCanaryByte, kBounceCanary);
             copy_to_guest(frame_->addr() + n, canary, kBounceCanary);
         }
         raw = frame_->addr() + lead;
-        if constexpr (kBounceCanary != 0) detail::note_bounce_open(n, __builtin_return_address(0));   // boot2: the per-site count (native builds)
-        if (detail::t_bounce_n == detail::kMaxBounceWindows) fatal("b3host: more than 64 open ptr_arg windows");
+        if constexpr (kBounceCanary != 0) if (detail::g_note_bounce) detail::note_bounce_open(n, __builtin_return_address(0));   // boot2: the per-site count (native builds)
         detail::t_bounce[detail::t_bounce_n++] = {base_, n, frame_->addr(), !std::is_const_v<T>};
     }
     ~PtrArg() noexcept(false) {
         if (!frame_) return;
         const bool wb = detail::t_bounce[--detail::t_bounce_n].write_back;   // owners end in reverse order of construction (LIFO, as their frames)
+        // perfwin: the guest bytes read in place (the guest stack is in RAM; a copy only when it is not)
+        const std::uint32_t span = size_ + kBounceCanary;
+        const std::uint8_t* g = static_cast<const std::uint8_t*>(host_pointer(frame_->addr(), span));
+        std::unique_ptr<std::uint8_t[]> copy;
+        if (!g) {
+            copy.reset(new std::uint8_t[span]);
+            copy_from_guest(copy.get(), frame_->addr(), span);
+            g = copy.get();
+        }
         if constexpr (kBounceCanary != 0) {
-            std::uint8_t canary[kBounceCanary ? kBounceCanary : 1];
-            copy_from_guest(canary, frame_->addr() + size_, kBounceCanary);
+            const std::uint8_t* canary = g + size_;
+            if (!detail::canary_intact(canary, kBounceCanary))
             for (std::uint32_t k = 0; k < kBounceCanary; ++k)
                 if (canary[k] != kBounceCanaryByte) {
                     char m[200];
@@ -645,14 +667,22 @@ public:
                     break;
                 }
         }
-        if (wb) {
-            std::vector<std::uint8_t> after(size_);
-            copy_from_guest(after.data(), frame_->addr(), size_);
+        if (wb) {   // the bytes the callee changed, back into the host object (8 at a time where none changed)
             auto* h = const_cast<std::uint8_t*>(base_);
-            for (std::uint32_t k = 0; k < size_; ++k)
-                if (after[k] != before_[k]) h[k] = after[k];
+            std::uint32_t k = 0;
+            for (; k + 8 <= size_; k += 8) {
+                std::uint64_t a, b;
+                std::memcpy(&a, g + k, 8);
+                std::memcpy(&b, before_ + k, 8);
+                if (a == b) continue;
+                for (std::uint32_t j = k; j < k + 8; ++j)
+                    if (g[j] != before_[j]) h[j] = g[j];
+            }
+            for (; k < size_; ++k)
+                if (g[k] != before_[k]) h[k] = g[k];
         }
-        copy_to_guest(frame_->addr(), guest_under_.data(), static_cast<std::uint32_t>(guest_under_.size()));   // gen1: no host bytes stay
+        copy_to_guest(frame_->addr(), guest_under_, span);   // gen1: no host bytes stay
+        if (!heap_) detail::bounce_arena().top = mark_;
     }
     PtrArg(const PtrArg&) = delete;
     PtrArg& operator=(const PtrArg&) = delete;
@@ -661,8 +691,10 @@ private:
     const std::uint8_t* base_ = nullptr;
     std::uint32_t size_ = 0;
     std::optional<GuestStackFrame> frame_;
-    std::vector<std::uint8_t> before_;
-    std::vector<std::uint8_t> guest_under_;   // gen1: the guest stack bytes the window covered
+    std::uint8_t* before_ = nullptr;        // the host bytes as the window opened (size_)
+    std::uint8_t* guest_under_ = nullptr;   // gen1: the guest stack bytes the window covered (size_ + kBounceCanary)
+    std::uint32_t mark_ = 0;                // perfwin: the arena's top before this window (arena blocks)
+    std::unique_ptr<std::uint8_t[]> heap_;  // a block of its own (the arena full)
 };
 template <class T> inline PtrArg<T> ptr_arg(T* p) { return PtrArg<T>(p); }
 

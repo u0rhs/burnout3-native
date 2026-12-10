@@ -127,6 +127,9 @@
 #include <map>
 #include <string>
 #include <vector>
+#if defined(__SSE2__) || defined(_M_X64)
+#include <emmintrin.h>
+#endif
 
 namespace {
 
@@ -295,6 +298,27 @@ std::uint32_t u32(std::uint32_t a) {
 std::uint8_t u8(std::uint32_t a) { Scene& s = scene(); return ram(a, 1) ? (s.ram ? s.ram[a] : s.read(s.memory, a)) : 0; }
 std::uint16_t u16(std::uint32_t a) { return std::uint16_t(u8(a) | (u8(a + 1) << 8)); }
 
+// perfwin (2026-12-10): the grab's compares inline (Windows' msvcrt memcmp / memchr were ~1.2% of the game thread):
+// `n` 16-byte blocks equal; 16 bytes none of them 0
+inline bool same_blocks(const std::uint8_t* a, const std::uint8_t* b, std::uint32_t n) {
+#if defined(__SSE2__) || defined(_M_X64)
+    __m128i x = _mm_setzero_si128();
+    for (std::uint32_t k = 0; k < n; ++k)
+        x = _mm_or_si128(x, _mm_xor_si128(_mm_loadu_si128(reinterpret_cast<const __m128i*>(a + 16 * k)),
+                                          _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + 16 * k))));
+    return _mm_movemask_epi8(_mm_cmpeq_epi8(x, _mm_setzero_si128())) == 0xFFFF;
+#else
+    return std::memcmp(a, b, 16 * std::size_t(n)) == 0;
+#endif
+}
+inline bool none_zero16(const std::uint8_t* v) {
+#if defined(__SSE2__) || defined(_M_X64)
+    return _mm_movemask_epi8(_mm_cmpeq_epi8(_mm_loadu_si128(reinterpret_cast<const __m128i*>(v)), _mm_setzero_si128())) == 0;
+#else
+    return std::memchr(v, 0, 16) == nullptr;
+#endif
+}
+
 // Captures [a, a+n) (widened to 16-byte blocks): appends the runs of blocks that differ from the shadow. `host`: the
 // bytes come from a host buffer of n bytes instead of guest memory (the HUD region, hud_capture.cpp; the split screen's
 // view-1 copy): only its n bytes are read, a partial last block is padded with 0 (grab_block.h).
@@ -321,7 +345,7 @@ void grab(std::uint32_t a, std::uint32_t n, const std::uint8_t* host = nullptr) 
         // it in one compare is passed over at once -- what the block loop below does for each of its blocks (no bytes
         // written, the open run closed), so the record is the same.
         if (host == nullptr && s.ram && (off & 0xFFU) == 0 && b + 0x100U <= hi &&
-            std::memchr(pg.valid + off / 16, 0, 16) == nullptr && std::memcmp(pg.bytes + off, s.ram + b, 0x100) == 0) {
+            none_zero16(pg.valid + off / 16) && same_blocks(pg.bytes + off, s.ram + b, 16)) {
             close();
             b += 0x100U - 16;   // (the loop adds the last 16)
             continue;
@@ -330,7 +354,7 @@ void grab(std::uint32_t a, std::uint32_t n, const std::uint8_t* host = nullptr) 
         if (host != nullptr) b3gv::grab_block(host, a, n, b, now);
         else if (s.ram) std::memcpy(now, s.ram + b, 16);
         else for (std::uint32_t k = 0; k < 16; ++k) now[k] = s.read(s.memory, b + k);
-        const bool same = pg.valid[off / 16] && std::memcmp(pg.bytes + off, now, 16) == 0;
+        const bool same = pg.valid[off / 16] && same_blocks(pg.bytes + off, now, 1);
         if (same) { close(); continue; }
         std::memcpy(pg.bytes + off, now, 16);
         pg.valid[off / 16] = 1;

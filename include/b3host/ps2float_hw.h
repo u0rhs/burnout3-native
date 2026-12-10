@@ -157,45 +157,83 @@ using ref::vu_sqrt;
 // sub, which run ref there. madd / msub: the product rounded first, then the add, as hw::madd / msub. AArch64 the same on
 // NEON (vu0neon, below). Elsewhere (neither, or vufast running ref: B3_VU0_FLOAT=ref) lane by lane through vufast.
 namespace vufast4 {
-#if defined(B3HOST_HAVE_PS2_FLOAT_ENV) && (defined(__SSE2__) || defined(_M_X64))
+// B3_VU0_NO_SIMD=1 (vu0fast): neither four-lane form, the plain lane-by-lane code on every platform (a test of the path
+// a platform without SSE2 / NEON takes)
+#if defined(B3HOST_HAVE_PS2_FLOAT_ENV) && (defined(__SSE2__) || defined(_M_X64)) && !B3_VU0_NO_SIMD
 namespace detail {
 [[gnu::always_inline]] inline __m128i load(const std::uint32_t* p) { return _mm_loadu_si128(reinterpret_cast<const __m128i*>(p)); }
 [[gnu::always_inline]] inline __m128i splat(std::uint32_t v) { return _mm_set1_epi32(static_cast<int>(v)); }
 [[gnu::always_inline]] inline void store(std::uint32_t* p, __m128i v) { _mm_storeu_si128(reinterpret_cast<__m128i*>(p), v); }
-[[gnu::always_inline]] inline __m128i clamp255(__m128i b) {   // hw::clamp255 on each lane
-    const __m128i e = _mm_set1_epi32(static_cast<int>(kExp));
-    const __m128i is = _mm_cmpeq_epi32(_mm_and_si128(b, e), e);
-    const __m128i cl = _mm_or_si128(_mm_and_si128(b, _mm_set1_epi32(static_cast<int>(kSign))), _mm_set1_epi32(static_cast<int>(kFmax)));
-    return _mm_or_si128(_mm_and_si128(is, cl), _mm_andnot_si128(is, b));
+// hw::clamp255 on each lane. vu0fast: as b - (is & (mag - Fmax)) with mag = |b|'s bits and is = (mag > Fmax), a
+// signed compare (both below 2^31): mag > Fmax exactly when the exponent is 255, and then b - mag + Fmax = sign | Fmax;
+// elsewhere b. Five operations and two constants (it was seven and three)
+[[gnu::always_inline]] inline __m128i clamp255(__m128i b) {
+    const __m128i fmax = _mm_set1_epi32(static_cast<int>(kFmax));
+    const __m128i mag = _mm_and_si128(b, _mm_set1_epi32(0x7FFFFFFF));
+    const __m128i is = _mm_cmpgt_epi32(mag, fmax);
+    return _mm_sub_epi32(b, _mm_and_si128(is, _mm_sub_epi32(mag, fmax)));
 }
-[[gnu::always_inline]] inline int far_lanes(__m128i a, __m128i b) {   // hw::far_apart on each lane, as a 4-bit mask
-    const __m128i ff = _mm_set1_epi32(0xFF), zero = _mm_setzero_si128();
-    const __m128i ea = _mm_and_si128(_mm_srli_epi32(a, 23), ff), eb = _mm_and_si128(_mm_srli_epi32(b, 23), ff);
+// hw::far_apart on each lane, as a 4-bit mask, for clamped lanes (exponents 0..254). vu0fast: the exponent fields
+// compared in place (x = a & kExp: the exponent times 2^23, so the difference of two is (ea - eb) * 2^23 with no
+// overflow, more than 28 apart when beyond +-28 * 2^23); a zero exponent is never far (hw's rule)
+[[gnu::always_inline]] inline int far_lanes(__m128i a, __m128i b) {
+    const __m128i e = _mm_set1_epi32(static_cast<int>(kExp)), zero = _mm_setzero_si128();
+    const __m128i ea = _mm_and_si128(a, e), eb = _mm_and_si128(b, e);
     const __m128i d = _mm_sub_epi32(ea, eb);
-    const __m128i far = _mm_or_si128(_mm_cmpgt_epi32(d, _mm_set1_epi32(28)), _mm_cmplt_epi32(d, _mm_set1_epi32(-28)));
+    const __m128i far = _mm_or_si128(_mm_cmpgt_epi32(d, _mm_set1_epi32(28 << 23)), _mm_cmplt_epi32(d, _mm_set1_epi32(-(28 << 23))));
     const __m128i either_zero = _mm_or_si128(_mm_cmpeq_epi32(ea, zero), _mm_cmpeq_epi32(eb, zero));
     return _mm_movemask_ps(_mm_castsi128_ps(_mm_andnot_si128(either_zero, far)));
 }
 [[gnu::always_inline]] inline __m128i mul(__m128i a, __m128i b) {
     return _mm_castps_si128(_mm_mul_ps(_mm_castsi128_ps(clamp255(a)), _mm_castsi128_ps(clamp255(b))));
 }
+template <bool CA, bool CB>   // vu0fast: an operand proven finite (exponent below 255) skips its clamp255 (the identity there)
+[[gnu::always_inline]] inline __m128i mul_c(__m128i a, __m128i b) {
+    if constexpr (CA) a = clamp255(a);
+    if constexpr (CB) b = clamp255(b);
+    return _mm_castps_si128(_mm_mul_ps(_mm_castsi128_ps(a), _mm_castsi128_ps(b)));
+}
+// the lanes far_lanes found, again by hw::add / sub (out of line: vu0fast, one copy instead of one per site)
 template <bool Sub>
+[[gnu::noinline, gnu::cold]] inline void far_fix(std::uint32_t* out, __m128i a, __m128i b, int f) {
+    alignas(16) std::uint32_t la[4], lb[4];
+    _mm_store_si128(reinterpret_cast<__m128i*>(la), a);
+    _mm_store_si128(reinterpret_cast<__m128i*>(lb), b);
+    for (unsigned l = 0; l < 4; ++l)
+        if ((f >> l) & 1) out[l] = Sub ? hw::sub(la[l], lb[l]) : hw::add(la[l], lb[l]);
+}
+template <bool Sub>
+[[gnu::noinline, gnu::cold]] inline __m128i far_fix_r(__m128i r, __m128i a, __m128i b, int f) {
+    alignas(16) std::uint32_t o[4];
+    _mm_store_si128(reinterpret_cast<__m128i*>(o), r);
+    far_fix<Sub>(o, a, b, f);
+    return _mm_load_si128(reinterpret_cast<const __m128i*>(o));
+}
+// ClampB false: b is a product (mul) of clamped lanes, rounded toward zero -- never exponent 255 (an overflow is Fmax
+// under RZ, and no lane is NaN), so its clamp255 is the identity (vu0fast)
+template <bool Sub, bool ClampB = true>
 [[gnu::always_inline]] inline void addsub(std::uint32_t* out, __m128i a, __m128i b, unsigned mask) {
     a = clamp255(a);
-    b = clamp255(b);
+    if constexpr (ClampB) b = clamp255(b);
     const __m128 fa = _mm_castsi128_ps(a), fb = _mm_castsi128_ps(b);
     _mm_storeu_si128(reinterpret_cast<__m128i*>(out), _mm_castps_si128(Sub ? _mm_sub_ps(fa, fb) : _mm_add_ps(fa, fb)));
-    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]] {   // (rare: a tiny value added to a large one)
-        alignas(16) std::uint32_t la[4], lb[4];
-        _mm_store_si128(reinterpret_cast<__m128i*>(la), a);
-        _mm_store_si128(reinterpret_cast<__m128i*>(lb), b);
-        for (unsigned l = 0; l < 4; ++l)
-            if ((f >> l) & 1) out[l] = Sub ? hw::sub(la[l], lb[l]) : hw::add(la[l], lb[l]);
-    }
+    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]]   // (rare: a tiny value added to a large one)
+        far_fix<Sub>(out, a, b, f);
+}
+// vu0fast: the same with the result in a register (the generated programs keep ACC in one across pairs)
+template <bool Sub, bool ClampB = true, bool ClampA = true>
+[[gnu::always_inline]] inline __m128i addsub_r(__m128i a, __m128i b, unsigned mask) {
+    if constexpr (ClampA) a = clamp255(a);
+    if constexpr (ClampB) b = clamp255(b);
+    const __m128 fa = _mm_castsi128_ps(a), fb = _mm_castsi128_ps(b);
+    __m128i r = _mm_castps_si128(Sub ? _mm_sub_ps(fa, fb) : _mm_add_ps(fa, fb));
+    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]] r = far_fix_r<Sub>(r, a, b, f);
+    return r;
 }
 }  // namespace detail
 #define B3FP_VUFAST4_SIMD 1
-#elif defined(B3HOST_HAVE_PS2_FLOAT_ENV) && defined(__aarch64__) && defined(__ARM_NEON)
+#define B3FP_VUFAST4_SSE2 1
+#elif defined(B3HOST_HAVE_PS2_FLOAT_ENV) && defined(__aarch64__) && defined(__ARM_NEON) && !B3_VU0_NO_SIMD
 // vu0neon (1.4.1): the same on AArch64 NEON under Ps2FloatEnv (FPCR RMode RZ + FZ, fenv.h). AArch64's Advanced SIMD
 // arithmetic rounds and flushes by FPCR exactly as the scalar unit does (unlike AArch32 NEON's fixed "standard" mode), so
 // a lane of fmul / fadd / fsub (.4s) is hw's scalar operation on that lane. fmul and fadd stay separate instructions
@@ -222,22 +260,48 @@ namespace detail {
 [[gnu::always_inline]] inline uint32x4_t mul(uint32x4_t a, uint32x4_t b) {
     return vreinterpretq_u32_f32(vmulq_f32(vreinterpretq_f32_u32(clamp255(a)), vreinterpretq_f32_u32(clamp255(b))));
 }
+template <bool CA, bool CB>   // vu0fast: as the SSE2 form's mul_c
+[[gnu::always_inline]] inline uint32x4_t mul_c(uint32x4_t a, uint32x4_t b) {
+    if constexpr (CA) a = clamp255(a);
+    if constexpr (CB) b = clamp255(b);
+    return vreinterpretq_u32_f32(vmulq_f32(vreinterpretq_f32_u32(a), vreinterpretq_f32_u32(b)));
+}
 template <bool Sub>
+[[gnu::noinline, gnu::cold]] inline void far_fix(std::uint32_t* out, uint32x4_t a, uint32x4_t b, int f) {
+    std::uint32_t la[4], lb[4];
+    vst1q_u32(la, a);
+    vst1q_u32(lb, b);
+    for (unsigned l = 0; l < 4; ++l)
+        if ((f >> l) & 1) out[l] = Sub ? hw::sub(la[l], lb[l]) : hw::add(la[l], lb[l]);
+}
+template <bool Sub>
+[[gnu::noinline, gnu::cold]] inline uint32x4_t far_fix_r(uint32x4_t r, uint32x4_t a, uint32x4_t b, int f) {
+    std::uint32_t o[4];
+    vst1q_u32(o, r);
+    far_fix<Sub>(o, a, b, f);
+    return vld1q_u32(o);
+}
+template <bool Sub, bool ClampB = true>   // ClampB: as the SSE2 form's (a product rounded toward zero by FPCR)
 [[gnu::always_inline]] inline void addsub(std::uint32_t* out, uint32x4_t a, uint32x4_t b, unsigned mask) {
     a = clamp255(a);
-    b = clamp255(b);
+    if constexpr (ClampB) b = clamp255(b);
     const float32x4_t fa = vreinterpretq_f32_u32(a), fb = vreinterpretq_f32_u32(b);
     vst1q_u32(out, vreinterpretq_u32_f32(Sub ? vsubq_f32(fa, fb) : vaddq_f32(fa, fb)));
-    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]] {   // (rare: a tiny value added to a large one)
-        std::uint32_t la[4], lb[4];
-        vst1q_u32(la, a);
-        vst1q_u32(lb, b);
-        for (unsigned l = 0; l < 4; ++l)
-            if ((f >> l) & 1) out[l] = Sub ? hw::sub(la[l], lb[l]) : hw::add(la[l], lb[l]);
-    }
+    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]]   // (rare: a tiny value added to a large one)
+        far_fix<Sub>(out, a, b, f);
+}
+template <bool Sub, bool ClampB = true, bool ClampA = true>   // vu0fast: the result in a register (as the SSE2 form's addsub_r)
+[[gnu::always_inline]] inline uint32x4_t addsub_r(uint32x4_t a, uint32x4_t b, unsigned mask) {
+    if constexpr (ClampA) a = clamp255(a);
+    if constexpr (ClampB) b = clamp255(b);
+    const float32x4_t fa = vreinterpretq_f32_u32(a), fb = vreinterpretq_f32_u32(b);
+    uint32x4_t r = vreinterpretq_u32_f32(Sub ? vsubq_f32(fa, fb) : vaddq_f32(fa, fb));
+    if (const int f = far_lanes(a, b) & static_cast<int>(mask)) [[unlikely]] r = far_fix_r<Sub>(r, a, b, f);
+    return r;
 }
 }  // namespace detail
 #define B3FP_VUFAST4_SIMD 1
+#define B3FP_VUFAST4_NEON 1
 #endif
 
 // The lane-by-lane form (vufast, as the per-lane code was) is taken under B3_VU0_FLOAT=ref and on every platform
@@ -248,67 +312,214 @@ template <bool Sub>
 [[gnu::always_inline]] inline constexpr bool simd() { return false; }
 #endif
 
+// vu0fast (2026-12-10): the lane-by-lane forms out of line (noinline, cold) where the four-lane form exists, so each
+// of the ~400 FMAC sites in the generated programs carries the call only, not a second copy of the operation
+#if defined(B3FP_VUFAST4_SIMD)
+#define B3FP_VUFAST4_LANES [[gnu::noinline, gnu::cold]] inline
+#else
+#define B3FP_VUFAST4_LANES [[gnu::always_inline]] inline
+#endif
+namespace lanes {
+B3FP_VUFAST4_LANES void add_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::add(a[l], b[l]);
+}
+B3FP_VUFAST4_LANES void add_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::add(a[l], s);
+}
+B3FP_VUFAST4_LANES void sub_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::sub(a[l], b[l]);
+}
+B3FP_VUFAST4_LANES void sub_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::sub(a[l], s);
+}
+B3FP_VUFAST4_LANES void mul_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::mul(a[l], b[l]);
+}
+B3FP_VUFAST4_LANES void mul_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::mul(a[l], s);
+}
+B3FP_VUFAST4_LANES void madd_vv(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::madd(acc[l], a[l], b[l]);
+}
+B3FP_VUFAST4_LANES void madd_vs(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::madd(acc[l], a[l], s);
+}
+B3FP_VUFAST4_LANES void msub_vv(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::msub(acc[l], a[l], b[l]);
+}
+B3FP_VUFAST4_LANES void msub_vs(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::msub(acc[l], a[l], s);
+}
+}  // namespace lanes
+
 [[gnu::always_inline]] inline void add_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<false>(out, detail::load(a), detail::load(b), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<false>(out, detail::load(a), detail::load(b), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::add(a[l], b[l]);
+    lanes::add_vv(out, a, b, mask);
 }
 [[gnu::always_inline]] inline void add_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<false>(out, detail::load(a), detail::splat(s), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<false>(out, detail::load(a), detail::splat(s), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::add(a[l], s);
+    lanes::add_vs(out, a, s, mask);
 }
 [[gnu::always_inline]] inline void sub_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<true>(out, detail::load(a), detail::load(b), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<true>(out, detail::load(a), detail::load(b), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::sub(a[l], b[l]);
+    lanes::sub_vv(out, a, b, mask);
 }
 [[gnu::always_inline]] inline void sub_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<true>(out, detail::load(a), detail::splat(s), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<true>(out, detail::load(a), detail::splat(s), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::sub(a[l], s);
+    lanes::sub_vs(out, a, s, mask);
 }
 [[gnu::always_inline]] inline void mul_vv(std::uint32_t* out, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::store(out, detail::mul(detail::load(a), detail::load(b))); return; }
+    if (simd()) [[likely]] { detail::store(out, detail::mul(detail::load(a), detail::load(b))); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::mul(a[l], b[l]);
+    lanes::mul_vv(out, a, b, mask);
 }
 [[gnu::always_inline]] inline void mul_vs(std::uint32_t* out, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::store(out, detail::mul(detail::load(a), detail::splat(s))); return; }
+    if (simd()) [[likely]] { detail::store(out, detail::mul(detail::load(a), detail::splat(s))); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::mul(a[l], s);
+    lanes::mul_vs(out, a, s, mask);
 }
 // madd / msub: ACC +/- a * b with the product rounded first (hw::madd = add(acc, mul(a, b)))
 [[gnu::always_inline]] inline void madd_vv(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<false>(out, detail::load(acc), detail::mul(detail::load(a), detail::load(b)), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<false, false>(out, detail::load(acc), detail::mul(detail::load(a), detail::load(b)), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::madd(acc[l], a[l], b[l]);
+    lanes::madd_vv(out, acc, a, b, mask);
 }
 [[gnu::always_inline]] inline void madd_vs(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<false>(out, detail::load(acc), detail::mul(detail::load(a), detail::splat(s)), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<false, false>(out, detail::load(acc), detail::mul(detail::load(a), detail::splat(s)), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::madd(acc[l], a[l], s);
+    lanes::madd_vs(out, acc, a, s, mask);
 }
 [[gnu::always_inline]] inline void msub_vv(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<true>(out, detail::load(acc), detail::mul(detail::load(a), detail::load(b)), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<true, false>(out, detail::load(acc), detail::mul(detail::load(a), detail::load(b)), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::msub(acc[l], a[l], b[l]);
+    lanes::msub_vv(out, acc, a, b, mask);
 }
 [[gnu::always_inline]] inline void msub_vs(std::uint32_t* out, const std::uint32_t* acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
 #if defined(B3FP_VUFAST4_SIMD)
-    if (simd()) { detail::addsub<true>(out, detail::load(acc), detail::mul(detail::load(a), detail::splat(s)), mask); return; }
+    if (simd()) [[likely]] { detail::addsub<true, false>(out, detail::load(acc), detail::mul(detail::load(a), detail::splat(s)), mask); return; }
 #endif
-    for (unsigned l = 0; l < 4; ++l) if ((mask >> l) & 1) out[l] = vufast::msub(acc[l], a[l], s);
+    lanes::msub_vs(out, acc, a, s, mask);
 }
+
+// vu0fast (2026-12-10): the register forms -- the result returned as a V4 (the four lanes in a vector register where
+// there is SIMD), ACC taken as one, so the generated programs keep ACC in a local across pairs instead of storing and
+// reloading it through memory every pair. Lane for lane the same operations as the forms above.
+#if defined(B3FP_VUFAST4_SSE2)
+using V4 = __m128i;
+#elif defined(B3FP_VUFAST4_NEON)
+using V4 = uint32x4_t;
+#else
+struct V4 { std::uint32_t w[4]; };
+#endif
+[[gnu::always_inline]] inline V4 v4_load(const std::uint32_t* p) {
+#if defined(B3FP_VUFAST4_SIMD)
+    return detail::load(p);
+#else
+    V4 v;
+    std::memcpy(v.w, p, 16);
+    return v;
+#endif
+}
+[[gnu::always_inline]] inline void v4_store(std::uint32_t* p, V4 v) {
+#if defined(B3FP_VUFAST4_SIMD)
+    detail::store(p, v);
+#else
+    std::memcpy(p, v.w, 16);
+#endif
+}
+namespace lanes_r {   // the lane-by-lane forms (lanes::), returned as a V4; the lanes outside mask are 0
+B3FP_VUFAST4_LANES V4 add_vv(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::add_vv(o, a, b, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 add_vs(const std::uint32_t* a, std::uint32_t s, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::add_vs(o, a, s, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 sub_vv(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::sub_vv(o, a, b, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 sub_vs(const std::uint32_t* a, std::uint32_t s, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::sub_vs(o, a, s, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 mul_vv(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::mul_vv(o, a, b, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 mul_vs(const std::uint32_t* a, std::uint32_t s, unsigned mask) { alignas(16) std::uint32_t o[4] = {}; lanes::mul_vs(o, a, s, mask); return v4_load(o); }
+B3FP_VUFAST4_LANES V4 madd_vv(V4 acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    alignas(16) std::uint32_t o[4] = {}, c[4];
+    v4_store(c, acc);
+    lanes::madd_vv(o, c, a, b, mask);
+    return v4_load(o);
+}
+B3FP_VUFAST4_LANES V4 madd_vs(V4 acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    alignas(16) std::uint32_t o[4] = {}, c[4];
+    v4_store(c, acc);
+    lanes::madd_vs(o, c, a, s, mask);
+    return v4_load(o);
+}
+B3FP_VUFAST4_LANES V4 msub_vv(V4 acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    alignas(16) std::uint32_t o[4] = {}, c[4];
+    v4_store(c, acc);
+    lanes::msub_vv(o, c, a, b, mask);
+    return v4_load(o);
+}
+B3FP_VUFAST4_LANES V4 msub_vs(V4 acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    alignas(16) std::uint32_t o[4] = {}, c[4];
+    v4_store(c, acc);
+    lanes::msub_vs(o, c, a, s, mask);
+    return v4_load(o);
+}
+}  // namespace lanes_r
+#if defined(B3FP_VUFAST4_SIMD)
+#define B3FP_VUFAST4_R(simd_expr, lanes_expr) do { if (simd()) [[likely]] return simd_expr; return lanes_expr; } while (0)
+#else
+#define B3FP_VUFAST4_R(simd_expr, lanes_expr) return lanes_expr
+#endif
+// CA / CB (CAcc for ACC): false where the generator proved that operand's dest lanes finite -- clamp255 skipped, the
+// same result (the lane-by-lane forms clamp regardless: also the same)
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 add_vv_r(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<false, CB, CA>(detail::load(a), detail::load(b), mask)), (lanes_r::add_vv(a, b, mask)));
+}
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 add_vs_r(const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<false, CB, CA>(detail::load(a), detail::splat(s), mask)), (lanes_r::add_vs(a, s, mask)));
+}
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 sub_vv_r(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<true, CB, CA>(detail::load(a), detail::load(b), mask)), (lanes_r::sub_vv(a, b, mask)));
+}
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 sub_vs_r(const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<true, CB, CA>(detail::load(a), detail::splat(s), mask)), (lanes_r::sub_vs(a, s, mask)));
+}
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 mul_vv_r(const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    B3FP_VUFAST4_R((detail::mul_c<CA, CB>(detail::load(a), detail::load(b))), (lanes_r::mul_vv(a, b, mask)));
+}
+template <bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 mul_vs_r(const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    B3FP_VUFAST4_R((detail::mul_c<CA, CB>(detail::load(a), detail::splat(s))), (lanes_r::mul_vs(a, s, mask)));
+}
+template <bool CAcc = true, bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 madd_vv_r(V4 acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<false, false, CAcc>(acc, detail::mul_c<CA, CB>(detail::load(a), detail::load(b)), mask)), (lanes_r::madd_vv(acc, a, b, mask)));
+}
+template <bool CAcc = true, bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 madd_vs_r(V4 acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<false, false, CAcc>(acc, detail::mul_c<CA, CB>(detail::load(a), detail::splat(s)), mask)), (lanes_r::madd_vs(acc, a, s, mask)));
+}
+template <bool CAcc = true, bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 msub_vv_r(V4 acc, const std::uint32_t* a, const std::uint32_t* b, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<true, false, CAcc>(acc, detail::mul_c<CA, CB>(detail::load(a), detail::load(b)), mask)), (lanes_r::msub_vv(acc, a, b, mask)));
+}
+template <bool CAcc = true, bool CA = true, bool CB = true>
+[[gnu::always_inline]] inline V4 msub_vs_r(V4 acc, const std::uint32_t* a, std::uint32_t s, unsigned mask) {
+    B3FP_VUFAST4_R((detail::addsub_r<true, false, CAcc>(acc, detail::mul_c<CA, CB>(detail::load(a), detail::splat(s)), mask)), (lanes_r::msub_vs(acc, a, s, mask)));
+}
+#undef B3FP_VUFAST4_R
 }  // namespace vufast4
 }  // namespace b3fp
 

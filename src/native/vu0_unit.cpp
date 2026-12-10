@@ -17,6 +17,7 @@
 #endif
 
 #include <algorithm>
+#include <bit>
 #include <cstdio>
 #include <map>
 #include <cstdlib>
@@ -70,6 +71,40 @@ void regs_out(const vu0aot::Core& c, b3asm::State& s) {
     for (unsigned r = 1; r < 32; ++r) for (unsigned l = 0; l < 4; ++l) s.vf[r].w[l] = c.vf[r][l];
     for (unsigned r = 1; r < 16; ++r) s.vi[r] = c.vi[r];
     for (unsigned l = 0; l < 4; ++l) s.acc.w[l] = c.acc[l];
+    s.i = c.I;
+    s.q = c.Q;
+    s.r = c.R;
+}
+// vu0fast (2026-12-10): only the registers the launch's program can name (in) or write (out), from its entry's
+// RegMask (tools/native/vu0_aot.py). A register it never names keeps the EE's value and the core's copy is never read
+// (each launch copies in what it names); one it never writes would be copied back unchanged. ACC / I / Q / R as above.
+void regs_in_masked(vu0aot::Core& c, const b3asm::State& s, const vu0aot::RegMask& m) {
+    for (std::uint32_t b = m.vf_in & ~1u; b; b &= b - 1) {
+        const unsigned r = static_cast<unsigned>(std::countr_zero(b));
+        std::memcpy(c.vf[r], s.vf[r].w, 16);
+    }
+    c.vf[0][0] = c.vf[0][1] = c.vf[0][2] = 0;
+    c.vf[0][3] = 0x3F800000u;
+    c.vi[0] = 0;
+    for (std::uint32_t b = m.vi_in & 0xFFFEu; b; b &= b - 1) {
+        const unsigned r = static_cast<unsigned>(std::countr_zero(b));
+        c.vi[r] = s.vi[r];
+    }
+    std::memcpy(c.acc, s.acc.w, 16);
+    c.I = s.i;
+    c.Q = s.q;
+    c.R = s.r;
+}
+void regs_out_masked(const vu0aot::Core& c, b3asm::State& s, const vu0aot::RegMask& m) {
+    for (std::uint32_t b = m.vf_out & ~1u; b; b &= b - 1) {
+        const unsigned r = static_cast<unsigned>(std::countr_zero(b));
+        std::memcpy(s.vf[r].w, c.vf[r], 16);
+    }
+    for (std::uint32_t b = m.vi_out & 0xFFFEu; b; b &= b - 1) {
+        const unsigned r = static_cast<unsigned>(std::countr_zero(b));
+        s.vi[r] = c.vi[r];
+    }
+    std::memcpy(s.acc.w, c.acc, 16);
     s.i = c.I;
     s.q = c.Q;
     s.r = c.R;
@@ -276,11 +311,26 @@ void Vu0Unit::call(b3asm::State& s, std::uint32_t entry, std::uint32_t caller_pc
             std::fprintf(stderr, "vu0: launch %llu (entry %u from pc %s): no generated program, the interpreter runs it (counted)\n",
                          static_cast<unsigned long long>(calls_), e, hex(caller_pc).c_str());
     }
-    regs_in(st_, s);
+    // vu0fast: the generated program alone (no capture, no check): only its entry's registers cross
+    const bool masked = img && aot_ == Aot::kOn && !cap_;
+    if (masked) regs_in_masked(st_, s, img->masks[e]);
+    else regs_in(st_, s);
     if (cap_) cap_begin(img, e);
     // (B3_VU0_STATS: native callers pass no pc; then the image's address stands in it, so the report names the image)
-    const std::uint32_t who = caller_pc ? caller_pc : found ? static_cast<std::uint32_t>(std::strtoul(found->name, nullptr, 16)) : 0u;
-    EntryStats& es = by_entry_[(std::uint64_t(who) << 16) | (entry & 0xFFFFu)];
+    std::uint32_t who = caller_pc;
+    if (!who && found) {
+        if (found != who_img_) {
+            who_img_ = found;
+            who_img_pc_ = static_cast<std::uint32_t>(std::strtoul(found->name, nullptr, 16));
+        }
+        who = who_img_pc_;
+    }
+    const std::uint64_t key = (std::uint64_t(who) << 16) | (entry & 0xFFFFu);
+    if (!last_es_ || key != last_key_) {
+        last_es_ = &by_entry_[key];
+        last_key_ = key;
+    }
+    EntryStats& es = *last_es_;
     ++es.calls;
     if (img && aot_ == Aot::kOn) {
         ++generated_;
@@ -289,7 +339,8 @@ void Vu0Unit::call(b3asm::State& s, std::uint32_t entry, std::uint32_t caller_pc
         es.pairs += st_.stats.pairs - pairs0;
         es.prelaunch_flag_reads += st_.stats.flag_reads_prelaunch - flag0;
         if (cap_ && cap_->on) cap_end();
-        regs_out(st_, s);
+        if (masked) regs_out_masked(st_, s, img->masks[e]);
+        else regs_out(st_, s);
         return;
     }
 #if B3_VU0_INTERP

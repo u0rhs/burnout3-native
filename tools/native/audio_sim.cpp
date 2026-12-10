@@ -15,6 +15,9 @@
 // perf15: a third output, the output queue with its cushion fixed (OutputQueue::set_adaptive(false)) beside the adaptive
 // one; AUDIO_SIM_HITCHES=1: a slower PC's timeline instead, a 75 ms hitch every 2.5 s (a few slow VBlanks in a row;
 // the missed VBlanks then pushed at once). Every output's frames are the mix's own; only where they play differs.
+// spu2thread: AUDIO_SIM_PUSHES=<file> (native_play's B3NATIVE_AUDIO_PUSH_LOG: "<VBlank> <frames>" per VBlank) pushes
+// each VBlank the frames native_play gave the device then (the mix: its B3NATIVE_AUDIO_DEVICE_RAW), on time with the
+// jitter and no stalls; the output queue's pipelines only.
 #include "../../src/native/audio_queue.h"
 
 #include <SDL3/SDL.h>
@@ -87,7 +90,26 @@ int main(int argc, char** argv) {
 
     // the timeline: when each VBlank's 800 frames are pushed (seconds on the device's clock)
     std::vector<double> push_at;
-    {
+    std::vector<size_t> push_n;   // (AUDIO_SIM_PUSHES: the frames of each push; else 800)
+    if (const char* pf = std::getenv("AUDIO_SIM_PUSHES")) {
+        std::FILE* f = std::fopen(pf, "r");
+        if (!f) { std::fprintf(stderr, "audio_sim: cannot read %s\n", pf); return 1; }
+        unsigned long long v = 0, n = 0;
+        size_t total = 0;
+        std::mt19937 rng(1);
+        std::uniform_real_distribution<double> jitter(0.0, 0.004);
+        double t = 0.05;
+        while (std::fscanf(f, "%llu %llu", &v, &n) == 2 && t < seconds && total + n <= mix_frames) {
+            push_at.push_back(t + jitter(rng));
+            push_n.push_back(size_t(n));
+            total += size_t(n);
+            t += 1.0 / 59.94;
+        }
+        std::fclose(f);
+        size_t empty = 0, big = 0;
+        for (size_t n2 : push_n) { empty += n2 == 0; big += n2 > 801; }
+        std::printf("audio_sim: %zu VBlanks pushed from %s: %zu with no frames, %zu with more than one VBlank's\n", push_n.size(), pf, empty, big);
+    } else {
         std::mt19937 rng(1);
         std::uniform_real_distribution<double> jitter(0.0, 0.004);
         double t = 0.05;
@@ -106,7 +128,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    for (int pipeline = 0; pipeline < 3; ++pipeline) {   // perf15: 2 = the output queue, its cushion fixed
+    for (int pipeline = push_n.empty() ? 0 : 1; pipeline < 3; ++pipeline) {   // perf15: 2 = the output queue, its cushion fixed
         SDL_AudioStream* s = SDL_CreateAudioStream(&spec, &spec);
         b3native::OutputQueue q;
         q.set_adaptive(pipeline != 2);
@@ -114,11 +136,13 @@ int main(int argc, char** argv) {
         uint64_t dropped = 0, padded = 0;
         std::vector<size_t> edges;   // output frames where the old guard spliced (a drop, a pad's start or end)
         double next_print = 1.0;
-        size_t next = 0, vblank = 0;
+        size_t next = 0, vblank = 0, from = 0;
         size_t before_push = 0;
         for (double dev = 0; dev < seconds; dev += 0.010) {   // the device's 10 ms periods
             while (next < push_at.size() && push_at[next] <= dev) {   // the game's pushes up to now
-                const int16_t* lr = mix.data() + 2 * 800 * vblank;
+                const size_t pn = push_n.empty() ? 800 : push_n[next];
+                const int16_t* lr = mix.data() + 2 * (push_n.empty() ? 800 * vblank : from);
+                from += pn;
                 ++vblank;
                 ++next;
                 if (pipeline == 0) {   // old: SDL's queue and regulate(2880, 4800)
@@ -138,7 +162,7 @@ int main(int argc, char** argv) {
                         for (size_t have = qf; have < target; have += 800) { SDL_PutAudioStreamData(s, silence.data(), 800 * 4); padded += 800; }
                     }
                 } else {   // (1, 2: the output queue)
-                    q.push(lr, 800);
+                    if (pn) q.push(lr, pn);
                     SDL_SetAudioStreamFrequencyRatio(s, float(q.ratio()));
                 }
             }

@@ -23,6 +23,7 @@ layout(location = 0) out vec4 out_color;
 layout(set = 2, binding = 0) uniform sampler2D src;     // the pre-grade frame (single-sample)
 layout(set = 2, binding = 1) uniform sampler2D depth;   // the depth pre-pass (single-sample, reverse-Z)
 layout(set = 2, binding = 2) uniform sampler2D sun_shadow_map;   // SUN SHADOWS' map (shaders/sun_shadow.glsl; unused when sun_p.w is 0)
+layout(set = 2, binding = 3) uniform sampler2D lamp_shadow_map;  // nightshadow: LAMP SHADOWS' atlas (unused when lsp.x is 0)
 layout(set = 3, binding = 0) uniform BeamUniforms {
     mat4 inv;         // the inverse of view_proj
     vec4 eye;         // xyz the camera; w: the lamp count
@@ -69,9 +70,72 @@ layout(set = 3, binding = 1) uniform BeamUniforms2 {
     vec4 fpos[32];
     vec4 fcol[32];
 };
+// nightshadow (LAMP SHADOWS, remaster-features §51): the third block, slot 2: per tile of the atlas (3 across, 2 down) its
+// view-projection (a downward perspective from the lamp) and (its street lamp, fade, near, far); lsp: x the tile count
+// (0: none), y the tile's side (texels), z the kernel (1: 4 x 4 texels, 2: 6 x 6, bilinear at the edges), w the strength;
+// slot: per street lamp its tile + 1 (0: none), four per vec4
+// headbeam (HEADLIGHT BEAMS Shaped, remaster-features §53), in the same block: per headlight its right axis (w 1: Shaped);
+// the pattern hb[0] = (hotspot v, cut-off v, its softness, hotspot sigma h), hb[1] = (hotspot sigma v, spread sigma h,
+// spread sigma v, hotspot gain), hb[2] = (spread gain, d0, the stray share above the cut-off, -); degrees from the car's
+// level axis
+layout(set = 3, binding = 2) uniform LampShadowUniforms {
+    mat4 lvp[6];
+    vec4 ltile[6];
+    vec4 lsp;
+    vec4 lslot[8];
+    vec4 lrt[8];
+    vec4 hb[3];
+};
 vec2 lamp_cone(int i) { vec4 c = scone[i >> 1]; return (i & 1) == 0 ? c.xy : c.zw; }
 vec2 board_cone(int i) { vec4 c = bcone[i >> 1]; return (i & 1) == 0 ? c.xy : c.zw; }
 #include "sun_shadow.glsl"
+
+// LAMP SHADOWS: how much of street lamp i's pool a car (or a prop) takes away at P (0..1 x the strength), ground faces
+// only (N turned up, as the sun's receiver). The atlas holds, per texel, the caster nearest the lamp: its perspective
+// depth z (0 at the near plane, 1 at the far) + 2 x its gate (0: none, the clear value 1.0); both sides compared in
+// metres along the lamp's axis (clip.w), with a bias that grows with the distance; a caster far above the receiver (on
+// a bridge) fades out. The tile's outer 15 % fades, so a shadow leaving the tile does not end at a line
+float lamp_shadow_texel(float v, float ref, float zn, float zf) {
+    float k = floor(v * 0.5);
+    float z = v - 2.0 * k;
+    float d = zn * zf / (zf - z * (zf - zn));   // the caster's distance along the axis (m)
+    float dz = ref - d;
+    return (k * (1.0 / 255.0)) * step(0.04 + 0.01 * ref, dz) * (1.0 - smoothstep(4.0, 10.0, dz));
+}
+float lamp_shadow(int i, vec3 P, vec3 N) {
+    if (lsp.x < 0.5) return 0.0;
+    vec4 sv = lslot[i >> 2];
+    int s = int(((i & 3) == 0 ? sv.x : (i & 3) == 1 ? sv.y : (i & 3) == 2 ? sv.z : sv.w) + 0.5) - 1;
+    if (s < 0) return 0.0;
+    float up = smoothstep(0.55, 0.8, N.y);
+    if (up <= 0.0) return 0.0;
+    vec4 c = lvp[s] * vec4(P, 1.0);
+    if (!(c.w > 0.05)) return 0.0;
+    vec2 q = c.xy / c.w;
+    float o = max(abs(q.x), abs(q.y));
+    if (o >= 1.0) return 0.0;
+    float edge = 1.0 - smoothstep(0.85, 1.0, o);
+    float side = lsp.y;
+    vec2 base = vec2(float(s % 3), float(s / 3)) * side;
+    vec2 t = vec2(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5) * side - 0.5;
+    vec2 b = floor(t);
+    vec2 f = t - b;
+    int r = int(lsp.z + 0.5);
+    float sum = 0.0, wsum = 0.0;
+    for (int y = -2; y <= 3; ++y) {
+        if (y < -r || y > r + 1) continue;
+        float wy = y == -r ? 1.0 - f.y : (y == r + 1 ? f.y : 1.0);
+        for (int x = -2; x <= 3; ++x) {
+            if (x < -r || x > r + 1) continue;
+            float wx = x == -r ? 1.0 - f.x : (x == r + 1 ? f.x : 1.0);
+            vec2 tp = clamp(b + vec2(float(x), float(y)), vec2(0.0), vec2(side - 1.0));
+            float v = texelFetch(lamp_shadow_map, ivec2(base + tp), 0).r;
+            sum += wx * wy * lamp_shadow_texel(v, c.w, ltile[s].z, ltile[s].w);
+            wsum += wx * wy;
+        }
+    }
+    return lsp.w * ltile[s].y * edge * up * sum / max(wsum, 1e-4);
+}
 
 vec3 world_at(vec2 frag, float z) {
     vec2 uv = frag * range.zw;
@@ -81,11 +145,35 @@ vec3 world_at(vec2 frag, float z) {
 
 // (round 3e) each light's strength at P and its direction, computed where needed (no per-light arrays: a pixel's
 // registers stay few; the two loops recompute the cheap part)
+// headbeam (Shaped): a low beam's pattern in the lamp's frame -- h across (degrees from the car's axis), v up / down from
+// its level -- a soft horizontal cut-off (nothing above it), a bright hotspot just below it and a wide, dimmer spread,
+// each a Gaussian in h and v; ramped in over the first metres (no hot ring on the bumper)
+float shaped_e(int i, vec3 L, float d) {
+    vec3 F = ldir[i].xyz;
+    vec3 R = lrt[i].xyz;
+    vec3 U = cross(F, R);
+    if (U.y < 0.0) U = -U;
+    float z = dot(L, F);
+    if (z <= 0.05) return 0.0;
+    const float deg = 57.29578;
+    float h = atan(dot(L, R), z) * deg;
+    float v = atan(dot(L, U), length(vec2(dot(L, R), z))) * deg;
+    float cut = 1.0 - smoothstep(hb[0].y - 0.5 * hb[0].z, hb[0].y + 0.5 * hb[0].z, v);
+    float hv = (v - hb[0].x) / max(hb[1].x, 0.1), hh = h / max(hb[0].w, 0.1);
+    float sv = (v - hb[0].x) / max(hb[1].z, 0.1), sh = h / max(hb[1].y, 0.1);
+    // above the cut-off only the spread's stray share (hb[2].z: a lamp's glass scatters a little up; near objects above the
+    // line still catch some light)
+    float spread = hb[2].x * exp(-0.5 * (sh * sh + sv * sv));
+    float pat = cut * (hb[1].w * exp(-0.5 * (hh * hh + hv * hv)) + spread) + (1.0 - cut) * hb[2].z * hb[2].x * exp(-0.5 * sh * sh);
+    float r = d / max(hb[2].y, 1.0);
+    return cut * pat * smoothstep(0.5, 3.0, d) / (1.0 + r * r);
+}
 float beam_e(int i, vec3 P, out vec3 l) {
     vec3 L = P - lpos[i].xyz;
     float d = length(L);
     l = L / max(d, 1e-4);
     if (d < 0.05 || d > range.y) return 0.0;
+    if (lrt[i].w > 0.5) return lpos[i].w * shaped_e(i, L, d) * (1.0 - smoothstep(range.x, range.y, d));   // headbeam
     float c = dot(l, ldir[i].xyz);
     if (c <= shape.y) return 0.0;   // outside the cone (and so behind the lamp)
     // a hot core inside a dim spill, so the beam reads as a beam: a bright spot ahead and a visible edge
@@ -258,6 +346,8 @@ void main() {
             }
             for (int i = 0; i < ns; ++i) {
                 float e = street_e(i, P, l);
+                if (e <= 1e-4) continue;
+                e *= 1.0 - lamp_shadow(i, P, N);   // nightshadow: a car (a post) between the lamp and the ground
                 if (e <= 1e-4) continue;
                 float ndl = dot(N, -l);
                 float facing = smoothstep(-0.25, 0.05, ndl) * (0.55 + 0.45 * max(ndl, 0.0));

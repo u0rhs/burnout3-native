@@ -115,6 +115,23 @@ BounceTable& bounce_table() {
     return *t;
 }
 }  // namespace
+namespace {
+struct ArenaHolder {
+    BounceArena a{nullptr, 0, 0};
+    ~ArenaHolder() { std::free(a.base); }
+};
+thread_local ArenaHolder t_arena;
+constexpr std::uint32_t kArenaBytes = 64 * 1024;   // 64 windows of 256 bytes need ~45 KB (snapshot + guest bytes each)
+}  // namespace
+BounceArena& bounce_arena() {
+    BounceArena& a = t_arena.a;
+    if (!a.base) {
+        a.base = static_cast<std::uint8_t*>(std::malloc(kArenaBytes));
+        a.cap = a.base ? kArenaBytes : 0;
+        a.top = 0;
+    }
+    return a;
+}
 void note_bounce_open(std::uint32_t bytes, const void* site) {
     BounceTable& t = bounce_table();
     std::lock_guard<std::mutex> lock(t.m);

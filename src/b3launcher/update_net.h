@@ -14,6 +14,8 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
+#include <functional>
 #include <string>
 
 namespace b3launcher::update {
@@ -27,6 +29,20 @@ namespace b3launcher::update {
 // Response::location (the GET MODS page checks each address's host before it asks it).
 Response https_get(const std::string& url, const std::string& user_agent, int timeout_ms = 8000, std::size_t max_bytes = std::size_t(1) << 20,
                    bool download = false, const std::atomic<bool>* cancel = nullptr, bool follow = true);
+
+// hdpackdl: a large download written as it comes, never held in memory (the HD Textures page's pack, hdpack.h).
+// `from` > 0 asks for the rest from that byte on (Range: bytes=<from>-). The body of a 200 or 206 answer goes to
+// `write` piece by piece with the status (false from it stops the request: !ok, error "could not write the file");
+// another answer's body is dropped (its first 64 KB at most). Redirects are never followed: a 3xx comes back with its
+// target in Response::location (the caller checks each host, getmods::get_checked). No limit on the whole transfer:
+// the connection within 15 s, then no byte for 60 s stops it. `cancel` as https_get. `loopback_http`: an
+// http://127.0.0.1 or http://localhost address is also asked (the launcher's --hdpack-check against a local server;
+// never the page's download); otherwise https only.
+using StreamWrite = std::function<bool(int status, const char* data, std::size_t len)>;
+Response https_stream(const std::string& url, const std::string& user_agent, std::uint64_t from, const StreamWrite& write,
+                      const std::atomic<bool>* cancel = nullptr, bool loopback_http = false);
+// "http://127.0.0.1[:port]/..." or "http://localhost[:port]/..."
+bool loopback_http_url(const std::string& url);
 
 }  // namespace b3launcher::update
 

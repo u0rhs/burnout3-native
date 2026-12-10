@@ -229,14 +229,24 @@ private:
     // as before; only the custom song's own position waits). native_play sets it with the gate (both on the game thread)
     static void set_held(bool on) { held() = on; }
     static bool& held() { static bool h = false; return h; }
-    static void mix(std::int16_t* lr, std::size_t frames) {
+    // spu2thread: the song's share of `frames` output frames (Player::render), when the SPU2 mixer has rendered them
+    // (a VBlank's, at the platform's VBlank hook: the song's position and end are the guest's, on its time); the
+    // platform adds it to those frames when the host gets them (after the mixing thread's VBlank)
+    static void render(std::int32_t* add, std::size_t frames) {
         CustomSoundtrack* p = instance();
-        if (!p) return;
-        if (held()) {
-            if (p->player_.open()) p->held_frames_ += frames;   // (counted only with a song to hold)
+        if (!p) {
+            std::fill(add, add + 2 * frames, 0);
             return;
         }
-        p->player_.mix(lr, frames);
+        if (held()) {
+            if (p->player_.open()) p->held_frames_ += frames;   // (counted only with a song to hold)
+            std::fill(add, add + 2 * frames, 0);
+            return;
+        }
+        p->player_.render(add, frames);
+    }
+    // ... and the output with it added (debugging only)
+    static void after(const std::int16_t* lr, std::size_t frames) {
         // debugging: B3NATIVE_MUSIC_RMS=<first>-<last> -- the RMS and peak of the whole output (game + custom song) over
         // those VBlanks, to compare a custom song's level with the game's own stream of the same song
         static const std::pair<std::uint64_t, std::uint64_t> range = [] {
@@ -351,7 +361,7 @@ private:
 
 inline CustomSoundtrack::~CustomSoundtrack() {
     if (instance() != this) return;
-    platform::set_music_overlay(nullptr);
+    platform::set_music_overlay(nullptr, nullptr);
     instance() = nullptr;
     if (songs_played_ || !tracks_.empty())
         std::printf("custom_music: %llu custom songs started, %llu popups, %llu frames mixed (%.1f s), peak %llu\n",
@@ -473,7 +483,7 @@ inline bool CustomSoundtrack::install(HookTable& hooks, ConfigFn config) {
     }
     config_ = config;
     instance() = this;
-    platform::set_music_overlay(&mix);
+    platform::set_music_overlay(&render, &after);
     std::string folder;
     const int m = mode(&folder);
     std::printf("custom_music: the EA Trax system takes a music folder (mode %s%s%s)\n",

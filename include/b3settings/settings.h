@@ -62,6 +62,15 @@ struct Settings {
     int hud_filter = 0;               // issue #24: HUD FILTER 0 Sharp (the HUD's text and icons kept crisp when magnified), 1 Game
                                       // (the PS2's plain bilinear scaling); drawn only. PS2 ORIGINAL sets Game, the other presets Sharp
     bool dither = false;              // perf1: an ordered dither at the final output against 8-bit gradient bands (the presets leave it)
+    // ps2out (issue #24): OUTPUT PS2, the PS2's 15-bit display buffer with the game's rotating ordered dither (PS2 ORIGINAL
+    // turns it on, the other presets off)
+    bool ps2_output = false;
+    // texlod (issue #24): DISTANT TEXTURES PS2, the track's textures at the mip levels the PS2 picks (by depth, the game's
+    // K per texture; PS2 ORIGINAL turns it on, the other presets off)
+    bool ps2_texture_lod = false;
+    // spheremap (issue #24): REFLECTION MAP PS2, the cars' env pass through the game's 256 x 256 sphere map at its per-vertex
+    // coordinates (PS2 ORIGINAL turns it on, the other presets off)
+    bool ps2_reflection_map = false;
     bool hd_textures = true;          // the HD pack, when one is given ($B3_HD_PACK / --hd-pack)
     std::string hd_pack_dir;          // mac5 (remaster-features §8): the HD pack folder chosen on the SETTINGS page or in the
                                       // launcher (a PCSX2 replacement folder; empty: none, or $B3_HD_PACK). --hd-pack wins.
@@ -81,9 +90,14 @@ struct Settings {
     int reflect_detail = 0;
     int reflect_update = 0;
     int reflect_resolution = 0;       // reflect2 D: REFLECTION RESOLUTION 0 Standard (128 px faces, the PS2's / Xbox's), 1 High (256)
-    bool car_detail_highest = false;  // cars at LOD 3 at any distance (else the game's LOD choice)
+    // cars at LOD 3 at any distance (else the game's LOD choice); trafficfar (2026-12-10): on by default (the High and ULTRA
+    // presets), off on PS2 ORIGINAL, LOW and MEDIUM (the game's switches at 15 / 30 / 60 m, traffic 20 / 80 m)
+    bool car_detail_highest = true;
     bool shadows = true, skid_marks = true, specular = true, sun = true, coronas = true;
-    bool whole_track = true;          // mac5: every unit of the track drawn (frustum culled), no streaming pop-in; off: the PS2's
+    bool whole_track = true;
+    // trafficfar: TRAFFIC DISTANCE 0 Game (the game's 275 m) / 1 Far (the active traffic out to ~500 m); Far by default (the
+    // High and ULTRA presets), Game on PS2 ORIGINAL, LOW and MEDIUM. Drawn only
+    int traffic_distance = 1;          // mac5: every unit of the track drawn (frustum culled), no streaming pop-in; off: the PS2's
                                       // streamed set (--track-units)
     // Effects
     bool motion_blur = true;          // the zoom / directional blur the game picks (key N)
@@ -155,6 +169,23 @@ struct Settings {
     // texture's tint from the night lights files), 1 Warm, 2 Neutral, 3 Cool (every lit window that colour), 4 Mixed (each
     // window one of the three, at random, steady). On the page with EXPERIMENTAL NIGHT; the presets leave it
     int window_light = 0;
+    // ROAD REFLECTIONS (roadrefl, remaster-features §50), drawn only: 0 Off, 1 Low (a quarter-size trace), 2 High (half
+    // size; the default, the owner's 2026-12-10): the road mirrors the picture (cars, signs, lights; the sky), faint when
+    // dry, strong in the rain, long streaks of the lights at night. PS2 ORIGINAL and LOW set Off; the other presets leave it.
+    // (The offscreen tools without a settings file keep it off: View::road_refl, $B3_ROAD_REFL)
+    int road_reflections = 2;
+    // LAMP SHADOWS (nightshadow, remaster-features §51), drawn only, night only: 0 Off (default), 1 Low (3 lamps, small
+    // tiles), 2 High (6 lamps): the cars (with PROP SHADOWS the props too) cast shadows in the street lamps' pools. On the
+    // page with EXPERIMENTAL NIGHT; PS2 ORIGINAL and LOW set Off, the other presets leave it
+    int lamp_shadows = 0;
+    // HEADLIGHT BEAMS (headbeam, remaster-features §53), drawn only, night only: 0 Classic (default: the round cone ahead), 1
+    // Shaped (a low beam's pattern: a wide fan, a hotspot far ahead, a soft cut-off above). On the page with EXPERIMENTAL
+    // NIGHT; PS2 ORIGINAL and LOW set Classic, the other presets leave it
+    int headlight_beams = 0;
+    // LAMP HAZE (lamphaze, remaster-features §54), drawn only, night only: 0 Off (default), 1 Low (the nearest 8 lamps, a
+    // quarter-size pass), 2 High (32, half size): the air glows round the street lamps, cones of light in the rain. On the
+    // page with EXPERIMENTAL NIGHT; PS2 ORIGINAL and LOW set Off, the other presets leave it
+    int lamp_haze = 0;
     // WEATHER (weather, remaster-features §38), drawn only: 0 Dry (default, the game's), 1 Rain (falling rain, wet roads,
     // spray, a grey sky). Held back with night mode until it is released: the row is not shown, the races stay dry
     int weather = 0;
@@ -443,11 +474,12 @@ Preset matching_preset(const Settings& s);    // kCustom when no preset gives ex
 const char* preset_name(Preset p);
 
 // key = value text (also the HSET payload). Unknown keys are ignored, bad values keep the default.
-// The ini's `version`: 4. 2 (2026-11-23): series_shoulders' default 0 -> 1 (a version 1 file's 0 is read as 1).
+// The ini's `version`: 5. 2 (2026-11-23): series_shoulders' default 0 -> 1 (a version 1 file's 0 is read as 1).
 // 3 (slowcpu): frame_cap 0 of an older file read as Auto. 4 (extras, 2026-11-23): the EXTRAS rows (an older file's
-// CUSTOM / BETA series are -1: on when their folder holds cars). Each step is keyed "version > 0 && version < N"; a file
+// CUSTOM / BETA series are -1: on when their folder holds cars). 5 (1.5.2): an older file's car_detail_highest = false
+// read as Highest, the new default (PS2 ORIGINAL / LOW / MEDIUM kept, with the game's TRAFFIC DISTANCE). Each step is keyed "version > 0 && version < N"; a file
 // without the line (written by hand, a test's) is taken as it is.
-inline constexpr int kIniVersion = 4;
+inline constexpr int kIniVersion = 5;
 std::string to_ini(const Settings& s);
 // `version`: the file's `version` line (0: none)
 Settings from_ini(std::string_view text, std::vector<std::string>* warnings = nullptr, int* version = nullptr);

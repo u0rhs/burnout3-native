@@ -30,6 +30,7 @@
 //   b3launcher --screenshot DIR [--pref DIR]      draws each page into DIR/*.png and exits (checks; offscreen driver)
 //   b3launcher --launcher                         shows the launcher even when it is set to start the game at once
 //   b3launcher --getmods-check DIR                GET MODS' install path against the real GitHub into DIR/mods (a check, no window)
+//   b3launcher --hdpack-check DIR URL             hdpackdl: the HD pack's Download and install from URL into DIR (a check)
 //
 // launchskip1: with OPEN THE LAUNCHER AT START off (Settings::launcher_at_start; the Play page's "Start the game
 // directly next time"), the launcher starts the game at once (START GAME, after a one-second "Starting" screen in which
@@ -45,7 +46,9 @@
 #include "update.h"       // update1: the update check (the Play page's banner, Settings > Launcher, Credits)
 #include "update_net.h"
 #include "getmods.h"        // getmods: the GET MODS page (the port's mod list, a checked download)
+#include "hdpack.h"         // hdpackdl: the HD Textures page's Download and install
 #include "getmods_testlist.h"   // ... its checks' signed list (a test key)
+#include "notes.h"         // whatsnew: the WHAT'S NEW page (release notes in Markdown)
 #include "update_key.h"      // ... the online list's signature: the release key
 #include "oneclick.h"        // 1.1 one-click updates: the signed release's package
 #include "installer.h"       // ... put in place of this one (the previous version kept)
@@ -156,9 +159,9 @@ constexpr float kBody = 16, kSmall = 13.5f, kTitle = 27, kSection = 12.5f;
 
 // settingsui: the sidebar's order: Play; set-up (Game Data, Saves); the options (Settings to Mods); the extras (Stats,
 // Showroom, Replays); Credits. A small gap before each group (kGroupStart).
-enum Page { kPlay, kGame, kSaves, kSettings, kPads, kHd, kMusic, kMods, kGetMods, kStats, kShowroom, kReplays, kCredits, kPageCount };
-const char* const kPageNames[kPageCount] = {"Play", "Game Data", "Saves", "Settings", "Controllers", "HD Textures", "Music", "Mods", "Get Mods", "Stats", "Showroom", "Replays", "Credits"};
-constexpr bool kGroupStart[kPageCount] = {false, true, false, true, false, false, false, false, false, true, false, false, true};
+enum Page { kPlay, kGame, kSaves, kSettings, kPads, kHd, kMusic, kMods, kGetMods, kStats, kShowroom, kReplays, kNews, kCredits, kPageCount };
+const char* const kPageNames[kPageCount] = {"Play", "Game Data", "Saves", "Settings", "Controllers", "HD Textures", "Music", "Mods", "Get Mods", "Stats", "Showroom", "Replays", "What's new", "Credits"};
+constexpr bool kGroupStart[kPageCount] = {false, true, false, true, false, false, false, false, false, true, false, false, true, false};
 constexpr float kGroupGap = 8;
 const char* const kPageSubtitles[kPageCount] = {
     "Start the game, or start it in safe mode with its settings turned down.",
@@ -173,6 +176,7 @@ const char* const kPageSubtitles[kPageCount] = {
     "Each profile's stats as the game saved them, and local achievements worked out from them.",
     "Every player car on your disc in 3D on a turntable, with the game's name for it.",
     "Your recorded sessions, played back exactly as they were played (SETTINGS > GAME > MODES > RECORD REPLAYS).",
+    "What changed in this version of the port, and in a newer one when it is out.",   // whatsnew
     "Who made this port, and the people and projects it stands on.",
 };
 
@@ -196,7 +200,7 @@ struct Widget {
 };
 
 // 1.1: kSavesFolder   // 1.0.1: kLanguageImage   // iso1: kGameImage; modkit1b: kModArchive
-enum class DialogKind { kHdFolder, kGameFolder, kExport, kImportFile, kImportFolder, kGameImage, kMusicFolder, kModArchive, kLanguageImage, kSavesFolder,
+enum class DialogKind { kHdFolder, kHdInstall /* hdpackdl */, kGameFolder, kExport, kImportFile, kImportFolder, kGameImage, kMusicFolder, kModArchive, kLanguageImage, kSavesFolder,
                         kSteamCover, kSteamHero, kSteamLogo,   // issue #8: ADD TO STEAM's own pictures
                         kModFolder,                            // item 11: Add folder (a mod's folder, or a pack of the game's files)
                         kXboxImage,                            // xboximport: the player's Xbox disc image
@@ -327,6 +331,10 @@ struct App {
     std::vector<b3native::ExtraDonorCandidate> donor_cands;
     std::vector<std::string> donor_names;
     std::string donor_cands_for;
+    // carlist: the game's vehicle list's count as the game will load it (PVEH/VLIST.BIN: the mods' that are on, else the
+    // game data's), read once per file; -1 none
+    int vlist_count = -1;
+    std::string vlist_for;
     std::unique_ptr<b3launcher::carpack::Plan> car_plan;   // carpacks: a pack read, its import not yet confirmed
     std::string custom_note;           // customseries: the last import / removal
     bool custom_note_bad = false;
@@ -492,6 +500,23 @@ struct App {
         getmods::Fetch fetch;             // the checks: a canned server instead of GitHub
         std::string key = update::kReleaseKey;   // the online list's signer (the checks: a test key)
     } gm;
+    // whatsnew: the WHAT'S NEW page (notes.h): this version's notes shipped with it (read once) and a newer release's
+    // (the update check's body: not ours, shown as text), each parsed once
+    struct News {
+        bool read = false;                   // the shipped file looked for
+        fs::path file;                       // ... where it was found (empty: none: a build from the source)
+        std::vector<notes::Block> mine;
+        std::string next_for;                // the release body `next` was parsed from
+        std::vector<notes::Block> next;
+        std::optional<fs::path> file_override;   // the checks: this file instead (an empty path: none)
+        // whatsnew2: the earlier releases' notes (the folder WHATS-NEW beside WHATS-NEW.md; a build from the source:
+        // docs/release), newest first: {version, blocks}
+        fs::path older_dir;
+        std::vector<std::pair<std::string, std::vector<notes::Block>>> older;
+        std::optional<fs::path> older_override;  // the checks: this folder instead (an empty path: none)
+        std::vector<float> older_top;            // each earlier release's panel: its top below the page's (the checks)
+        bool had_config = true;                  // launcher.ini was there at this start (the sidebar mark: whatsnew2)
+    } news;
     // xboximport (1.3.0): Import Xbox textures (b3asset/xboximport.h) on a thread of its own, as the update download:
     // its progress polled each frame into a modal with Cancel (the atomic flag the importer checks)
     struct XboxJob {
@@ -508,6 +533,27 @@ struct App {
         std::string note;                     // the last import / removal in words
         int level = 0;                        // 0 a hint, 1 done, 2 not done
     } xbox;
+    // hdpackdl: the HD Textures page's Download and install (hdpack.h) on a thread of its own, its progress polled each
+    // frame onto the page (the rest of the launcher stays usable); Cancel sets the flag the download and unpack check
+    struct HdPackJob {
+        std::mutex m;
+        hdpack::Progress p;
+        bool done = false;
+        hdpack::Result r;
+        std::atomic<bool> cancel{false};
+    };
+    struct HdPackUi {
+        std::shared_ptr<HdPackJob> job;
+        std::thread th;
+        hdpack::Progress p;                   // the job's progress, copied each frame
+        HdCheck installed;                    // the install folder's SLUS-21050 folder
+        std::uint64_t part = 0;               // a download kept to continue from (bytes)
+        std::uint64_t checked_at = 0;         // when the two above were looked at (SDL_GetTicks; 0: again now)
+        std::string note;                     // the last install in words
+        int level = 0;                        // 0 a hint, 1 done, 2 not done
+        std::string url;                      // the checks: this address instead of hdpack::url_in_use()
+        hdpack::Get get;                      // the checks: a made-up server
+    } hdp;
     // betaimport: Import prototype cars (b3asset/betaimport.h) on a thread of its own, as the Xbox import (a few
     // seconds: no Cancel); its step shown in a modal
     struct BetaJob {
@@ -1504,6 +1550,169 @@ void end_xbox_import(App& a) {
     a.xbox.th.join();
 }
 
+// ---- hdpackdl: the HD Textures page's Download and install (hdpack.h) ----
+
+void handle_path(App& a, DialogKind kind, const std::string& path);
+std::string ltr(const App& a, const std::string& s);
+
+fs::path hdpack_install(const App& a) {
+    return a.cfg.hd_pack_install.empty() ? hdpack::default_install(a.pref) : path_from_utf8(a.cfg.hd_pack_install);
+}
+bool hdpack_running(const App& a) { return a.hdp.job != nullptr; }
+std::string hdpack_url(const App& a) { return a.hdp.url.empty() ? hdpack::url_in_use() : a.hdp.url; }
+std::string mb_of(std::uint64_t b) { return std::to_string((b + (1u << 19)) >> 20); }
+
+// The install folder's pack and a kept download, looked at again every few seconds (or now: `force`)
+void refresh_hdpack(App& a, bool force = false) {
+    const std::uint64_t now = SDL_GetTicks();
+    if (!force && a.hdp.checked_at && now - a.hdp.checked_at < 4000) return;
+    a.hdp.checked_at = now ? now : 1;
+    const fs::path inst = hdpack_install(a);
+    a.hdp.installed = check_hd_folder(hdpack::pack_dir(inst), 1);
+    a.hdp.part = hdpack::part_bytes(inst);
+}
+// The installed pack is the folder HD Textures uses
+bool hdpack_in_use(const App& a) {
+    if (a.settings.hd_pack_dir.empty()) return false;
+    return path_from_utf8(a.settings.hd_pack_dir).lexically_normal() == hdpack::pack_dir(hdpack_install(a)).lexically_normal();
+}
+
+void start_hdpack(App& a) {
+    if (a.hdp.job) return;
+    auto job = std::make_shared<App::HdPackJob>();
+    const fs::path inst = hdpack_install(a);
+    hdpack::Options o;
+    o.url = hdpack_url(a);
+    o.user_agent = update::user_agent(b3port::version());
+    if (a.hdp.get) o.get = a.hdp.get;
+    else if (!a.upd.net)   // a --screenshot run never makes a request
+        o.get = [](const std::string&, std::uint64_t, const update::StreamWrite&) {
+            update::Response r;
+            r.error = "no requests in a check run";
+            return r;
+        };
+    o.cancel = &job->cancel;   // (the job outlives the thread: it holds it)
+    o.progress = [job](const hdpack::Progress& p) {
+        std::lock_guard<std::mutex> l(job->m);
+        job->p = p;
+    };
+    a.hdp.job = job;
+    a.hdp.p = hdpack::Progress{};
+    a.hdp.note.clear();
+    a.hdp.level = 0;
+    std::printf("b3launcher: HD pack: downloading %s into %s\n", o.url.c_str(), utf8_of(inst).c_str());
+    a.hdp.th = std::thread([job, inst, o]() {
+        hdpack::Result r;
+        try {   // (nothing may leave this thread: std::terminate would close the launcher)
+            r = hdpack::install(inst, o);
+        } catch (...) {
+            r = hdpack::Result{};
+            r.why = "the install stopped: an unknown error";
+        }
+        std::lock_guard<std::mutex> l(job->m);
+        job->r = std::move(r);
+        job->done = true;
+    });
+}
+
+// Download pressed: at once, or asked first when a pack is installed or another folder is chosen
+void ask_hdpack(App& a) {
+    refresh_hdpack(a, true);
+    const bool installed = a.hdp.installed.images > 0;
+    const bool other = !a.settings.hd_pack_dir.empty() && !hdpack_in_use(a);
+    if (!installed && !other) return start_hdpack(a);
+    Modal m;
+    m.title = installed ? "Download the HD pack again?" : "Download the HD pack?";
+    m.text = installed ? ltrf(a, "The pack in {} is replaced once the new download is checked and unpacked.", utf8_of(hdpack::pack_dir(hdpack_install(a))))
+                       : ltr(a, "The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.");
+    m.text = verbatim(m.text + " " + ltr(a, "About 950 MB is downloaded."));
+    m.buttons = {{"Download", [&a]() { start_hdpack(a); }, true}, {"Cancel", nullptr}};
+    m.focus = 1;
+    a.modal = m;
+}
+
+void cancel_hdpack(App& a) {
+    if (a.hdp.job) a.hdp.job->cancel = true;
+}
+
+// Each frame while it runs: its progress onto the page; once it is done, the result (the pack chosen as the HD
+// Textures folder, exactly as Choose folder does). True when one came.
+bool poll_hdpack(App& a) {
+    if (!a.hdp.job) return false;
+    hdpack::Result r;
+    {
+        std::lock_guard<std::mutex> l(a.hdp.job->m);
+        a.hdp.p = a.hdp.job->p;
+        if (!a.hdp.job->done) return false;
+        r = a.hdp.job->r;
+    }
+    if (a.hdp.th.joinable()) a.hdp.th.join();
+    a.hdp.job.reset();
+    if (r.ok) {
+        handle_path(a, DialogKind::kHdFolder, utf8_of(r.dir));   // (its note: "Folder chosen: in use from the next start.")
+        a.hdp.level = 1;
+        a.hdp.note = verbatim(ltrf(a, "The HD pack is installed: {} files.", std::to_string(r.files)) + " " +
+                              ltr(a, "HD Textures uses it from the next start."));
+        std::printf("b3launcher: HD pack installed in %s (%zu files, %.1f MB)\n", utf8_of(r.dir).c_str(), r.files, double(r.bytes) / 1048576.0);
+    } else if (r.cancelled) {
+        a.hdp.level = 0;
+        a.hdp.note = r.kept ? verbatim(ltrf(a, "Cancelled: {} MB kept; the next download continues from there.", mb_of(r.kept)))
+                            : std::string("Cancelled: nothing was installed.");
+    } else {
+        a.hdp.level = 2;
+        std::string why = r.why;
+        if (!why.empty() && why[0] >= 'a' && why[0] <= 'z') why[0] = char(why[0] - 'a' + 'A');
+        a.hdp.note = verbatim(ltr(a, "The HD pack was not installed.") + " " + why + "." +
+                              (r.kept ? " " + ltrf(a, "{} MB kept: the next download continues from there.", mb_of(r.kept)) : std::string()));
+        std::printf("b3launcher: HD pack not installed: %s\n", r.why.c_str());
+    }
+    refresh_hdpack(a, true);
+    return true;
+}
+
+// The install folder chosen (Change folder...): a SLUS-21050 folder means the folder above it
+void choose_hdpack_install(App& a, const fs::path& chosen) {
+    if (hdpack_running(a)) return;
+    const fs::path inst = hdpack::install_from_choice(chosen);
+    a.cfg.hd_pack_install = inst.lexically_normal() == hdpack::default_install(a.pref).lexically_normal() ? std::string() : utf8_of(inst);
+    save_cfg(a);
+    refresh_hdpack(a, true);
+    a.hdp.level = 0;
+    a.hdp.note = verbatim(ltrf(a, "The pack goes into {}.", utf8_of(hdpack::pack_dir(inst))));
+}
+
+// Delete partial download
+void discard_hdpack_part(App& a) {
+    if (hdpack_running(a)) return;
+    std::error_code ec;
+    fs::remove(hdpack::part_file(hdpack_install(a)), ec);
+    refresh_hdpack(a, true);
+    a.hdp.level = 0;
+    a.hdp.note = a.hdp.part ? std::string("The partial download could not be deleted.") : std::string("The partial download was deleted.");
+}
+
+// At the end: a download is cancelled (its part kept); the check and the unpack see the cancel within a MB and are
+// waited for (their hidden folder removed); a download gets 3 s, then is left to stop on its own
+void end_hdpack(App& a) {
+    if (!a.hdp.th.joinable()) return;
+    a.hdp.job->cancel = true;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    for (;;) {
+        hdpack::Step step;
+        {
+            std::lock_guard<std::mutex> l(a.hdp.job->m);
+            if (a.hdp.job->done) break;
+            step = a.hdp.job->p.step;
+        }
+        if (step <= hdpack::Step::kDownloading && std::chrono::steady_clock::now() > until) {
+            a.hdp.th.detach();
+            return;
+        }
+        SDL_Delay(20);
+    }
+    a.hdp.th.join();
+}
+
 // ---- betaimport: Import prototype cars (b3asset/betaimport.h): the BETA series' cars from the player's own disc image
 // of a June 2004 prototype or demo, converted into <pref>/cars/beta with the game's cars as donors ----
 
@@ -2285,6 +2494,7 @@ const char* browse_title(DialogKind k) {
     case DialogKind::kImportFolder: return "Import a folder card";
     case DialogKind::kExport: return "Export the save to a folder";
     case DialogKind::kSavesFolder: return "Choose the save folder";   // 1.1
+    case DialogKind::kHdInstall: return "Choose where the HD pack is installed";   // hdpackdl
     case DialogKind::kSteamCover: return "Choose a cover picture for Steam (PNG or JPEG)";   // issue #8
     case DialogKind::kSteamHero: return "Choose a background picture for Steam (PNG or JPEG)";
     case DialogKind::kSteamLogo: return "Choose a logo picture for Steam (PNG or JPEG)";
@@ -2376,6 +2586,9 @@ void browse_status(Browser& b) {
             b.status = files ? "A on a file chooses it." : "No such files in this folder.";
         }
         break;
+    case DialogKind::kHdInstall:   // hdpackdl
+        b.status = "Start installs the HD pack here (in a SLUS-21050 folder inside this folder).";
+        break;
     case DialogKind::kSavesFolder:   // 1.1
         if (b3native::save::has_saves(b.dir)) {
             b.status = "Saves are in this folder: Start uses them.";
@@ -2431,6 +2644,7 @@ void open_browser(App& a, DialogKind kind, const std::string& start, const std::
     case DialogKind::kImportFolder: break;
     case DialogKind::kExport: b.export_name = start.empty() ? "Burnout3-save.sav" : start; break;
     case DialogKind::kSavesFolder: break;   // 1.1
+    case DialogKind::kHdInstall: break;     // hdpackdl: a folder (the one shown)
     case DialogKind::kSteamCover:   // issue #8
     case DialogKind::kSteamHero:
     case DialogKind::kSteamLogo: b.exts = {"png", "jpg", "jpeg"}; b.pick_files = true; b.pick_folder = false; break;
@@ -2603,6 +2817,9 @@ void handle_path(App& a, DialogKind kind, const std::string& path) {
     case DialogKind::kSavesFolder:   // 1.1
         choose_saves_folder(a, p);
         return;   // (refreshed there; a question may be open)
+    case DialogKind::kHdInstall:   // hdpackdl
+        choose_hdpack_install(a, p);
+        return;
     case DialogKind::kSteamCover:   // issue #8
     case DialogKind::kSteamHero:
     case DialogKind::kSteamLogo:
@@ -4088,8 +4305,9 @@ void page_settings(App& a, Ui& ui, float x, float y, float w) {
 
 // ---- the HD TEXTURES page ----
 
-// The HD pack the page points to: its creator's own post and download (never mirrored or bundled by the port).
-// An empty download URL hides that button. The download is the creator's own MediaFire link.
+// The HD pack the page points to: its creator's own post and download. An empty download URL hides that button. The
+// download is the creator's own MediaFire link. hdpackdl: the launcher's own Download and install takes the copy on a
+// GitHub release (hdpack.h kUrl).
 const char* const kHdPackName = "Burnout 3: Takedown USA HD Remaster";
 const char* const kHdPackAuthor = "Panda_Venom";
 const char* const kHdPackThread = "https://gbatemp.net/threads/burnout-3-takedown-usa-hd-remaster.621068/";
@@ -4152,6 +4370,8 @@ float page_hd_xbox(App& a, Ui& ui, float x, float y, float w) {
     }
     return y;
 }
+
+void progress_bar(const SDL_FRect& r, double frac, SDL_FColor fill);
 
 void page_hd(App& a, Ui& ui, float x, float y, float w) {
     const bool set = !a.settings.hd_pack_dir.empty();
@@ -4247,20 +4467,86 @@ void page_hd(App& a, Ui& ui, float x, float y, float w) {
                       "the folder has images in it.",
                    x + 4, y, w - 8, kSmall, col::faint);
     y = page_hd_xbox(a, ui, x, y + 22, w);   // xboximport
-    // the pack to get: credit and links to its creator's post
+    // the pack to get: credit and links to its creator's post; hdpackdl: downloaded and installed here
     y += 22;
     y += section(a, "Get the HD pack", x + 4, y);
     y += paragraph(a, std::string(kHdPackName) + " by " + kHdPackAuthor + ": new textures for the whole game, made for "
-                      "PCSX2. Download it (a .7z archive), extract it (7-Zip on Windows, The Unarchiver or Keka on a Mac), then "
-                      "choose the extracted SLUS-21050 folder above. The minor texture glitches the post mentions are an "
-                      "emulator bug: the port draws the pack without them.",
+                      "PCSX2. The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk. The minor texture glitches the post "
+                      "mentions are an emulator bug: the port draws the pack without them.",
                    x + 4, y, w - 8, kBody, col::text) + 12;
+    refresh_hdpack(a);
+    const fs::path inst = hdpack_install(a), packdir = hdpack::pack_dir(inst);
+    const bool running = hdpack_running(a), ready = hdpack::url_ready(hdpack_url(a));
+    const bool installed = a.hdp.installed.images > 0, in_use = installed && hdpack_in_use(a);
+    const bool other = !a.settings.hd_pack_dir.empty() && !in_use;
+    y += status_line(a, x + 4, y, w - 8, col::faint, "Install to", verbatim(utf8_of(packdir)));
+    {
+        SDL_FColor dot = col::faint;
+        std::string st = "Not installed.";
+        double frac = -1;
+        if (running) {
+            const hdpack::Progress& p = a.hdp.p;
+            dot = col::accent;
+            switch (p.step) {
+            case hdpack::Step::kAsking: st = ltr(a, "Asking GitHub for the HD pack..."); break;
+            case hdpack::Step::kDownloading: st = ltrf(a, "Downloading: {} MB.", mb_of(p.done) + " / " + mb_of(p.total)); break;
+            case hdpack::Step::kChecking: st = ltrf(a, "Checking the download (SHA-256): {} MB.", mb_of(p.done) + " / " + mb_of(p.total)); break;
+            case hdpack::Step::kUnpacking: st = ltrf(a, "Unpacking: {} files.", std::to_string(p.files) + " / " + std::to_string(p.of)); break;
+            case hdpack::Step::kPlacing: st = ltr(a, "Putting it in place."); break;
+            }
+            if (a.hdp.job->cancel) st += " " + ltr(a, "Cancelling...");
+            st = verbatim(st);
+            frac = p.step == hdpack::Step::kPlacing ? 1.0 : p.total ? double(p.done) / double(p.total) : 0.0;
+        } else if (in_use) {
+            dot = col::ok;
+            st = "Installed and in use.";
+        } else if (installed) {
+            dot = col::warn;
+            st = "Installed, but not in use: Use this pack chooses it.";
+        } else if (a.hdp.part) {
+            dot = col::warn;
+            st = verbatim(ltrf(a, "{} MB downloaded: the next download continues from there.", mb_of(a.hdp.part) + " / " + mb_of(hdpack::kBytes)));
+        }
+        y += status_line(a, x + 4, y, w - 8, dot, "HD texture pack", st);
+        if (frac >= 0) {
+            const float bx = x + 26 + status_title_w(a, ltr(a, "HD texture pack"));
+            progress_bar(SDL_FRect{bx, y - 2, x + w - 8 - bx, 8}, std::min(1.0, frac), col::accent);
+            y += 16;
+        }
+    }
+    if (!a.hdp.note.empty())
+        y += status_line(a, x + 4, y, w - 8, a.hdp.level == 1 ? col::ok : a.hdp.level == 2 ? col::bad : col::faint, "Last change", a.hdp.note);
+    y += 6;
+    {
+        Flow f(ui, x, y, w, 48);
+        if (running) {
+            f.button(150, "Cancel", Style::kDanger, !a.hdp.job->cancel,
+                     "Stops it. What has been downloaded is kept: the next download continues from there.", [&a]() { cancel_hdpack(a); });
+        } else {
+            f.button(300, installed || other ? "Download again..." : "Download and install (950 MB)", installed || other ? Style::kNormal : Style::kPrimary, ready,
+                     "Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it "
+                     "into the folder above and chooses it for HD Textures.",
+                     [&a]() { ask_hdpack(a); });
+        }
+        f.button(200, "Change folder...", Style::kNormal, !running,
+                 "Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB). With a controller: the launcher's own folder list.",
+                 [&a]() { open_dialog(a, DialogKind::kHdInstall, utf8_of(hdpack_install(a))); });
+        if (installed && !in_use)
+            f.button(180, "Use this pack", Style::kNormal, !running, "Chooses the installed pack for HD Textures, as Choose folder does.",
+                     [&a, packdir]() { handle_path(a, DialogKind::kHdFolder, utf8_of(packdir)); });
+        if (a.hdp.part && !running)
+            f.button(200, "Delete partial download", Style::kDanger, true, "Deletes what has been downloaded so far.",
+                     [&a]() { discard_hdpack_part(a); });
+        y = f.end() + 16;
+    }
+    y += paragraph(a, "Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), "
+                      "then choose the extracted SLUS-21050 folder above.",
+                   x + 4, y, w - 8, kSmall, col::faint) + 10;
     {
         Flow f(ui, x, y, w, 48);
         if (*kHdPackDownload) {
             const std::string url = kHdPackDownload;
-            f.button(250, "Download (MediaFire)", Style::kNormal, true,
-                     "Opens the pack's download (" + url + ") in your browser. The launcher downloads nothing itself.",
+            f.button(250, "Download (MediaFire)", Style::kNormal, true, "Opens the pack's download (" + url + ") in your browser.",
                      [url]() { SDL_OpenURL(url.c_str()); });
         }
         const std::string url = kHdPackThread;
@@ -4387,6 +4673,246 @@ void page_credits(App& a, Ui& ui, float x, float y, float w) {
     y += paragraph(a, "The licences of the libraries and code this port uses are in THIRD-PARTY-NOTICES.txt and the LICENSES "
                       "folder next to the game.",
                    x + 4, y, w - 8, kSmall, col::faint);
+    a.content_h = y;
+}
+
+// ---- whatsnew: the WHAT'S NEW page (notes.h) ----
+// This version's release notes (WHATS-NEW.md beside the launcher; in a Mac app, in Resources; a build from the source:
+// docs/release/notes-<version>.md), and when the update check found a newer release, its notes from GitHub above them
+// (not ours: text only, each link listed with its address, only https ones open) with the Play page's update actions.
+fs::path shipped_notes(const App& a) {
+    if (a.news.file_override) return *a.news.file_override;
+    const std::string dev = "notes-" + notes::base_version(b3port::version()) + ".md";
+    for (const fs::path& p : {a.exe_dir / notes::kShippedName, a.exe_dir / ".." / "Resources" / notes::kShippedName,
+                              a.exe_dir / ".." / "docs" / "release" / dev, a.cwd / "docs" / "release" / dev}) {
+        std::error_code ec;
+        if (fs::is_regular_file(p, ec)) return p;
+    }
+    return {};
+}
+void read_older_news(App& a);   // whatsnew2 (below)
+void read_news(App& a) {
+    if (a.news.read) return;
+    a.news.read = true;
+    a.news.mine.clear();
+    read_older_news(a);   // whatsnew2
+    a.news.file = shipped_notes(a);
+    if (a.news.file.empty()) return;
+    std::ifstream f(a.news.file, std::ios::binary);
+    std::string text(notes::kMaxBytes, '\0');
+    f.read(text.data(), std::streamsize(text.size()));
+    text.resize(std::size_t(std::max<std::streamsize>(f.gcount(), 0)));
+    a.news.mine = notes::parse(notes::clean_text(text, notes::kMaxBytes));
+    if (a.news.mine.empty()) a.news.file.clear();
+}
+// whatsnew2: the earlier releases' notes: every notes-<version>.md of the shipped folder (a build from the source:
+// docs/release) older than the running version, newest first
+fs::path older_notes_dir(const App& a) {
+    if (a.news.older_override) return *a.news.older_override;
+    for (const fs::path& p : {a.exe_dir / notes::kShippedFolder, a.exe_dir / ".." / "Resources" / notes::kShippedFolder,
+                              a.exe_dir / ".." / "docs" / "release", a.cwd / "docs" / "release"}) {
+        std::error_code ec;
+        if (fs::is_directory(p, ec)) return p;
+    }
+    return {};
+}
+void read_older_news(App& a) {
+    a.news.older.clear();
+    a.news.older_dir = older_notes_dir(a);
+    if (a.news.older_dir.empty()) return;
+    const std::string ver = notes::base_version(b3port::version());
+    std::vector<std::pair<std::string, fs::path>> files;
+    std::error_code ec;
+    for (fs::directory_iterator it(a.news.older_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string v = notes::notes_file_version(utf8_of(it->path().filename()));
+        if (v.empty() || (!ver.empty() && notes::compare_versions(v, ver) >= 0)) continue;   // this one and later: not "earlier"
+        std::error_code fe;
+        if (it->is_regular_file(fe)) files.emplace_back(v, it->path());
+    }
+    std::sort(files.begin(), files.end(), [](const auto& x, const auto& y) { return notes::compare_versions(x.first, y.first) > 0; });
+    if (files.size() > notes::kMaxOlder) files.resize(notes::kMaxOlder);
+    for (const auto& [v, p] : files) {
+        std::ifstream f(p, std::ios::binary);
+        std::string text(notes::kMaxBytes, '\0');
+        f.read(text.data(), std::streamsize(text.size()));
+        text.resize(std::size_t(std::max<std::streamsize>(f.gcount(), 0)));
+        auto blocks = notes::parse(notes::clean_text(text, notes::kMaxBytes));
+        if (!blocks.empty()) a.news.older.emplace_back(v, std::move(blocks));
+    }
+}
+// whatsnew2: the sidebar's mark on WHAT'S NEW: an update not looked at yet (notes::mark_after_update)
+bool news_marked(const App& a) {
+    return notes::mark_after_update(a.news.had_config, a.cfg.seen_version, b3port::version());
+}
+
+// whatsnew2: the first start of this version. WHAT'S NEW is not opened by itself (owner, 2026-12-10: it confused
+// people); after an update (launcher.ini there, its seen_version another release or none) its sidebar entry is marked
+// until the page has been shown (page_news remembers the release then). A fresh install is not marked: launcher.ini
+// remembers this release at once. True when marked.
+bool first_start_news(App& a, bool had_config) {
+    a.news.had_config = had_config;
+    const std::string ver = notes::base_version(b3port::version());
+    if (ver.empty() || a.cfg.seen_version == ver) return false;
+    if (!had_config) {
+        a.cfg.seen_version = ver;
+        save_cfg(a);
+        return false;
+    }
+    const bool mark = news_marked(a);
+    if (mark) std::printf("b3launcher: first start of %s (before: %s): WHAT'S NEW marked\n", ver.c_str(), a.cfg.seen_version.empty() ? "an earlier version" : a.cfg.seen_version.c_str());
+    return mark;
+}
+
+// One block's spans laid out word by word in `w` (bold, code and link words in their own look); its height. Drawn only
+// with `draw`.
+float news_spans(App& a, const std::vector<notes::Span>& spans, float x, float y, float w, float size, SDL_FColor c, bool all_bold, bool draw) {
+    const float lh = a.text->line_height(size);
+    const float space = a.text->width(verbatim(" "), size, false);
+    float lx = 0, ly = 0;
+    bool any = false;
+    for (const notes::Span& sp : spans) {
+        const bool bold = all_bold || sp.bold;
+        const SDL_FColor sc = !sp.url.empty() ? col::accent : sp.code ? col::dim : c;   // (a link: the accent, underlined)
+        std::size_t at = 0;
+        while (at <= sp.text.size()) {
+            const std::size_t e = std::min(sp.text.find(' ', at), sp.text.size());
+            const std::string word = sp.text.substr(at, e - at);
+            const bool gap = at > 0 || (any && !sp.text.empty() && sp.text[0] == ' ');
+            if (!word.empty()) {
+                const std::string v = verbatim(word);
+                const float ww = a.text->width(v, size, bold);
+                float px = lx + (gap && lx > 0 ? space : 0);
+                if (px + ww > w && lx > 0) {   // the next line
+                    ly += lh;
+                    px = 0;
+                }
+                if (draw) {
+                    text(a, v, x + px, y + ly, size, sc, bold);
+                    if (!sp.url.empty()) D::rect(SDL_FRect{x + px, y + ly + lh - 3, ww, 1}, D::alpha(col::accent, 0.6f));
+                }
+                lx = px + ww;
+                any = true;
+            }
+            if (e >= sp.text.size()) break;
+            at = e + 1;
+        }
+        // a span ending with a space: the next word keeps its gap
+        if (!sp.text.empty() && sp.text.back() == ' ' && lx > 0) lx += space;
+    }
+    return any ? ly + lh : 0;
+}
+
+// The blocks of one notes file in a panel; its links listed (focusable rows that open them) after the block that has
+// them. `base`: the folder relative links are read against ("" : none opens). Returns the y after the panel.
+float news_panel(App& a, Ui& ui, const std::string& title, const std::string& lead, const std::vector<notes::Block>& blocks, const std::string& base,
+                 float x, float y, float w) {
+    const float top = y, tw = w - 48;
+    auto body = [&](bool draw) {
+        float yy = top + 20;
+        if (draw) section(a, title, x + 24, yy, tw);
+        yy += a.text->line_height(a.look.on ? kSection + 1.5f : kSection) + 6;
+        if (!lead.empty()) {
+            if (draw) paragraph(a, lead, x + 24, yy, tw, kSmall, col::faint);
+            yy += float(a.text->wrap(lead, kSmall, tw).size()) * a.text->line_height(kSmall) + 8;
+        }
+        for (const notes::Block& b : blocks) {
+            switch (b.kind) {
+            case notes::Kind::kHeading: {
+                const float size = b.level <= 1 ? 22.0f : b.level == 2 ? 18.0f : kBody;
+                yy += b.level <= 2 ? 10 : 4;
+                yy += news_spans(a, b.spans, x + 24, yy, tw, size, b.level <= 2 ? col::text : col::dim, true, draw) + 6;
+                break;
+            }
+            case notes::Kind::kItem: {
+                const float ind = 18.0f + float(b.level) * 22.0f;
+                if (draw) {
+                    if (b.marker.empty()) D::disc(x + 24 + ind - 10, yy + a.text->line_height(kBody) * 0.5f, 2.6f, col::dim);
+                    else text_right(a, verbatim(b.marker), x + 24 + ind - 4, yy, kBody, col::dim);
+                }
+                yy += news_spans(a, b.spans, x + 24 + ind, yy, tw - ind, kBody, col::text, false, draw) + 6;
+                break;
+            }
+            case notes::Kind::kRule:
+                if (draw) D::rect(SDL_FRect{x + 24, yy + 8, tw, 1}, col::line);
+                yy += 18;
+                break;
+            case notes::Kind::kCode:
+                yy += std::max(news_spans(a, b.spans, x + 40, yy, tw - 16, kSmall, col::dim, false, draw), a.text->line_height(kSmall));
+                break;
+            default:
+                yy += news_spans(a, b.spans, x + 24, yy, tw, kBody, col::text, false, draw) + 8;
+                break;
+            }
+            for (const notes::Span& sp : b.spans) {   // its links, each with its address
+                if (sp.url.empty()) continue;
+                const std::string to = notes::open_address(sp.url, base);
+                const std::string shown = verbatim(to.empty() ? sp.url : to);
+                const float lh = a.text->line_height(kSmall) + 8;
+                if (to.empty()) {   // (not opened: another scheme, or a relative one without a base)
+                    const std::string t = verbatim(sp.url + "  (" + ltr(a, "not opened") + ")");
+                    if (draw) text(a, a.text->elide(t, kSmall, tw - 24), x + 48, yy + 4, kSmall, col::faint);
+                    yy += lh;
+                    continue;
+                }
+                if (draw) {
+                    Widget wd;
+                    wd.r = SDL_FRect{x + 36, yy, tw - 12, lh};
+                    wd.desc = std::string("Opens ") + to + " in your browser.";
+                    wd.activate = [to]() { SDL_OpenURL(to.c_str()); };
+                    const int i = ui.add(std::move(wd));
+                    const bool f = ui.focused(i), hv = ui.hovered(i);
+                    if (f || hv) D::round_rect(SDL_FRect{x + 36, yy, tw - 12, lh}, 6, col::panel3);
+                    if (f) focus_ring(SDL_FRect{x + 36, yy, tw - 12, lh}, 6);
+                    text(a, a.text->elide(shown, kSmall, tw - 36), x + 48, yy + 4, kSmall, col::accent);
+                }
+                yy += lh + 2;
+            }
+        }
+        return yy + 14;
+    };
+    const float end = body(false);
+    D::round_rect(SDL_FRect{x, top, w, end - top}, 12, col::panel);
+    body(true);
+    return end + 22;
+}
+
+void page_news(App& a, Ui& ui, float x, float y, float w) {
+    read_news(a);
+    const float page_top = y;
+    const std::string ver = notes::base_version(b3port::version());
+    if (!ver.empty() && a.cfg.seen_version != ver) {   // whatsnew2: shown: the sidebar's mark goes
+        a.cfg.seen_version = ver;
+        save_cfg(a);
+    }
+    // a newer release: the Play page's banner (Install update / Release page, or Download), then its notes from GitHub
+    if (update_state(a) == update::State::kAvailable) {
+        y = play_update_banner(a, ui, x, y, w);
+        const update::Release& r = a.cfg.update.latest;
+        if (a.news.next_for != r.body) {
+            a.news.next_for = r.body;
+            a.news.next = notes::parse(notes::clean_text(r.body, update::kBodyMax));
+        }
+        if (!a.news.next.empty())
+            y = news_panel(a, ui, verbatim(ltrf(a, "Coming in {}", r.tag)),
+                           a.text->translated("From the release's page on GitHub, shown as text. Links show their address."),
+                           a.news.next, "", x, y, w);
+    }
+    if (!a.news.file.empty()) {
+        y = news_panel(a, ui, verbatim(ltrf(a, "New in {}", ver)), {}, a.news.mine, notes::kNotesBase, x, y, w);
+    } else {   // a build from the source without docs/release beside it: the releases page
+        const std::string line = ltrf(a, "The release notes of version {} are not in this folder.", ver);
+        y += paragraph(a, line, x + 4, y, w - 8, kBody, col::dim) + 12;
+        const std::string url = update::kReleasesPage;
+        button(ui, SDL_FRect{x, y, std::min(w, std::max(300.0f, button_need(a, "Release notes on GitHub", Style::kNormal, 44))), 44},
+               "Release notes on GitHub", Style::kNormal, true, "Opens " + url + " in your browser.", [url]() { SDL_OpenURL(url.c_str()); });
+        y += 44 + 22;
+    }
+    a.news.older_top.clear();
+    for (const auto& [v, blocks] : a.news.older) {   // whatsnew2: the earlier releases, newest first
+        a.news.older_top.push_back(y - page_top);
+        y = news_panel(a, ui, verbatim(ltrf(a, "Version {}", v)), {}, blocks, notes::kNotesBase, x, y, w);
+    }
+    y += paragraph(a, "Every release's notes are also on the port's GitHub page, under Releases.", x + 4, y, w - 8, kSmall, col::faint);
     a.content_h = y;
 }
 
@@ -4551,6 +5077,53 @@ void page_music(App& a, Ui& ui, float x, float y, float w) {
     a.content_h = y;
 }
 
+// ---- moduninst: Uninstall (the Mods page's cards, GET MODS' installed mods) ----
+// Asked first (confirm_uninstall), then the mod's own folder removed from the mods folder (b3mod::uninstall: only a
+// folder right inside it, moved aside first so a file in use leaves it whole) and its mods.ini line dropped. Not while
+// GET MODS installs, nor while the game plays (it reads the mods' files; a loaded library cannot be deleted on Windows).
+constexpr const char* kUninstallDesc = "Deletes this mod's folder from the mods folder. Asks first.";
+void uninstall_mod(App& a, const fs::path& dir, const std::string& name) {
+    auto refused = [&](const std::string& why, const std::string& then) {
+        a.mods_note = verbatim(ltrf(a, "{} was not uninstalled.", name));
+        a.mods_note_bad = true;
+        std::string w = why;   // (a sentence of its own in the message)
+        if (!w.empty() && w[0] >= 'a' && w[0] <= 'z') w[0] = char(w[0] - 'a' + 'A');
+        message(a, "Mod not uninstalled", ltrf(a, "{} was not uninstalled.", name) + "\n" + w + (then.empty() ? "" : "\n" + a.text->translated(then)));
+    };
+    if (getmod_running(a)) return refused(a.text->translated(kGetModBusy), "");
+    if (game_playing(a)) return refused(a.text->translated("The game is running and may be using its files."), "Quit the game first, then try again.");
+    b3mod::UninstallResult r;
+    {
+        std::unique_lock<std::mutex> busy(g_mods_install, std::try_to_lock);
+        if (!busy.owns_lock()) return refused(a.text->translated(kGetModBusy), "");
+        r = b3mod::uninstall(b3mod::mods_folder(a.pref), dir);
+    }
+    std::printf("b3launcher: uninstall %s: %s%s%s\n", utf8_of(dir).c_str(), r.ok ? "done" : "refused", r.why.empty() ? "" : ": ", r.why.c_str());
+    refresh_mods(a);
+    if (!r.ok) return refused(r.why, r.in_use ? "Close the game or any program using its files, then try again." : "");
+    std::string why;   // its mods.ini line goes (refresh_mods merged the order without it)
+    const bool saved = b3mod::save_order(b3mod::order_file(a.pref), a.mod_order, &why);
+    update_mod_set(a);
+    load_look(a);   // (a mod may have changed the art the launcher shows)
+    a.mods_note = verbatim(ltrf(a, "Uninstalled {}.", name) + (r.partial ? " " + r.why : std::string()));
+    a.mods_note_bad = r.partial;
+    if (!saved) {   // (as save_mods says it)
+        a.mods_note = "Cannot save the mods' order: " + why;
+        a.mods_note_bad = true;
+    }
+}
+void confirm_uninstall(App& a, const b3mod::Mod& m) {
+    const fs::path dir = m.dir;
+    const std::string name = (m.manifest.name.empty() ? m.folder : m.manifest.name) + (m.manifest.version.empty() ? "" : " " + m.manifest.version);
+    Modal md;
+    md.title = "Uninstall this mod?";
+    md.text = ltrf(a, "Uninstall {}?", name) + " " + a.text->translated("Its folder is deleted from the mods folder.") + " " +
+              a.text->translated("To use it again, install it again.");
+    md.buttons = {{"Uninstall", [&a, dir, name]() { uninstall_mod(a, dir, name); }, true}, {"Cancel", nullptr}};
+    md.focus = 1;   // (Cancel: a press too many changes nothing)
+    a.modal = md;
+}
+
 // ---- the MODS page (modkit1, docs/modding/DESIGN.md §1) ----
 
 void page_mods(App& a, Ui& ui, float x, float y, float w) {
@@ -4634,12 +5207,12 @@ void page_mods(App& a, Ui& ui, float x, float y, float w) {
            });
     }
     y += 44 + 22;
-    // sdk2b: the focusable items of card k (Turn on, Move up, Move down, then its settings rows)
+    // sdk2b: the focusable items of card k (Turn on, Move up, Move down, moduninst: Uninstall, then its settings rows)
     auto card_items = [&a](std::size_t k) {
-        if (k >= a.mod_order.entries.size()) return 3;
+        if (k >= a.mod_order.entries.size()) return 4;
         const auto it = a.mod_rows.find(a.mod_order.entries[k].id);
         const b3mod::Mod* m = b3mod::find_mod(a.mods, a.mod_order.entries[k].id);
-        return 3 + (it != a.mod_rows.end() && m && (m->manifest.code.present || m->manifest.script.present) ? int(it->second.size()) : 0);
+        return 4 + (it != a.mod_rows.end() && m && (m->manifest.code.present || m->manifest.script.present) ? int(it->second.size()) : 0);
     };
 
     // one card per mod, in load order: its manifest, its problems, on / off and its place
@@ -4785,6 +5358,15 @@ void page_mods(App& a, Ui& ui, float x, float y, float w) {
                    save_mods(a, "Moved " + a.mod_order.entries[k + 1].id + " down.");
                    a.focus += below;
                });
+        {   // moduninst: Uninstall, at the card's right (after Move down when the labels leave no room)
+            const float b4 = std::max(150.0f, button_need(a, "Uninstall", Style::kNormal, bh));
+            const float bx = std::max(x + 52 + b1 + b2 + b3w + 48, x + w - 24 - b4);
+            const fs::path dir = m->dir;
+            button(ui, SDL_FRect{bx, by, b4, bh}, "Uninstall", Style::kNormal, !getmod_running(a), kUninstallDesc, [&a, dir]() {
+                for (const b3mod::Mod& md : a.mods)
+                    if (md.dir == dir) return confirm_uninstall(a, md);
+            });
+        }
         if (rows) {   // sdk2b: the code mod's settings rows (its mod-settings/<id>.ini)
             for (std::size_t q = 0; q < rows->size(); ++q) {
                 const b3mod::SettingRow& sr = (*rows)[q];
@@ -4962,6 +5544,15 @@ void page_getmods(App& a, Ui& ui, float x, float y, float w) {
         button(ui, SDL_FRect{x + 24 + b1 + 16, by, b2, bh}, "Open page", Style::kNormal, !page.empty(),
                "Opens the mod's page (" + page + ") in your browser: its readme, its source and how to reach its author.",
                [page]() { SDL_OpenURL(page.c_str()); });
+        if (have && !busy) {   // moduninst: an installed one can be uninstalled here too
+            const float b3w = std::max(150.0f, button_need(a, "Uninstall", Style::kNormal, bh));
+            const float bx = std::max(x + 24 + b1 + b2 + 32, x + w - 24 - b3w);
+            const fs::path dir = have->dir;
+            button(ui, SDL_FRect{bx, by, b3w, bh}, "Uninstall", Style::kNormal, !getmod_running(a), kUninstallDesc, [&a, dir]() {
+                for (const b3mod::Mod& md : a.mods)
+                    if (md.dir == dir) return confirm_uninstall(a, md);
+            });
+        }
         y = ctop + ch + 14;
     }
     if (n == 0 && !catalogue_asking(a))
@@ -5209,6 +5800,19 @@ float car_pack_panel(App& a, Ui& ui, float x, float y, float w) {
     return f.end() + 16;
 }
 
+// carlist: the vehicle list's entries the game's files use (-1: no game data, or not a list)
+int game_vehicle_count(App& a) {
+    if (!a.game.ok) return -1;
+    const b3mod::OverlayFile* mod = a.mod_overlay.find("PVEH/VLIST.BIN");
+    const fs::path p = mod ? mod->host : b3asset::disc::resolve_ci(a.game_dir, "PVEH/VLIST.BIN");
+    const std::string key = utf8_of(a.game_dir) + "|" + utf8_of(p);
+    if (key == a.vlist_for) return a.vlist_count;
+    a.vlist_for = key;
+    std::vector<std::uint8_t> b;
+    a.vlist_count = !p.empty() && b3asset::disc::read_file(p, b) ? b3native::vlist_file_count(b) : -1;
+    return a.vlist_count;
+}
+
 float page_game_custom(App& a, Ui& ui, float x, float y, float w) {
     y += section(a, "Custom cars", x + 4, y);
     y += paragraph(a, "Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, "
@@ -5218,6 +5822,11 @@ float page_game_custom(App& a, Ui& ui, float x, float y, float w) {
     const auto& cars = a.custom_cars.cars;
     const std::string st = cars.empty() ? std::string("None.") : verbatim(ltrf(a, "On SELECT CAR: {}", std::to_string(cars.size())) + ".");
     y += status_line(a, x + 4, y, w - 8, cars.empty() ? col::faint : col::ok, "Status", st);
+    // carlist: a pack's vehicle list (more vehicles than the disc's): the CUSTOM series makes its room while it is shown
+    if (const int n = game_vehicle_count(a); n > b3native::kDiscVehicleCount)
+        y += status_line(a, x + 4, y, w - 8, col::warn, "Game data",
+                         verbatim(ltrf(a, "Your game files have extra cars installed: {} of 128 used.", std::to_string(n)) + " " +
+                                  a.text->translated("The custom cars make room for themselves while they are shown or raced.")));
     const float bw = std::max(120.0f, button_need(a, "Remove", Style::kNormal, 32));
     // carpacks: a pack's cars (its folder's: <pack>/<car>/...) as one line with Remove pack; the others each their own
     std::map<std::string, int> packs;
@@ -7275,6 +7884,7 @@ void game_sidebar(App& a) {
         if (p == kHd) warn = !a.settings.hd_pack_dir.empty() && a.hd.images == 0;
         if (p == kMusic) warn = !a.settings.music_folder.empty() && a.music.songs == 0;
         if (warn) D::disc(r.x + r.w - 10, r.y + r.h * 0.5f, 4.5f, p == kPlay ? col::warn : col::bad);
+        if (p == kNews && news_marked(a)) D::disc(r.x + r.w - 10, r.y + r.h * 0.5f, 4.5f, col::accent);   // whatsnew2
         y += step;
     }
     side_footer(a, by, y);
@@ -7411,6 +8021,7 @@ void draw_sidebar(App& a) {
         if (p == kHd) warn = !a.settings.hd_pack_dir.empty() && a.hd.images == 0;
         if (p == kMusic) warn = !a.settings.music_folder.empty() && a.music.songs == 0;
         if (warn) D::disc(r.x + r.w - 20, r.y + r.h * 0.5f, 4.5f, p == kPlay ? col::warn : col::bad);
+        if (p == kNews && news_marked(a)) D::disc(r.x + r.w - 20, r.y + r.h * 0.5f, 4.5f, col::accent);   // whatsnew2: not seen yet
         y += step;
     }
     // the bottom: the author, the version, where the files are
@@ -7884,6 +8495,7 @@ void render(App& a) {
     case kShowroom: page_showroom(a, ui, cx, y0, cw); break;
     case kReplays: page_replays(a, ui, cx, y0, cw); break;
     case kPads: page_pads(a, ui, cx, y0, cw); break;
+    case kNews: page_news(a, ui, cx, y0, cw); break;   // whatsnew
     case kCredits: page_credits(a, ui, cx, y0, cw); break;
     default: break;
     }
@@ -7953,6 +8565,9 @@ void render(App& a) {
     }
     if (a.browser) draw_browser(a);   // osk1
     if (a.modal) draw_modal(a);
+    // carlist: the frame's queued draws done now. SDL keeps them until a present or a read-back; the checks draw frames
+    // without either (the walk: thousands), and with hundreds of custom cars the queue grew past 30 GB
+    SDL_FlushRenderer(a.ren);
 }
 
 // ---- input ----
@@ -9141,6 +9756,9 @@ int walk_checks(App& a, SDL_JoystickID& vj) {
         const bool rv = a.reveal_focus;
         a.scroll[a.page] = 1e6f;
         a.reveal_focus = false;
+        // whatsnew2: twice, as settle(): the first frame lays the page out at y ~ -1e6 (float steps of 1/16 px), so a long
+        // page's end comes out a few px off; the next frame, at the clamped scroll, is exact
+        render(a);
         render(a);
         const float m = a.scroll[a.page];
         a.scroll[a.page] = keep;
@@ -9240,6 +9858,7 @@ int walk_checks(App& a, SDL_JoystickID& vj) {
     pages.push_back({"Controllers > TEST", [&]() { go_page(a, kPads); a.pad_test = false; a.pads_tab = 0; }});
     pages.push_back({"Controllers > BINDINGS (keyboard)", [&]() { go_page(a, kPads); a.pad_test = false; a.pads_tab = 1; a.ctl_device = 0; a.ctl_view = 0; }});
     pages.push_back({"Controllers > BINDINGS (controller)", [&]() { go_page(a, kPads); a.pad_test = false; a.pads_tab = 1; a.ctl_device = 1; }});
+    pages.push_back({"What's new", [&]() { go_page(a, kNews); }});   // whatsnew
     pages.push_back({"Credits", [&]() { go_page(a, kCredits); }});
 
     struct Drive {
@@ -9435,6 +10054,10 @@ int walk_checks(App& a, SDL_JoystickID& vj) {
         {"Allow this mod's code to run?", [&]() {
              go_page(a, kMods);
              if (!a.mods.empty()) ask_code_trust(a, {&a.mods.front()}, "Allow", nullptr);
+         }},
+        {"Uninstall this mod?", [&]() {   // moduninst (Back closes it: nothing removed)
+             go_page(a, kMods);
+             if (!a.mods.empty()) confirm_uninstall(a, a.mods.front());
          }},
         {"a binding's choices (right-click)", [&]() {
              go_page(a, kPads);
@@ -10226,6 +10849,81 @@ int osk_checks(App& a, SDL_JoystickID& vj, const fs::path& shots) {
     return fails;
 }
 
+// ---- hdpackdl: the HD pack's Download and install on the HD Textures page (--screenshot) ----
+// `step`: 0 the section (the button on), 1 a download under way (a job's progress set by
+// hand), 2 a download refused (its SHA-256: a made-up job's result), 3 installed (a made-up pack folder of two dummy
+// images, the job's result: chosen for HD Textures exactly as Choose folder does), 4 Download again's question, 5
+// back as before (the folder removed, the HD Textures folder as it was). Returns the failed checks (printed).
+int hdpack_check(App& a, int step) {
+    int bad = 0;
+    const auto check = [&](bool ok, const char* what) {
+        if (!ok) { ++bad; std::printf("b3launcher: hd pack check FAILED: %s\n", what); }
+    };
+    static std::string kept_dir;      // the HD Textures folder before the checks
+    static bool made = false;         // the install folder made here (removed at the end)
+    a.modal.reset();
+    go_page(a, kHd);
+    a.in_content = false;
+    a.scroll[kHd] = 1e6f;   // (the section is the page's last)
+    const fs::path inst = hdpack_install(a), packdir = hdpack::pack_dir(inst);
+    auto made_up = [&](const hdpack::Progress& p, bool done, const hdpack::Result& r) {
+        auto job = std::make_shared<App::HdPackJob>();
+        job->p = p;
+        job->done = done;
+        job->r = r;
+        a.hdp.job = job;   // (no thread: poll_hdpack finds no thread to join)
+        return poll_hdpack(a);
+    };
+    if (step == 0) {
+        kept_dir = a.settings.hd_pack_dir;
+        std::error_code ec;
+        made = !fs::exists(inst, ec);
+        a.hdp.note.clear();
+        refresh_hdpack(a, true);
+        check(hdpack::url_ready(hdpack_url(a)) && !hdpack_running(a) && a.hdp.installed.images == 0, "the section: not installed, the button on");
+        check(hdpack_url(a) == hdpack::kUrl || std::getenv(hdpack::kUrlEnv), "the pack's address");
+    } else if (step == 1) {
+        hdpack::Progress p;
+        p.step = hdpack::Step::kDownloading;
+        p.done = std::uint64_t(412) << 20;
+        p.total = hdpack::kBytes;
+        check(!made_up(p, false, {}) && hdpack_running(a) && a.hdp.p.done == p.done, "the progress on the page");
+    } else if (step == 2) {
+        a.hdp.job.reset();   // (step 1's made-up job)
+        hdpack::Result r;
+        r.why = "the download does not match the pack the port checked (its SHA-256): it was damaged on the way, or changed. It was deleted";
+        check(made_up({}, true, r) && !hdpack_running(a) && a.hdp.level == 2 && a.hdp.note.find("SHA-256") != std::string::npos,
+              "a refused download: said");
+    } else if (step == 3) {
+        std::error_code ec;
+        fs::create_directories(packdir / "replacements" / "UI", ec);
+        std::ofstream(packdir / "replacements" / "0000000000000001-0000000000000001-00000001.dds", std::ios::binary) << "made-up";
+        std::ofstream(packdir / "replacements" / "UI" / "0000000000000002-0000000000000002-00000002.dds", std::ios::binary) << "made-up";
+        hdpack::Result r;
+        r.ok = true;
+        r.dir = packdir;
+        r.files = 2;
+        r.bytes = 14;
+        check(made_up({}, true, r) && a.hdp.level == 1 && a.settings.hd_pack_dir == utf8_of(packdir) && hdpack_in_use(a) && a.hd.images == 2,
+              "installed: chosen for HD Textures");
+    } else if (step == 4) {
+        ask_hdpack(a);
+        check(a.modal && a.modal->buttons.size() == 2 && a.modal->focus == 1, "Download again asks first (Cancel focused)");
+    } else {
+        a.settings.hd_pack_dir = kept_dir;
+        save_settings(a);
+        refresh_hd(a, true);
+        a.hd_note.clear();
+        b3mod::remove_tree(made ? inst : packdir);
+        a.hdp.url.clear();
+        a.hdp.note.clear();
+        a.hdp.level = 0;
+        refresh_hdpack(a, true);
+        check(!hdpack_in_use(a) && a.hdp.installed.images == 0, "back as before");
+    }
+    return bad;
+}
+
 // ---- xboximport: Import Xbox textures on the HD Textures page (--screenshot) ----
 // `step`: 0 the section, 1 the progress modal (a job's state set by hand), 2 a file that is not an Xbox image (the real
 // import, its plain message), 3 an import's folder (a made-up import.ini: the status and the XBOX TEXTURES row; the
@@ -10739,6 +11437,68 @@ int getmods_checks(App& a, const fs::path& dir) {
         result("update", shows && pressed && done && m && m->manifest.version == "1.1" && on && status(ids[0]) == getmods::Status::kInstalled,
                std::string(shows ? "UPDATE shown" : "NO UPDATE") + ", " + (m ? "version " + m->manifest.version : "GONE") + (on ? ", still on" : ", NOT on"));
     }
+    // moduninst: Uninstall -- on GET MODS (the installed data mod's card): asked first, then its folder gone, its mods.ini
+    // line dropped and Install offered again; on the Mods page (the code mod's card): the same
+    auto uninstall_at = [&](int nth) {   // the nth Uninstall button of the page (focused)
+        a.in_content = true;
+        render(a);
+        for (std::size_t k = 0; k < a.widgets.size(); ++k)
+            if (a.widgets[k].desc == kUninstallDesc && a.widgets[k].activate && nth-- == 0) {
+                a.focus = int(k);
+                return true;
+            }
+        return false;
+    };
+    auto confirm_and_check = [&](const char* what, const char* id, const char* shot) {
+        const bool found = a.focus >= 0 && std::size_t(a.focus) < a.widgets.size() && a.widgets[std::size_t(a.focus)].activate;
+        if (found) a.widgets[std::size_t(a.focus)].activate();
+        const bool asked = a.modal && a.modal->title == "Uninstall this mod?" && a.modal->buttons.size() == 2 && a.modal->focus == 1 &&
+                           a.modal->text.find("Check") != std::string::npos;
+        shoot(shot);
+        const bool kept = asked && fs::exists(mods / id, ec);   // (nothing happens before the answer)
+        if (asked) {
+            const auto fn = a.modal->buttons[0].fn;
+            a.modal.reset();
+            fn();
+        }
+        b3mod::Order saved;
+        b3mod::load_order(b3mod::order_file(a.pref), saved);
+        bool listed = false;
+        for (const b3mod::OrderEntry& e : saved.entries) listed = listed || e.id == id;
+        bool hidden_left = false;
+        for (fs::directory_iterator it(mods, ec), end; !ec && it != end; it.increment(ec))
+            hidden_left = hidden_left || utf8_of(it->path().filename()).rfind(".uninstall-", 0) == 0;
+        const bool gone = !fs::exists(mods / id, ec) && !b3mod::find_mod(a.mods, id) && !listed && !hidden_left;
+        result(what, found && asked && kept && gone && !a.mods_note_bad && a.mods_note.find("Uninstalled") != std::string::npos && !a.modal,
+               std::string(found ? "pressed" : "NO BUTTON") + (asked ? ", asked" : ", NOT ASKED") + (gone ? ", gone" : ", NOT GONE") +
+                   (listed ? ", STILL IN MODS.INI" : "") + "; " + a.mods_note);
+    };
+    {
+        a.scroll[kGetMods] = 0;
+        a.mods_note.clear();
+        const bool button = uninstall_at(0) && status(ids[0]) == getmods::Status::kInstalled;
+        shoot("getmods_uninstall");
+        result("Uninstall on an installed mod's card", button, button ? "shown" : "NOT SHOWN");
+        confirm_and_check("uninstall on GET MODS", ids[0], "getmods_uninstall_confirm");
+        const bool again = status(ids[0]) == getmods::Status::kNotInstalled;
+        a.focus = 3;
+        shoot("getmods_uninstalled");
+        result("Install offered again", again, again ? "NOT INSTALLED" : "STILL INSTALLED");
+    }
+    {
+        go_page(a, kMods);
+        a.mods_note.clear();
+        int nth = 0;   // the cards before the code mod's (one per mod in the order that is installed)
+        for (const b3mod::OrderEntry& e : a.mod_order.entries) {
+            if (e.id == ids[1]) break;
+            if (b3mod::find_mod(a.mods, e.id)) ++nth;
+        }
+        const bool button = uninstall_at(nth);
+        shoot("mods_uninstall");
+        result("Uninstall on the Mods page", button, button ? "shown" : "NOT SHOWN");
+        confirm_and_check("uninstall on the Mods page", ids[1], "mods_uninstall_confirm");
+        go_page(a, kGetMods);
+    }
     {   // an answer that comes after ONLINE LIST was turned off is dropped (the signed list asked for, then off)
         online_list_start(tl::kList, tl::kSig);
         a.cfg.mod_catalogue = false;
@@ -10792,7 +11552,8 @@ int update_checks(App& a, const fs::path& dir) {
     auto release_json = [](const std::string& tag, const std::string& name) {
         return "{\"html_url\": \"https://github.com/u0rhs/burnout3-native/releases/tag/" + tag + "\", \"tag_name\": \"" + tag +
                "\", \"name\": \"" + name + "\", \"draft\": false, \"prerelease\": false, \"published_at\": \"2026-12-01T18:00:00Z\", "
-               "\"assets\": [], \"body\": \"## What's new\\r\\n\\r\\n- **Split screen** for two players\\r\\n- Faster loading\\r\\n\"}";
+               "\"assets\": [], \"body\": \"## What's new\\r\\n\\r\\n- **Split screen** for two players\\r\\n- Faster loading\\r\\n"
+               "- See [the notes](https://github.com/u0rhs/burnout3-native/releases) and [this](javascript:alert(1)), <b>raw</b> `code`\\r\\n\"}";
     };
     auto shoot = [&](int page, const char* name, std::function<void()> setup = nullptr) {
         go_page(a, page);
@@ -10862,6 +11623,11 @@ int update_checks(App& a, const fs::path& dir) {
                                         ", Credits Download " + (credits ? "shown" : "MISSING") + ", launcher.ini " + (saved ? "saved" : "NOT saved"));
         shoot(kPlay, "update_available");
         shoot(kCredits, "update_available_credits");
+        // whatsnew: WHAT'S NEW with the release's notes above this version's (its https link opens, the other is listed only)
+        const bool news = has_widget(kNews, url_part + tag) && has_widget(kNews, "Opens https://github.com/u0rhs/burnout3-native/releases in") &&
+                          !has_widget(kNews, "javascript") && a.news.next.size() == 4;
+        result("WHAT'S NEW: the newer release's notes", news, std::to_string(a.news.next.size()) + " blocks from the release body");
+        shoot(kNews, "news_update");
     }
     {   // the running build's own release: nothing to say but "Up to date"
         const std::string tag = tag_of(base);
@@ -11211,6 +11977,117 @@ void dj_check_end(App& a, DjCheck& c) {
     refresh_dj(a);
 }
 
+// ---- whatsnew: WHAT'S NEW (--screenshot) ----
+// This version's notes as shipped (a build from the source: docs/release/notes-<version>.md), a folder without them
+// (the line and the releases page), the earlier releases below (whatsnew2), and the first start after an update (the
+// sidebar marked until the page is shown, then remembered in launcher.ini) against a fresh install (no mark).
+// launcher.ini's seen_version is put back afterwards.
+int news_checks(App& a, const fs::path& dir) {
+    int fails = 0;
+    auto result = [&](const char* what, bool ok, const std::string& detail) {
+        std::printf("b3launcher: news check \"%s\" %s (%s)\n", what, ok ? "PASS" : "FAIL", detail.c_str());
+        if (!ok) ++fails;
+    };
+    auto shoot = [&](const char* name) {
+        a.in_content = true;
+        for (int k = 0; k < 3; ++k) render(a);
+        const fs::path to = dir / (std::string(name) + ".png");
+        if (!save_shot(a, to)) {
+            std::printf("b3launcher: news check FAIL (cannot write %s)\n", utf8_of(to).c_str());
+            ++fails;
+        } else {
+            std::printf("b3launcher: %s\n", utf8_of(to).c_str());
+        }
+    };
+    auto count = [&](const std::string& part) {
+        int n = 0;
+        for (const Widget& w : a.widgets) n += w.desc.find(part) != std::string::npos ? 1 : 0;
+        return n;
+    };
+    const std::string keep_seen = a.cfg.seen_version;
+    const std::string ver = notes::base_version(b3port::version());
+    {   // the shipped notes
+        a.news = App::News{};
+        go_page(a, kNews);
+        a.in_content = true;
+        a.focus = 0;
+        a.scroll[kNews] = 0;
+        render(a);
+        const bool ok = !a.news.file.empty() && a.news.mine.size() >= 3 && count("Opens https://github.com/") >= 1;
+        result("this version's notes", ok, (a.news.file.empty() ? std::string("NO FILE") : utf8_of(a.news.file)) + ", " +
+                                               std::to_string(a.news.mine.size()) + " blocks, " + std::to_string(count("Opens https://")) + " links");
+        shoot("news");
+    }
+    {   // none beside the launcher: a line and the releases page
+        a.news = App::News{};
+        a.news.file_override = fs::path();
+        go_page(a, kNews);
+        a.in_content = true;
+        a.focus = 0;
+        render(a);
+        const bool ok = a.news.file.empty() && count(std::string("Opens ") + update::kReleasesPage) == 1;
+        result("no notes in the folder", ok, ok ? "the releases page offered" : "NOT OFFERED");
+        shoot("news_missing");
+        a.news = App::News{};
+    }
+    {   // whatsnew2: the earlier releases, newest first, below this version's; shots scrolled into them
+        a.news = App::News{};
+        go_page(a, kNews);
+        a.in_content = true;
+        a.focus = 0;
+        a.scroll[kNews] = 0;
+        render(a);
+        bool sorted = true;
+        for (std::size_t k = 1; k < a.news.older.size(); ++k) sorted = sorted && notes::compare_versions(a.news.older[k - 1].first, a.news.older[k].first) > 0;
+        const bool below = a.news.older.empty() || notes::compare_versions(a.news.older[0].first, ver) < 0;
+        const bool ok = a.news.older.size() >= 5 && sorted && below;
+        std::string list;
+        for (const auto& o : a.news.older) list += (list.empty() ? "" : " ") + o.first;
+        result("the earlier releases", ok, utf8_of(a.news.older_dir) + ": " + list);
+        a.reveal_focus = false;
+        a.scroll[kNews] = a.news.older_top.empty() ? 0.0f : a.news.older_top[0] - 8;   // the first earlier release's heading
+        shoot("news_older");
+        if (a.news.older_top.size() > 2) {
+            a.scroll[kNews] = a.news.older_top[2] - 8;
+            shoot("news_older3");
+        }
+        a.scroll[kNews] = 1e6f;
+        shoot("news_oldest");
+        a.scroll[kNews] = 0;
+    }
+    {   // whatsnew2: the first start after an update: not opened, the sidebar marked until the page is shown, then
+        // remembered; a fresh install: not marked, remembered at once; a launcher.ini from before WHAT'S NEW: marked
+        go_page(a, kPlay);
+        a.in_content = false;
+        a.cfg.seen_version = "1.0.0";
+        const bool marked = first_start_news(a, true) && a.page == kPlay && news_marked(a) && a.cfg.seen_version == "1.0.0";
+        shoot("news_mark_before");
+        a.in_content = false;
+        go_page(a, kNews);
+        render(a);   // the page shown: remembered
+        Config back;
+        load_config(config_file(a.pref), back);
+        const bool saved = a.cfg.seen_version == ver && back.seen_version == ver && !news_marked(a);
+        go_page(a, kPlay);
+        shoot("news_mark_after");
+        const bool again = !first_start_news(a, true) && !news_marked(a);
+        a.cfg.seen_version.clear();
+        const bool fresh = !first_start_news(a, false) && a.page == kPlay && a.cfg.seen_version == ver && !news_marked(a);
+        a.cfg.seen_version.clear();
+        const bool old_launcher = first_start_news(a, true) && a.page == kPlay && news_marked(a);   // launcher.ini from before WHAT'S NEW
+        a.news.had_config = true;
+        result("the first start after an update", marked && saved && again && fresh && old_launcher,
+               std::string(marked ? "marked, not opened" : "NOT MARKED OR OPENED") + (saved ? "; shown: remembered, unmarked" : "; NOT REMEMBERED") +
+                   (again ? "; then no mark" : "; MARKED AGAIN") + (fresh ? "; a fresh install: no mark" : "; A FRESH INSTALL MARKED") +
+                   (old_launcher ? "; an older launcher.ini: marked" : "; AN OLDER LAUNCHER.INI: NOT MARKED"));
+    }
+    a.cfg.seen_version = keep_seen;
+    save_cfg(a);
+    go_page(a, kPlay);
+    std::printf("b3launcher: news checks %s (%d failed)\n", fails ? "FAIL" : "PASS", fails);
+    return fails;
+}
+
 int screenshots(App& a, const fs::path& dir) {
     std::error_code ec;
     fs::create_directories(dir, ec);
@@ -11297,6 +12174,13 @@ int screenshots(App& a, const fs::path& dir) {
         {"hd_xbox_imported", [&]() { bad_checks += xbox_check(a, dir, 3); }},
         {"hd_xbox_remove", [&]() { bad_checks += xbox_check(a, dir, 4); }},
         {"hd_xbox_removed", [&]() { bad_checks += xbox_check(a, dir, 5); }},
+        // hdpackdl: Download and install (the section, a download under way, a refused one, installed, again)
+        {"hd_pack", [&]() { bad_checks += hdpack_check(a, 0); }},
+        {"hd_pack_progress", [&]() { bad_checks += hdpack_check(a, 1); }},
+        {"hd_pack_refused", [&]() { bad_checks += hdpack_check(a, 2); }},
+        {"hd_pack_installed", [&]() { bad_checks += hdpack_check(a, 3); }},
+        {"hd_pack_again", [&]() { bad_checks += hdpack_check(a, 4); }},
+        {"hd_pack_end", [&]() { bad_checks += hdpack_check(a, 5); }},
         {"settings_portable", [&]() { bad_checks += portable_check(a, dir, 0); }},           // portable mode (1.3.0)
         {"settings_portable_confirm", [&]() { bad_checks += portable_check(a, dir, 1); }},
         {"settings_portable_progress", [&]() { bad_checks += portable_check(a, dir, 2); }},
@@ -11310,7 +12194,7 @@ int screenshots(App& a, const fs::path& dir) {
         {"music", [&]() { go_page(a, kMusic); a.in_content = true; a.focus = 0; }},
         {"music_playlist", [&]() { go_page(a, kMusic); a.in_content = true; a.focus = 4; }},
         {"mods", [&]() { go_page(a, kMods); a.in_content = true; a.focus = 2; }},   // modkit1
-        {"mods_last", [&]() { go_page(a, kMods); a.in_content = true; a.focus = 14; }},   // the fourth card (errors / notes; modkit1b: after Add mod; sdk2b: and Developer mods)
+        {"mods_last", [&]() { go_page(a, kMods); a.in_content = true; a.focus = 17; }},   // the fourth card (errors / notes; modkit1b: after Add mod; sdk2b: and Developer mods; moduninst: 4 buttons a card)
         {"getmods", [&]() {   // getmods: GET MODS (getmods_checks: canned answers, no request), then its page with the shipped list
              a.modal.reset();
              bad_checks += getmods_checks(a, dir);
@@ -11526,6 +12410,7 @@ int screenshots(App& a, const fs::path& dir) {
              a.reveal_focus = false;
          }},
         {"settings_paint_end", [&]() { a.settings = a.show.saved_settings; a.focus = 2; a.scroll[kSettings] = 0; }},
+        {"news_end", [&]() { bad_checks += news_checks(a, dir); go_page(a, kNews); a.in_content = true; a.focus = 0; a.scroll[kNews] = 1e6f; a.reveal_focus = false; }},   // whatsnew
         {"credits", [&]() { go_page(a, kCredits); a.in_content = true; a.focus = 0; }},
         // credits140: the thank-yous further down (the mods' authors, then the end), each language's wrapping
         {"credits_mid", [&]() { go_page(a, kCredits); a.in_content = true; a.focus = 0; a.reveal_focus = false; a.scroll[kCredits] = 520.0f; }},
@@ -12139,6 +13024,112 @@ int portable_cli(const std::string& want, const std::string& keep_arg) {
 }
 }  // namespace
 
+// hdpackdl: `b3launcher --hdpack-check DIR URL` (a check, no window): the HD Textures page's Download and install
+// (hdpack::install, the page's own steps) of the pack the port checked (hdpack::kSha256) from URL into DIR/install:
+// a GitHub https address, or a local test server (http://127.0.0.1:<port>/..., allowed here only) serving the file.
+// The download is first stopped at about a tenth (Cancel), then continued from there (the request's Range said), then
+// checked, unpacked and put in place; its files counted and the folder left with the pack alone. One PASS / FAIL line
+// per step, also in DIR/hdpack-check.txt. Exit 0: all PASS. DIR must be new, empty, or one an earlier run made (it
+// holds hdpack-check.txt); DIR/install is emptied at the start. It needs about 3.5 GB free.
+int hdpack_cli(const std::string& dir_arg, const std::string& url) {
+    if (dir_arg.empty() || url.empty()) {
+        std::fprintf(stderr, "b3launcher: --hdpack-check DIR URL (a scratch folder; the pack's address)\n");
+        return 2;
+    }
+    std::error_code ec;
+    const fs::path dir = fs::weakly_canonical(fs::absolute(path_from_utf8(dir_arg), ec), ec);
+    const fs::path marker = dir / "hdpack-check.txt";
+    std::error_code xec;
+    const bool there = fs::exists(dir, xec), empty = there && fs::is_directory(dir, xec) && fs::is_empty(dir, xec),
+               ours = there && fs::is_regular_file(marker, xec);
+    if (there && !empty && !ours) {
+        std::fprintf(stderr, "b3launcher: --hdpack-check: %s is not empty and was not made by this check (no hdpack-check.txt): "
+                             "give a new or empty folder\n", utf8_of(dir).c_str());
+        return 2;
+    }
+    fs::create_directories(dir, ec);
+    std::ofstream log(marker, std::ios::binary);
+    int fails = 0;
+    auto say = [&](const std::string& l) {
+        std::printf("%s\n", l.c_str());
+        std::fflush(stdout);
+        log << l << "\n";
+        log.flush();
+    };
+    auto step = [&](const std::string& what, bool ok, const std::string& detail) {
+        say("hdpack-check: " + what + ": " + (ok ? "PASS" : "FAIL") + " (" + detail + ")");
+        if (!ok) ++fails;
+    };
+    const fs::path inst = dir / "install";
+    b3mod::remove_tree(inst);
+    say("hdpack-check: " + std::string(b3port::version()) + ", from " + url + " into " + utf8_of(inst));
+    const bool loopback = update::loopback_http_url(url);
+    step("the address", getmods::allowed_host(url) || loopback, loopback ? "a local test server (this check only)" : getmods::host_of(url));
+    std::vector<std::string> asked;   // each request: its address and Range start
+    std::vector<int> answers;         // ... and the status of each body
+    std::atomic<bool> cancel{false};
+    hdpack::Options o;
+    o.url = url;
+    o.loopback = loopback;
+    o.user_agent = update::user_agent(b3port::version());
+    o.cancel = &cancel;
+    o.get = [&](const std::string& u, std::uint64_t from, const update::StreamWrite& w) {
+        asked.push_back(u + (from ? " from " + std::to_string(from) : std::string()));
+        bool first = true;
+        const update::StreamWrite counted = [&](int status, const char* p, std::size_t n) {
+            if (first) answers.push_back(status);
+            first = false;
+            return w(status, p, n);
+        };
+        return update::https_stream(u, o.user_agent, from, counted, &cancel, loopback);
+    };
+    const auto t0 = std::chrono::steady_clock::now();
+    auto secs = [&]() { return std::to_string(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - t0).count()) + " s"; };
+    // 1: stopped at about a tenth (as Cancel)
+    hdpack::Step last = hdpack::Step::kAsking;
+    o.progress = [&](const hdpack::Progress& p) {
+        if (p.step == hdpack::Step::kDownloading && p.done >= hdpack::kBytes / 10) cancel = true;
+        last = p.step;
+    };
+    hdpack::Result r = hdpack::install(inst, o);
+    step("a download stopped part way", r.cancelled && r.kept >= hdpack::kBytes / 10 && r.kept < hdpack::kBytes,
+         std::to_string(r.kept >> 20) + " MB kept, " + secs() + (r.why.empty() ? std::string() : ", " + r.why));
+    // 2: continued, checked, unpacked, put in place
+    cancel = false;
+    asked.clear();
+    answers.clear();
+    std::uint64_t shown = 0;
+    o.progress = [&](const hdpack::Progress& p) {
+        if (p.step != last || p.done - shown >= (std::uint64_t(200) << 20)) {
+            const char* names[] = {"asking", "downloading", "checking", "unpacking", "placing"};
+            std::printf("hdpack-check:   %s %llu / %llu MB%s (%s)\n", names[int(p.step)], (unsigned long long)(p.done >> 20),
+                        (unsigned long long)(p.total >> 20), p.of ? (", " + std::to_string(p.files) + " / " + std::to_string(p.of) + " files").c_str() : "",
+                        secs().c_str());
+            std::fflush(stdout);
+            shown = p.done;
+        }
+        last = p.step;
+    };
+    r = hdpack::install(inst, o);
+    std::string hops;
+    for (const std::string& h : asked) hops += (hops.empty() ? "" : " -> ") + h;
+    const bool resumed = !asked.empty() && asked.back().find(" from ") != std::string::npos && !answers.empty() && answers.back() == 206;
+    step("continued from there", resumed, hops + (answers.empty() ? std::string() : ", answer " + std::to_string(answers.back())));
+    step("downloaded, checked (SHA-256), unpacked and put in place", r.ok,
+         r.ok ? std::to_string(r.files) + " files, " + std::to_string(r.bytes >> 20) + " MB, " + secs() : r.why);
+    const HdCheck hc = check_hd_folder(hdpack::pack_dir(inst));
+    step("the pack's folder", r.ok && r.dir == hdpack::pack_dir(inst) && r.bytes == hdpack::kUnpackedBytes && hc.images > 7000,
+         utf8_of(hdpack::pack_dir(inst)) + ": " + std::to_string(hc.images) + " images");
+    std::vector<std::string> left;
+    for (const auto& e : fs::directory_iterator(inst, ec))
+        if (e.path().filename() != hdpack::kFolderName) left.push_back(utf8_of(e.path().filename()));
+    std::string lt;
+    for (const std::string& n : left) lt += " " + n;
+    step("nothing else left (the archive, hidden folders)", left.empty(), left.empty() ? std::string("the pack alone") : "left:" + lt);
+    say(std::string("hdpack-check: ") + (fails ? "FAIL" : "PASS") + " (" + std::to_string(fails) + " failed); the pack is in " + utf8_of(inst));
+    return fails ? 1 : 0;
+}
+
 // getmods: `b3launcher --getmods-check DIR` (a check, no window): the GET MODS install path against the real GitHub,
 // through this system's HTTPS (WinHTTP on Windows, libcurl elsewhere) and the Install button's own steps
 // (getmods::download, then getmods::install_bytes), into DIR/mods only: the online list asked for (any answer: the
@@ -12313,13 +13304,17 @@ int main(int argc, char** argv) {
         else if (s == "--keep") keep_arg = next();
         else if (s == "--screenshot") shot_dir = next();
         else if (s == "--getmods-check") return getmods_cli(next());   // getmods: the install path against GitHub, no window
+        else if (s == "--hdpack-check") {   // hdpackdl: the HD pack's Download and install, no window
+            const std::string d = next();
+            return hdpack_cli(d, next());
+        }
         else if (s == "--launcher") launcher_arg = true;
         else if (s == "--size") {
             const std::string v = next();
             size_given = std::sscanf(v.c_str(), "%dx%d", &win_w, &win_h) == 2;
             if (!size_given) { win_w = 1280; win_h = 720; }
         } else {
-            std::fprintf(stderr, "usage: b3launcher [--pref DIR] [--size WxH] [--launcher] [--screenshot DIR] [--portable on|off [--keep portable|this]] [--getmods-check DIR]\n");
+            std::fprintf(stderr, "usage: b3launcher [--pref DIR] [--size WxH] [--launcher] [--screenshot DIR] [--portable on|off [--keep portable|this]] [--getmods-check DIR] [--hdpack-check DIR URL]\n");
             return 2;
         }
     }
@@ -12392,7 +13387,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "b3launcher: Flatpak sandbox: the host's data folder %s is used; the settings in the sandbox's own %s "
                      "(no save) are left there\n", utf8_of(a.pref).c_str(), utf8_of(sandbox.left).c_str());
     fs::create_directories(a.pref, ec);
-    load_config(config_file(a.pref), a.cfg);
+    const bool had_config = load_config(config_file(a.pref), a.cfg);
     load_settings(a);
     controls_load(a);   // remap1
     {
@@ -12499,6 +13494,8 @@ int main(int argc, char** argv) {
             std::printf("b3launcher: OPEN THE LAUNCHER AT START is off: starting the game (hold Shift or Back / Select for the launcher)\n");
             begin_skip(a);
         }
+        // whatsnew2: the first start after an update marks WHAT'S NEW in the sidebar (a fresh install: remembered, no mark)
+        first_start_news(a, had_config);
     }
     int rc = 0;
     if (!shot_dir.empty()) {
@@ -12530,6 +13527,7 @@ int main(int argc, char** argv) {
             poll_getmod(a);
             poll_dj(a);       // 1.3.0 DJ VOICE
             poll_xbox(a);     // xboximport
+            poll_hdpack(a);   // hdpackdl
             poll_beta(a);     // betaimport
             poll_portable(a); // portable mode
             pads_motion(a);   // pad1
@@ -12543,6 +13541,7 @@ int main(int argc, char** argv) {
     end_getmods(a);         // getmods
     end_dj_import(a);       // 1.3.0
     end_xbox_import(a);     // xboximport
+    end_hdpack(a);          // hdpackdl
     end_beta_import(a);     // betaimport
     end_portable_move(a);   // portable mode
     if (a.inst.th.joinable()) {   // 1.1: an install under way finishes (a swap is never cut short); robust2: a download is stopped

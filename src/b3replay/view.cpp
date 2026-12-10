@@ -22,6 +22,7 @@
 #include "b3asset/postfx.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -30,6 +31,7 @@
 #include <filesystem>
 #include <set>
 #include <tuple>
+#include <array>
 
 #include "mat_lerp.h"
 #include "b3asset/car.h"
@@ -826,6 +828,8 @@ LampGains View::player_lamps(const Frame& f, int player) const {
 // forward axis dipped `spot[6]` degrees; the players' cars first, then the others by distance to the camera, within
 // 150 m and only when the beam's hull (the lamp and the square around the far end of the cone) is not wholly outside
 // one plane of the view's frustum. More than night.lights: the rest keep their coronas only.
+// nightdist (§35.11): within b3night::kBeamFar (250 m) instead, the others faded by distance and at the cap
+// (b3night::beam_fade: a car's beam no longer pops on at 150 m or when it takes a slot)
 constexpr float kLampSideOffset = 0.45f;   // gh37: half the distance between a car's headlights (m), about
 
 void View::night_lamps(const Frame& f, b3gfx::FrameParams& fp) const {
@@ -843,12 +847,22 @@ void View::night_lamps(const Frame& f, b3gfx::FrameParams& fp) const {
     n.spot_core[0] = std::cos(std::clamp(night.spot[8], 0.5f, 60.0f) * d2r);
     n.spot_core[1] = std::cos(std::clamp(night.spot[9], night.spot[8] + 0.5f, 70.0f) * d2r);
     n.spot_core[2] = std::max(night.spot[10], 0.0f);
+    // headbeam (HEADLIGHT BEAMS Shaped): the low beam's pattern; its own falloff and fade (a fan reaching ~40-80 m ahead,
+    // ~1 s at 150 mph), so spot_range takes the fade for the beam's culling (the classic cone's values otherwise)
+    const bool shaped = headlight_beams == 1;
+    n.beam_style = shaped ? 1 : 0;
+    if (shaped) {
+        std::memcpy(n.beam_shape, night.beam, sizeof n.beam_shape);
+        n.beam_shape[9] = std::max(n.beam_shape[9], 1.0f);
+        n.spot_range[0] = std::max(n.beam_shape[10], 1.0f);
+        n.spot_range[1] = std::max(n.beam_shape[11], n.spot_range[0] + 1.0f);
+    }
     if (!n.spot) return;
-    struct Cand { float pos[3], dir[3], gain, key; };
+    struct Cand { float pos[3], dir[3], right[3], gain, key, de; bool player; };
     std::vector<Cand> cand;
     const float* eye = f.cam.m.r[3];
-    const float dip = night.spot[6] * d2r, height = night.spot[7];
-    const float reach = n.spot_range[1], wide = reach * std::tan(std::clamp(night.spot[1], 1.0f, 85.0f) * d2r);
+    const float dip = shaped ? 0.0f : night.spot[6] * d2r, height = night.spot[7];   // (Shaped: the pattern's angles are from the level axis)
+    const float reach = n.spot_range[1], wide = reach * std::tan((shaped ? 60.0f : std::clamp(night.spot[1], 1.0f, 85.0f)) * d2r);
     const float* vp = fp.view_proj;
     auto clip = [&](const float p[3], float c[4]) {
         for (int r = 0; r < 4; ++r) c[r] = vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r];
@@ -870,6 +884,7 @@ void View::night_lamps(const Frame& f, b3gfx::FrameParams& fp) const {
         for (int k = 0; k < 3; ++k) {
             c.pos[k] = s.ess.r[3][k] + at[k] * front + up[k] * lift;
             c.dir[k] = at[k] * std::cos(dip) - up[k] * std::sin(dip);
+            c.right[k] = rt[k];
             dl += c.dir[k] * c.dir[k];
         }
         if (!(dl > 1e-6f)) continue;
@@ -877,7 +892,7 @@ void View::night_lamps(const Frame& f, b3gfx::FrameParams& fp) const {
         for (float& x : c.dir) x /= dl;
         const float de = std::sqrt((c.pos[0] - eye[0]) * (c.pos[0] - eye[0]) + (c.pos[1] - eye[1]) * (c.pos[1] - eye[1]) +
                                    (c.pos[2] - eye[2]) * (c.pos[2] - eye[2]));
-        if (!(de < 150.0f)) continue;
+        if (!(de < b3night::kBeamFar)) continue;
         // the hull: the lamp and the four corners of the square around the cone's far end
         float pts[5][3];
         for (int k = 0; k < 3; ++k) pts[0][k] = c.pos[k];
@@ -907,15 +922,19 @@ void View::night_lamps(const Frame& f, b3gfx::FrameParams& fp) const {
             for (int k = 0; k < 3; ++k) c.pos[k] += rt[k] * lg.side() * kLampSideOffset;
         }
         c.key = (v.player >= 0 ? 0.0f : 1000.0f) + de;
+        c.de = de;
+        c.player = v.player >= 0;
         cand.push_back(c);
     }
     std::sort(cand.begin(), cand.end(), [](const Cand& a, const Cand& b) { return a.key < b.key; });
     const int cap = std::min({night.lights, int(b3gfx::FrameParams::Night::kMaxLamps), int(cand.size())});
+    const float cut = int(cand.size()) > cap ? cand[std::size_t(cap)].de : 1e9f;   // (the first car left out; the players sort first)
     for (int k = 0; k < cap; ++k) {
         b3gfx::FrameParams::Night::Lamp& l = n.lamp[k];
         std::memcpy(l.pos, cand[std::size_t(k)].pos, sizeof l.pos);
         std::memcpy(l.dir, cand[std::size_t(k)].dir, sizeof l.dir);
-        l.gain = cand[std::size_t(k)].gain;
+        std::memcpy(l.right, cand[std::size_t(k)].right, sizeof l.right);
+        l.gain = cand[std::size_t(k)].gain * (cand[std::size_t(k)].player ? 1.0f : b3night::beam_fade(cand[std::size_t(k)].de, cut));
     }
     n.lamps = cap;
 }
@@ -1013,16 +1032,189 @@ void View::night_street_frame(const Frame& f, b3gfx::FrameParams& fp) const {
     n.streets = b3night::select_lamps(night_streets, f.cam.m.r[3], fp.view_proj, n.street_range[1], night.street_shape[6], cap - 2 * n.areas, n.street,
                                       &cut, &seen);
     pool_cut = cut;   // (nightlights5: the far tier starts where the pools fade out)
+    // nightdist (§35.11): the far tier out to 700 m, up to 12 x the pools' cap (HIGH / ULTRA 384, MEDIUM 96; half each
+    // in split screen), each lamp's pool with its glow (the unit gate), drawn in screen batches (b3gfx far_bins.h)
+    static const b3night::FarReach far_reach = b3night::far_reach_env();
+    n.far_reach = n.street_range[1];
+    n.far_budget = far_reach.budget;
     n.far_streets = b3night::select_far_lamps(night_streets, f.cam.m.r[3], fp.view_proj, n.street_range[1], night.street_shape[6], cut,
-                                              night_far.pools, std::min(cap, int(b3gfx::FrameParams::Night::kMaxFarStreet)), n.far_street, &n.far_from);
+                                              night_far.pools, std::min(12 * cap, int(b3gfx::FrameParams::Night::kMaxFarStreet)), n.far_street,
+                                              &n.far_from, far_reach, unit_gate ? &unit_alpha : nullptr);
     // (diagnostics: $B3_NIGHT_CAPLOG=1, every 60th frame: how far the pools reach -- the cap's cut, or 120 m)
     static const bool caplog = [] { const char* e = std::getenv("B3_NIGHT_CAPLOG"); return e && *e && *e != '0'; }();
     static int capn = 0;
     if (caplog && capn++ % 60 == 0)
-        std::fprintf(stderr, "[b3night] caplog %s: %d lamps lit of %d in reach and view, the pools fade out by %.0f m, %d long lights\n",
-                     route.c_str(), n.streets, seen, double(cut), n.areas);
+        std::fprintf(stderr, "[b3night] caplog %s: %d lamps lit of %d in reach and view, the pools fade out by %.0f m, %d long lights, %d far lamps (from %.0f m)\n",
+                     route.c_str(), n.streets, seen, double(cut), n.areas, n.far_streets, double(n.far_from));
 }
 
+
+// nightshadow (LAMP SHADOWS, remaster-features §51): which of this frame's street lamps cast shadows, and each one's tile.
+// A lamp is a candidate when the followed car or another car is within its pool's reach (street_range[1] x its scale);
+// the followed car's lamps come first (nearest first), then the others by the nearest car. The set changes by fading:
+// a lamp leaving it fades out over kLampShadowFade s and keeps its tile until then; a new one fades in when a tile is
+// free. An isolated frame (an offscreen shot, after a cut) takes the set as it is, at full strength. Each tile looks
+// down the lamp's pool axis from the lamp with a perspective wide enough for the pool (half angle atan(reach / height),
+// 30-68 degrees), depth 0.3 m to height + 15 m
+void View::night_lamp_shadow_frame(const Frame& f, b3gfx::FrameParams& fp) const {
+    b3gfx::FrameParams::Night& n = fp.night;
+    n.lamp_shadows = 0;
+    const int level = lamp_shadows;
+    if (level <= 0 || !n.spot || n.streets <= 0) { lamp_shadow_active.clear(); return; }
+    const int cap = level >= 2 ? 6 : 3;
+    n.lamp_shadow_side = level >= 2 ? 512 : 256;
+    n.lamp_shadow_kernel = level >= 2 ? 2 : 1;
+    n.lamp_shadow_props = lamp_shadow_props;
+    // the followed car (the env map's), else the race car nearest a point ahead of the camera
+    const Vehicle* car = nullptr;
+    if (f.env_car != 0)
+        for (const Vehicle& v : f.vehicles) if (v.kind == VehicleKind::kRaceCar && v.id == f.env_car) car = &v;
+    if (!car) {
+        float best = 1e30f;
+        const float* e = f.cam.m.r[3];
+        const float* a = f.cam.m.r[2];
+        for (const Vehicle& v : f.vehicles) {
+            if (v.kind != VehicleKind::kRaceCar) continue;
+            float d2 = 0;
+            for (int k = 0; k < 3; ++k) d2 += (v.main.r[3][k] - e[k] - 6.0f * a[k]) * (v.main.r[3][k] - e[k] - 6.0f * a[k]);
+            if (d2 < best) { best = d2; car = &v; }
+        }
+    }
+    // the candidates' scores (lower first): the followed car's lamps by its distance, then the others by the nearest car + 1000
+    struct Cand { int i; float score; };
+    std::vector<Cand> cand;
+    for (int i = 0; i < n.streets; ++i) {
+        const auto& s = n.street[i];
+        if (!(s.gain > 0.05f)) continue;
+        const float reach = n.street_range[1] * std::clamp(s.scale, 0.25f, 4.0f);
+        float best = 1e30f;
+        bool own = false;
+        for (const Vehicle& v : f.vehicles) {
+            if (v.kind == VehicleKind::kCrashed && &v != car) continue;
+            const float dx = v.main.r[3][0] - s.pos[0], dz = v.main.r[3][2] - s.pos[2];
+            const float d = std::sqrt(dx * dx + dz * dz);
+            if (d > reach || v.main.r[3][1] > s.pos[1] - 0.5f) continue;
+            if (&v == car) { own = true; best = std::min(best, d); }
+            else if (!own) best = std::min(best, d + 1000.0f);
+        }
+        if (lamp_shadow_props && best > 1e29f) best = 2000.0f + std::sqrt((s.pos[0] - f.cam.m.r[3][0]) * (s.pos[0] - f.cam.m.r[3][0]) +
+                                                                          (s.pos[2] - f.cam.m.r[3][2]) * (s.pos[2] - f.cam.m.r[3][2]));
+        if (best < 1e29f) cand.push_back({i, best});
+    }
+    std::sort(cand.begin(), cand.end(), [](const Cand& a, const Cand& b) { return a.score < b.score; });
+    if (int(cand.size()) > cap) cand.resize(std::size_t(cap));
+    const auto same = [](const float* a, const float* b) {
+        return std::fabs(a[0] - b[0]) < 0.5f && std::fabs(a[1] - b[1]) < 0.5f && std::fabs(a[2] - b[2]) < 0.5f;
+    };
+    // the fade's clock: the frame's time; an isolated frame (none within 0.25 s before) takes the set at once
+    const double t = (double(f.tick) + double(f.alpha)) / 29.97;
+    const double dt = t - lamp_shadow_t;
+    const bool fresh = lamp_shadow_t < 0.0 || dt < 0.0 || dt > 0.25;
+    lamp_shadow_t = t;
+    if (fresh) {
+        lamp_shadow_active.clear();
+        for (const Cand& c : cand) {
+            LampShadowActive a;
+            std::memcpy(a.pos, n.street[c.i].pos, sizeof a.pos);
+            a.fade = 1.0f;
+            lamp_shadow_active.push_back(a);
+        }
+    } else {
+        const float step = float(dt) / kLampShadowFade;
+        for (LampShadowActive& a : lamp_shadow_active) {
+            bool want = false;
+            for (const Cand& c : cand) want = want || same(a.pos, n.street[c.i].pos);
+            a.fade = std::clamp(a.fade + (want ? step : -step), 0.0f, 1.0f);
+        }
+        lamp_shadow_active.erase(std::remove_if(lamp_shadow_active.begin(), lamp_shadow_active.end(),
+                                                [](const LampShadowActive& a) { return a.fade <= 0.0f; }),
+                                 lamp_shadow_active.end());
+        for (const Cand& c : cand) {
+            bool have = false;
+            for (const LampShadowActive& a : lamp_shadow_active) have = have || same(a.pos, n.street[c.i].pos);
+            if (have || int(lamp_shadow_active.size()) >= cap) continue;
+            LampShadowActive a;
+            std::memcpy(a.pos, n.street[c.i].pos, sizeof a.pos);
+            a.fade = step;
+            lamp_shadow_active.push_back(a);
+        }
+    }
+    // the tiles: each active lamp still among this frame's street lamps (one gone from them leaves the set)
+    std::vector<LampShadowActive> kept;
+    for (const LampShadowActive& a : lamp_shadow_active) {
+        int i = -1;
+        for (int k = 0; k < n.streets && i < 0; ++k) if (same(a.pos, n.street[k].pos)) i = k;
+        if (i < 0) continue;
+        kept.push_back(a);
+        if (n.lamp_shadows >= b3gfx::FrameParams::Night::kMaxLampShadow) continue;
+        const auto& s = n.street[i];
+        b3gfx::FrameParams::Night::LampShadow& ls = n.lamp_shadow[n.lamp_shadows++];
+        ls.street = i;
+        ls.fade = a.fade;
+        std::memcpy(ls.pos, s.pos, sizeof ls.pos);
+        const float scale = std::clamp(s.scale, 0.25f, 4.0f);
+        const float h = 12.0f * scale;   // (nightfix: the pool's scale is the lamp's height over a 12 m reference)
+        ls.radius = n.street_range[1] * scale;
+        const float half = std::clamp(std::atan2(ls.radius, h), 0.52f, 1.19f);   // 30-68 degrees
+        const float zn = 0.3f, zf = h + 15.0f;
+        ls.range[0] = zn;
+        ls.range[1] = zf;
+        float Z[3] = {s.dir[0], s.dir[1], s.dir[2]};
+        const float zl = std::sqrt(Z[0] * Z[0] + Z[1] * Z[1] + Z[2] * Z[2]);
+        if (!(zl > 1e-4f)) { Z[0] = 0; Z[1] = -1; Z[2] = 0; }
+        else for (float& c : Z) c /= zl;
+        const float U0[3] = {std::fabs(Z[2]) > 0.9f ? 1.0f : 0.0f, 0.0f, std::fabs(Z[2]) > 0.9f ? 0.0f : 1.0f};
+        float X[3] = {U0[1] * Z[2] - U0[2] * Z[1], U0[2] * Z[0] - U0[0] * Z[2], U0[0] * Z[1] - U0[1] * Z[0]};
+        const float xl = std::sqrt(X[0] * X[0] + X[1] * X[1] + X[2] * X[2]);
+        for (float& c : X) c /= xl;
+        const float Y[3] = {Z[1] * X[2] - Z[2] * X[1], Z[2] * X[0] - Z[0] * X[2], Z[0] * X[1] - Z[1] * X[0]};
+        const float sc = 1.0f / std::tan(half), kz = zf / (zf - zn);
+        const float* E = s.pos;
+        const float ex = X[0] * E[0] + X[1] * E[1] + X[2] * E[2], ey = Y[0] * E[0] + Y[1] * E[1] + Y[2] * E[2],
+                    ez = Z[0] * E[0] + Z[1] * E[1] + Z[2] * E[2];
+        float* m = ls.view_proj;   // column-major: m[col * 4 + row]
+        for (int c = 0; c < 3; ++c) {
+            m[c * 4 + 0] = sc * X[c];
+            m[c * 4 + 1] = sc * Y[c];
+            m[c * 4 + 2] = kz * Z[c];
+            m[c * 4 + 3] = Z[c];
+        }
+        m[12] = -sc * ex;
+        m[13] = -sc * ey;
+        m[14] = -kz * ez - kz * zn;
+        m[15] = -ez;
+    }
+    lamp_shadow_active.swap(kept);
+}
+
+// lamphaze (LAMP HAZE, remaster-features §54): the air's glow round the street lamps: High the spot pass's lamps (up to 32)
+// at half size, Low the nearest 8 at a quarter; the density the rain's 1 (no rain falls inside a tunnel: towards the dry
+// night's there, by the tunnel's signal) or the dry night's 0.15; the gain and the per-pixel cap from the environment
+// while tuned ($B3_LAMP_HAZE_SHAPE = rain density, dry density, gain, cap)
+void View::night_haze_frame(const Frame& f, b3gfx::FrameParams& fp) const {
+    b3gfx::FrameParams::Night& n = fp.night;
+    n.haze_lamps = 0;
+    if (lamp_haze <= 0 || !n.spot || n.streets <= 0) return;
+    static const std::array<float, 4> shape = [] {
+        std::array<float, 4> v = {1.0f, 0.15f, 1.5f, 0.3f};
+        const char* s = std::getenv("B3_LAMP_HAZE_SHAPE");
+        for (int k = 0; s && *s && k < 4; ++k) {
+            char* end = nullptr;
+            const float x = std::strtof(s, &end);
+            if (end == s) break;
+            v[std::size_t(k)] = x;
+            s = *end == ',' ? end + 1 : end;
+        }
+        return v;
+    }();
+    const bool high = lamp_haze >= 2;
+    n.haze_lamps = high ? 32 : 8;
+    n.haze_div = high ? 2 : 4;
+    const float enclosed = std::clamp(n.enclosed, 0.0f, 1.0f);
+    n.haze_density = rain_on(f) ? shape[0] + (shape[1] - shape[0]) * enclosed : shape[1];
+    n.haze_gain = shape[2];
+    n.haze_cap = shape[3];
+}
 
 void View::night_board_load() const { b3night::build_boards(hi.model, night_fixture_list(false), route, night_boards); }
 
@@ -1744,6 +1936,39 @@ void View::rain_dry_build() {
                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
 }
 
+// roadrefl: how far a light lies outside the picture for the screen-space reflections (0: well inside, 1: above its
+// top or behind the camera; the light's height in the view against the view window's, faded in over the top 10 %)
+float View::road_refl_offscreen(const Camera& cam, const float p[3]) {
+    const float* e = cam.m.r[3];
+    const float d[3] = {p[0] - e[0], p[1] - e[1], p[2] - e[2]};
+    const float z = d[0] * cam.m.r[2][0] + d[1] * cam.m.r[2][1] + d[2] * cam.m.r[2][2];
+    if (z < 0.5f || cam.half_h <= 0) return 1.0f;
+    const float y = (d[0] * cam.m.r[1][0] + d[1] * cam.m.r[1][1] + d[2] * cam.m.r[1][2]) / (z * cam.half_h);
+    const float t = std::clamp((y - 0.85f) / 0.2f, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+// roadrefl: ROAD REFLECTIONS (FrameParams::RoadRefl): the level, the rain's ripples' clock; the strengths from the
+// environment while it is tuned ($B3_ROAD_REFL_DRY, _WET; $B3_ROAD_REFL_DEBUG=1 the mask / hits in false colour)
+void View::road_refl_frame(const Frame& f, b3gfx::FrameParams& fp) const {
+    fp.road_refl = b3gfx::FrameParams::RoadRefl{};
+    if (road_refl <= 0) return;
+    static const float dry = [] { const char* e = std::getenv("B3_ROAD_REFL_DRY"); return e && *e ? float(std::atof(e)) : b3gfx::FrameParams::RoadRefl{}.dry; }();
+    static const float wet = [] { const char* e = std::getenv("B3_ROAD_REFL_WET"); return e && *e ? float(std::atof(e)) : b3gfx::FrameParams::RoadRefl{}.wet; }();
+    static const int debug = [] { const char* e = std::getenv("B3_ROAD_REFL_DEBUG"); return e && *e ? std::clamp(std::atoi(e), 0, 2) : 0; }();
+    fp.road_refl.level = road_refl;
+    fp.road_refl.dry = dry;
+    static const float dmax = [] { const char* e = std::getenv("B3_ROAD_REFL_DRY_MAX"); return e && *e ? float(std::atof(e)) : b3gfx::FrameParams::RoadRefl{}.dry_max; }();
+    fp.road_refl.dry_max = dmax;
+    fp.road_refl.wet = wet;
+    fp.road_refl.time = float(std::fmod((double(f.tick) + double(f.alpha)) / 29.97, 3600.0));
+    fp.road_refl.debug = debug;
+    static const float bd = [] { const char* e = std::getenv("B3_ROAD_REFL_BOOST"); return e && *e ? float(std::atof(e)) : -1.0f; }();
+    static const float bn = [] { const char* e = std::getenv("B3_ROAD_REFL_BOOST_NIGHT"); return e && *e ? float(std::atof(e)) : -1.0f; }();
+    if (bd >= 0) fp.road_refl.boost_day = bd;
+    if (bn >= 0) fp.road_refl.boost_night = bn;
+}
+
 // weather (§38): the followed race car's speed along its heading (m/s; its wheels, VehicleParams +0x4E8 x ~0.33 m) and
 // that heading: the nearest race car with its parts captured within 15 m of the camera; 0 none
 float View::follow_speed(const Frame& f, float dir[3]) const {
@@ -1933,11 +2158,14 @@ void View::post_frame(const Frame& f, float display_aspect, b3gfx::FrameParams& 
         }
         night_lamps(f, fp);
         night_street_frame(f, fp);
+        night_lamp_shadow_frame(f, fp);   // nightshadow: LAMP SHADOWS (after the street lamps: their indices)
         night_board_frame(f, fp);   // nightfix: the billboards' floodlights
         night_tunnel_frame(f, fp);
+        night_haze_frame(f, fp);   // lamphaze: LAMP HAZE (after the tunnel's signal: none of the rain's inside one)
     }
     rain_frame(f, display_aspect, fp);   // weather (§38): the rain's grade, by day and at night
     rain_audio_frame(f, fp);             // and its sound's state (NativeAudio)
+    road_refl_frame(f, fp);              // roadrefl: ROAD REFLECTIONS (after the rain: its wetness)
     // SUN SHADOWS (§19): the box around the view's car towards the key light, darker under a brighter light (an overcast
     // route a faint shadow); none without the light (night with the moon off)
     fp.sun_shadow = b3gfx::FrameParams::SunShadow{};
@@ -1954,6 +2182,12 @@ void View::post_frame(const Frame& f, float display_aspect, b3gfx::FrameParams& 
         }
     }
     if (std::getenv("B3_FRAME_UNITS")) fp.present_scale = 1.0f;   // diagnostics: the output shows the GS frame's bytes, not the display
+    fp.output_phase = int(f.tick & 3);   // ps2out: the game's DIMX matrix moves on with each present, one per tick
+    // texlod: CB3TrackRenderer::PrepareRenderStatesForRenderingTrack 0x26B8E0's +0xC8 = log(viewport +0x6C / 90) / ln 2, the
+    // open viewport's horizontal FOV in degrees (45 behind the start line, 90 racing): the tick's game camera, before
+    // the FOV row widens it (2 atan(half_w))
+    if (f.tick_cam.valid && f.tick_cam.half_w > 0.0f)
+        fp.lod_bias = std::log2(2.0f * std::atan(f.tick_cam.half_w) * (180.0f / 3.14159265f) / 90.0f);
     fp.sun_sprites.clear();
     if (!show_sun || !sky.has_enviro || night_on(f) || rain_on(f)) return;   // night mode, rain: no sun corona or lens flare
     // SetupCamera's mrAspectRatio = record +0x200 x +0x20C x sizeY / sizeX; graphics manager +0 scales the radius
@@ -2527,6 +2761,144 @@ std::uint32_t View::env_world_map(b3gfx::Device& dev, const Frame& f, const std:
     return map;
 }
 
+// popin (diagnostics, B3_POPIN_PROBE=1): what appears late. Per game tick, the static items of the track scene (the
+// high and LOD scenes' items, keyed by buffer, range and placement) that are in this tick's list and were not in the
+// last tick's, with their box well inside the picture (the game camera at its own 4:3 field; 5 % margin) and at least
+// kMinPx pixels of a 640 x 448 frame: one line each with the kind (unit, instance, backdrop, prop, barrier, lod unit,
+// other), distance and size. Vehicles: their first draw and each LOD switch, with the distance and on-screen size.
+bool View::popin_probe_on() {
+    static const bool on = [] { const char* e = std::getenv("B3_POPIN_PROBE"); return e && *e == '1'; }();
+    return on;
+}
+namespace {
+struct ItemKey {
+    std::uint32_t vb, ib, first, count;
+    std::int32_t x, y, z;   // the placement's translation in cm
+    bool operator<(const ItemKey& o) const {
+        return std::tie(vb, ib, first, count, x, y, z) < std::tie(o.vb, o.ib, o.first, o.count, o.x, o.y, o.z);
+    }
+};
+ItemKey item_key(const b3gfx::DrawItem& d) {
+    return {d.vertices, d.indices, d.first_index, d.index_count, std::int32_t(std::lround(d.model[12] * 100.0f)),
+            std::int32_t(std::lround(d.model[13] * 100.0f)), std::int32_t(std::lround(d.model[14] * 100.0f))};
+}
+struct ProbeItem { const char* kind; int k; bool lo; };
+struct ProbeState {
+    std::map<ItemKey, ProbeItem> lookup;
+    std::map<ItemKey, std::array<float, 6>> boxes;   // world lo / hi
+    std::set<ItemKey> last;
+    std::size_t last_tick = std::size_t(-1);
+    std::map<std::uint32_t, int> vlod;               // vehicle id -> LOD last tick
+    std::map<std::uint32_t, std::size_t> vseen;      // vehicle id -> last tick drawn
+    float cam_fwd[3] = {0, 0, 0}, cam_pos[3] = {0, 0, 0}, cam_half_h = 0;
+};
+ProbeState& probe() { static ProbeState s; return s; }
+// the box's screen rectangle (NDC) and whether it is wholly in front of the camera
+bool probe_rect(const Camera& cam, const float lo[3], const float hi[3], float r[4], float& dist) {
+    float m[16];
+    game_view_proj(cam, cam.half_h > 0 ? cam.half_w / cam.half_h : 4.0f / 3.0f, m);
+    r[0] = r[1] = 1e30f; r[2] = r[3] = -1e30f;
+    for (int c = 0; c < 8; ++c) {
+        const float x = (c & 1) ? hi[0] : lo[0], y = (c & 2) ? hi[1] : lo[1], z = (c & 4) ? hi[2] : lo[2];
+        const float cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+        const float cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+        if (cw <= 0.05f) return false;
+        r[0] = std::min(r[0], cx / cw); r[1] = std::min(r[1], cy / cw); r[2] = std::max(r[2], cx / cw); r[3] = std::max(r[3], cy / cw);
+    }
+    float d2 = 0;
+    for (int a = 0; a < 3; ++a) { const float c = 0.5f * (lo[a] + hi[a]) - cam.m.r[3][a]; d2 += c * c; }
+    dist = std::sqrt(d2);
+    return true;
+}
+}  // namespace
+void View::popin_probe(const Frame& f, const std::vector<b3gfx::DrawItem>& out) {
+    ProbeState& P = probe();
+    if (P.lookup.empty()) {
+        auto add = [&](const b3view::Scene& sc, bool lo, const std::map<int, std::vector<int>>& m, const char* kind) {
+            for (const auto& [u, ks] : m) for (int k : ks) P.lookup.emplace(item_key(sc.items[std::size_t(k)]), ProbeItem{kind, k, lo});
+        };
+        add(hi, false, hi_unit, "unit");
+        add(hi, false, hi_inst, "instance");
+        add(hi, false, backdrop, "backdrop");
+        add(hi, false, barrier, "barrier");
+        add(lo, true, lo_unit, "lod unit");
+        for (int k : always) P.lookup.emplace(item_key(hi.items[std::size_t(k)]), ProbeItem{"prop", k, false});
+    }
+    if (f.tick == P.last_tick) return;   // (the same tick drawn again: shots, interpolation)
+    bool consecutive = P.last_tick != std::size_t(-1) && f.tick == P.last_tick + 1;
+    // a camera cut (turned more than ~8 degrees, moved more than 5 m or zoomed more than 2 % in a tick) shows a new view:
+    // not a pop
+    {
+        float dot = 0, d2 = 0;
+        for (int a = 0; a < 3; ++a) { dot += f.cam.m.r[2][a] * P.cam_fwd[a]; d2 += (f.cam.m.r[3][a] - P.cam_pos[a]) * (f.cam.m.r[3][a] - P.cam_pos[a]); }
+        const bool cut = dot < 0.99f || d2 > 25.0f || std::fabs(f.cam.half_h - P.cam_half_h) > 0.02f * f.cam.half_h;
+        if (consecutive && cut) std::fprintf(stderr, "popin probe: tick %zu camera cut (turn %.1f deg, %.1f m, half_h %.3f -> %.3f)\n", f.tick,
+                                             double(std::acos(std::clamp(dot, -1.0f, 1.0f)) * 57.29578f), double(std::sqrt(d2)), double(P.cam_half_h), double(f.cam.half_h));
+        consecutive = consecutive && !cut;
+        for (int a = 0; a < 3; ++a) { P.cam_fwd[a] = f.cam.m.r[2][a]; P.cam_pos[a] = f.cam.m.r[3][a]; }
+        P.cam_half_h = f.cam.half_h;
+    }
+    std::set<ItemKey> now;
+    for (const auto& d : out) {
+        if (d.shading != b3gfx::Shading::kTrack) continue;
+        const ItemKey key = item_key(d);
+        now.insert(key);
+        if (!consecutive || P.last.count(key)) continue;
+        auto bit = P.boxes.find(key);
+        if (bit == P.boxes.end()) {
+            std::array<float, 6> b = {1e30f, 1e30f, 1e30f, -1e30f, -1e30f, -1e30f};
+            const auto it = P.lookup.find(key);
+            const b3view::Scene* sc = it == P.lookup.end() ? nullptr : it->second.lo ? &lo : &hi;
+            const std::size_t k = it == P.lookup.end() ? 0 : std::size_t(it->second.k);
+            if (sc && k >= sc->item_base && k - sc->item_base < sc->model.draws.size()) {
+                const auto& r = sc->model.draws[k - sc->item_base];
+                for (std::uint32_t i = r.first_index; i < r.first_index + r.index_count && i < sc->model.indices.size(); ++i) {
+                    const std::uint32_t vi = sc->model.indices[i];
+                    if (vi >= sc->model.vertices.size()) continue;
+                    const float* q = sc->model.vertices[vi].pos;
+                    const float w[3] = {d.model[0] * q[0] + d.model[4] * q[1] + d.model[8] * q[2] + d.model[12],
+                                        d.model[1] * q[0] + d.model[5] * q[1] + d.model[9] * q[2] + d.model[13],
+                                        d.model[2] * q[0] + d.model[6] * q[1] + d.model[10] * q[2] + d.model[14]};
+                    for (int a = 0; a < 3; ++a) { b[std::size_t(a)] = std::min(b[std::size_t(a)], w[a]); b[std::size_t(a) + 3] = std::max(b[std::size_t(a) + 3], w[a]); }
+                }
+            }
+            bit = P.boxes.emplace(key, b).first;
+        }
+        const auto& b = bit->second;
+        if (b[0] > b[3]) continue;   // (no box: unknown item)
+        float r[4], dist = 0;
+        if (!probe_rect(f.cam, &b[0], &b[3], r, dist)) continue;
+        if (r[0] < -0.95f || r[2] > 0.95f || r[1] < -0.95f || r[3] > 0.95f) continue;   // entering at the edge: not a pop
+        const float px = (r[2] - r[0]) * 320.0f * (r[3] - r[1]) * 224.0f;
+        if (px < 30.0f) continue;
+        const auto it = P.lookup.find(key);
+        std::fprintf(stderr, "popin probe: tick %zu %s item %d dist %.0f m box %.0f px at (%.0f, %.0f)\n", f.tick,
+                     it == P.lookup.end() ? "other" : it->second.kind, it == P.lookup.end() ? -1 : it->second.k, double(dist),
+                     double(px), double(160.0f * (r[0] + r[2]) + 320.0f), double(224.0f - 112.0f * (r[1] + r[3])));
+    }
+    P.last = std::move(now);
+    P.last_tick = f.tick;
+}
+void View::popin_vehicle(const Camera& cam, const Vehicle& v, int lod) {
+    ProbeState& P = probe();
+    const std::size_t t = frame_tick_;
+    float lo[3], hi3[3];
+    for (int a = 0; a < 3; ++a) { lo[a] = v.main.r[3][a] - 2.0f; hi3[a] = v.main.r[3][a] + 2.0f; }
+    float r[4], dist = 0;
+    const bool on = probe_rect(cam, lo, hi3, r, dist) && r[2] > -1.0f && r[0] < 1.0f && r[3] > -1.0f && r[1] < 1.0f;
+    const float px = on ? (r[2] - r[0]) * 320.0f : 0.0f;
+    const char* kind = v.kind == VehicleKind::kRaceCar ? "race car" : v.kind == VehicleKind::kTraffic ? "traffic" : "crashed";
+    const auto s = P.vseen.find(v.id);
+    if (s == P.vseen.end() || s->second + 1 < t)
+        std::fprintf(stderr, "popin probe: tick %zu %s %08X drawn from dist %.0f m (%s, %.0f px wide) lod %d\n", t, kind,
+                     unsigned(v.id), double(dist), on ? "on screen" : "off screen", double(px), lod);
+    else if (const auto l = P.vlod.find(v.id); l != P.vlod.end() && l->second != lod && on)
+        std::fprintf(stderr, "popin probe: tick %zu %s %08X lod %d -> %d at dist %.0f m (%.0f px wide)\n", t, kind,
+                     unsigned(v.id), l->second, lod, double(dist), double(px));
+    if (s == P.vseen.end() || s->second != t) P.vlod[v.id] = lod;
+    P.vseen[v.id] = t;
+}
+
 void View::draw_list(b3gfx::Device& dev, const Frame& f, const std::vector<ModelHead>& heads, bool game_cull,
                      const float eye[3], std::vector<b3gfx::DrawItem>& out) {
     if (night_win_dirty) {   // nightlights4: the windows' table (the lights files' cells lines), at the route's night load
@@ -2546,6 +2918,7 @@ void View::draw_list(b3gfx::Device& dev, const Frame& f, const std::vector<Model
     }
     if (rain_on(f) && !rain_dry_built) rain_dry_build();   // weather: rain chosen after the load (the roofs' dry draws)
     hud_mirror = f.mirror;   // gameopts: the markers hud_list places next follow this frame's mirror
+    frame_tick_ = f.tick;    // popin (diagnostics): the tick popin_vehicle logs
     orbit_away[0] = f.orbit_away[0];   // orbitcam1 (the HUD's markers, hud_list)
     orbit_away[1] = f.orbit_away[1];
     // perf1: per-stage CPU times for b3replay --profile (prof_on)
@@ -2644,6 +3017,7 @@ void View::draw_list(b3gfx::Device& dev, const Frame& f, const std::vector<Model
         }
     }
     if (night_on(f) && !night_texinfo.empty()) night_texlog(out, 0);
+    if (popin_probe_on()) popin_probe(f, out);   // popin (diagnostics): static items appearing inside the picture
     lap(0);
     // Cars (render5): RenderVehicle's draws per vehicle, at the LOD the game's Draw code picks from its camera
     frame_now = f.fx.now;   // traffic-popin: the clock the traffic fade-in (Vehicle::since) is measured on
@@ -2752,12 +3126,19 @@ void View::draw_list(b3gfx::Device& dev, const Frame& f, const std::vector<Model
         }
         // weather (§38, rain.h wet_reflection): every light's streak on the wet road (the coronas of array 0: head, tail
         // and brake lights, signals; the lamps' heads and fittings), on the ground the cover grid finds below it
-        if (rain_on(f)) {
+        // roadrefl: with ROAD REFLECTIONS the screen-space pass mirrors the lights in the picture, so the streaks are kept for
+        // the lights it cannot see (above the picture's top, behind the camera), faded in at the edge; at night on a dry
+        // road too, weaker (kRoadReflDryStreak)
+        const bool rr_streaks = road_refl > 0 && night_on(f);
+        if (rain_on(f) || rr_streaks) {
             std::vector<CoronaQuad>& wet = scratch_wet;
             wet.clear();
+            const float wet_gain = rain_on(f) ? 1.0f : kRoadReflDryStreak;
             auto reflect = [&](const float* p, const std::uint8_t* rgb, float size, float gain, float far = 250.0f, float len = 40.0f) {
                 float gy = 0;
                 CoronaQuad q;
+                if (road_refl > 0) gain *= wet_gain * road_refl_offscreen(cam, p);
+                if (gain <= 0.0f) return;
                 if (!rain_ground(p, gy)) return;
                 const float on_road[3] = {p[0], gy + 0.6f, p[2]};   // (a covered road stays dry: no streak)
                 if (!rain_sheltered(on_road) && wet_reflection(cam, p, gy, rgb, size, gain, q, far, len)) wet.push_back(q);
@@ -3069,13 +3450,27 @@ void View::vehicle_draws(b3gfx::Device& dev, const Camera& cam, const std::vecto
         // It drops the cars that are crashing (CB3TrafficVehicle::Update leaves +0x174 bit 2 out of it). In crash events
         // (+0x363B7 set) StartCrashing 0x167D10 does not Remove the hit car: its slot keeps following its lane, invisible,
         // while the physics wreck takes its place; drawn, it was the "duplicate" driving out of its own wreck.
-        if (v.cull == Vehicle::kFar || v.cull == Vehicle::kNotListed || (game_cull && v.cull != Vehicle::kDrawn)) continue;
+        if (popin_probe_on() && v.cull == Vehicle::kFar && v.kind == VehicleKind::kTraffic && frame_tick_ % 30 == 0) {
+            float lo3[3], hi3[3], r[4], dist = 0;
+            for (int a = 0; a < 3; ++a) { lo3[a] = v.main.r[3][a] - 2.0f; hi3[a] = v.main.r[3][a] + 2.0f; }
+            const bool on = probe_rect(cam, lo3, hi3, r, dist) && r[2] > -1.0f && r[0] < 1.0f && r[3] > -1.0f && r[1] < 1.0f;
+            std::fprintf(stderr, "popin probe: tick %zu far traffic %08X dist %.0f m %s\n", frame_tick_, unsigned(v.id), double(dist), on ? "on screen" : "off screen");
+        }
+        // trafficfar: TRAFFIC DISTANCE Far draws the active traffic past Draw's 275 m up to the reach (not with the game culling)
+        bool far_ok = false;
+        if (v.cull == Vehicle::kFar && v.kind == VehicleKind::kTraffic && !game_cull && traffic_reach() > kTrafficDrawRadius) {
+            float d2 = 0;
+            for (int k = 0; k < 3; ++k) d2 += (v.cull_pos[k] - cam.lod_pos[k]) * (v.cull_pos[k] - cam.lod_pos[k]);
+            far_ok = d2 <= traffic_reach() * traffic_reach();
+        }
+        if ((v.cull == Vehicle::kFar && !far_ok) || v.cull == Vehicle::kNotListed || (game_cull && v.cull != Vehicle::kDrawn)) continue;
         // RenderRaceCars 0x199A20: the view's own car is not drawn while IsPlayerVisible is false (the look-back camera,
         // whose eye sits inside the car's body; cam1, §26). Game state, so with or without V.
         if (hide_own && v.own_hidden) continue;
         int file = vehicle_file(v, heads);
         if (file < 0) continue;
         const int lod = car_lod >= 0 ? car_lod : game_lod(cam, v);
+        if (popin_probe_on()) popin_vehicle(cam, v, lod);   // popin (diagnostics): appearances and LOD switches
         // carpaint: a local player's own paint. A custom colour is drawn over the reference paint's texture (the
         // brightest: the most shading levels; an HD pack's replacement of it too); decals off with the game's paint keeps
         // the game's texture and fills the livery with that paint's colour

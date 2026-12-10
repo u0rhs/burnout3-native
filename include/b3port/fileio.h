@@ -21,6 +21,8 @@
 //                      (fsync, F_FULLFSYNC on macOS, FlushFileBuffers) and the replace written through; false for a
 //                      file rewritten on every edit (controls.ini while the page is open: one durable write at its
 //                      close). On any failure p is left as it was (the .tmp removed) and false (+ *error).
+//   tmp_unique(p)      "<p>.<process id>-<random>.tmp": a temporary name beside p that no other process picks (a file
+//                      two games on one user folder may write at the same moment; write_synced + commit_replace)
 #ifndef B3PORT_FILEIO_H
 #define B3PORT_FILEIO_H
 
@@ -28,8 +30,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -46,6 +51,7 @@ __declspec(dllimport) int __stdcall SetEnvironmentVariableW(const wchar_t* name,
 __declspec(dllimport) wchar_t* __stdcall GetCommandLineW(void);
 __declspec(dllimport) void* __stdcall LocalFree(void* mem);
 __declspec(dllimport) void __stdcall Sleep(unsigned long ms);
+__declspec(dllimport) unsigned long __stdcall GetCurrentProcessId(void);
 }
 #endif
 #ifndef _INC_SHELLAPI   // shell32, as shellapi.h declares it
@@ -256,6 +262,25 @@ inline bool commit_replace(const fs::path& from, const fs::path& to, std::string
 inline fs::path tmp_beside(const fs::path& p) {
     fs::path t = p;
     t += ".tmp";
+    return t;
+}
+
+inline fs::path tmp_unique(const fs::path& p) {
+#ifdef _WIN32
+    const unsigned long pid = ::GetCurrentProcessId();
+#else
+    const unsigned long pid = static_cast<unsigned long>(::getpid());
+#endif
+    std::uint64_t r = static_cast<std::uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count());
+    try {
+        std::random_device rd;
+        r ^= (static_cast<std::uint64_t>(rd()) << 32) ^ rd();
+    } catch (...) {   // (no random device: the clock alone, the process id still apart)
+    }
+    char tail[64];
+    std::snprintf(tail, sizeof tail, ".%lu-%016llx.tmp", pid, static_cast<unsigned long long>(r));
+    fs::path t = p;
+    t += tail;
     return t;
 }
 

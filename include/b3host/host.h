@@ -160,6 +160,26 @@ struct StackRange {
     const std::uint8_t* hi;
 };
 StackRange thread_stack();
+// perfwin (2026-12-10): the bytes ptr_arg's bounce windows keep while open (their snapshot of the host bytes and the
+// guest bytes they cover), taken from this thread's arena in the windows' LIFO order instead of two or three heap
+// blocks per window (~2400 per VBlank in a race: 2% of the game thread on Windows in the heap's calls). base is null
+// until the thread's first window; a window that does not fit takes a heap block of its own (call.h PtrArg).
+struct BounceArena {
+    std::uint8_t* base;
+    std::uint32_t top, cap;
+};
+BounceArena& bounce_arena();   // this host thread's (host.cpp; freed when the thread ends)
+// The 0xB3 canary pattern intact in [p, p + n) (n a multiple of 8): 8 bytes per compare
+inline bool canary_intact(const void* p, std::uint32_t n) {
+    const auto* c = static_cast<const std::uint8_t*>(p);
+    std::uint64_t diff = 0;
+    for (std::uint32_t k = 0; k < n; k += 8) {
+        std::uint64_t w;
+        std::memcpy(&w, c + k, 8);
+        diff |= w ^ 0xB3B3B3B3B3B3B3B3ull;
+    }
+    return diff == 0;
+}
 }  // namespace detail
 namespace detail {
 inline std::vector<HwAccess>* g_hw_trace = nullptr;
@@ -231,6 +251,9 @@ inline bool is_foreign(const void* p) { return (reinterpret_cast<std::uintptr_t>
 // around a host object onto the guest stack (mac2: host stack bytes, host pointers included, then sit in guest memory,
 // which makes a stale guest read host-dependent). `site`: PtrArg's constructor passes its own return address (the
 // call site in generated code when the constructor is not inlined; else its enclosing function's caller).
+// perfwin: counted only when g_note_bounce is set (native_boot, which prints the table; a lock and a map lookup per
+// window otherwise, which nothing reads)
+inline bool g_note_bounce = false;
 void note_bounce_open(std::uint32_t bytes, const void* site);
 struct BounceSite { const void* site; std::uint64_t opens; std::uint32_t max_bytes; };
 std::vector<BounceSite> bounce_sites();   // most opens first

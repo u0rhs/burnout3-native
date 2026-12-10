@@ -734,6 +734,80 @@ TEST(replace_does_not_follow_links) {   // modsec: Replace removes the old folde
     CHECK(remove_tree(root / "not-there"));
 }
 
+TEST(uninstall_only_a_folder_in_the_mods_folder) {   // moduninst: the launcher's Uninstall
+    const fs::path root = fs::absolute(kRoot / "uninstall");
+    std::error_code e0;
+    fs::permissions(root / "mods" / "stuck" / "locked", fs::perms::owner_all, e0);   // (a run stopped half way)
+    fs::remove_all(root, e0);
+    const fs::path mods = root / "mods", outside = root / "outside", shared = root / "shared";
+    write(mods / "plain" / "mod.ini", "[mod]\nid = plain\nversion = 1\napi = 1\n");
+    write(mods / "plain" / "data" / "DATA" / "A.BIN", "a");
+    write(outside / "mod.ini", "[mod]\nid = linked\nversion = 1\napi = 1\n");
+    write(outside / "precious.txt", "the user's own files");
+    write(shared / "keep.txt", "not the mod's");
+    write(root / "beside" / "mod.ini", "[mod]\nid = beside\nversion = 1\napi = 1\n");   // next to the mods folder
+    std::error_code ec;
+    // inside: removed, nothing hidden left, the other mods kept
+    fs::create_directory_symlink(shared, mods / "plain" / "data" / "SHARED", ec);   // a link inside the mod: only the link goes
+    CHECK(!ec);
+    UninstallResult r = uninstall(mods, mods / "plain");
+    CHECK(r.ok && !r.partial && !r.in_use && r.why.empty());
+    CHECK(!fs::exists(mods / "plain") && !fs::exists(mods / ".uninstall-plain") && fs::exists(shared / "keep.txt"));
+    CHECK(discover(mods).empty());
+    // missing: refused (said)
+    r = uninstall(mods, mods / "plain");
+    CHECK(!r.ok && r.why.find("not in the mods folder") != std::string::npos);
+    // outside the mods folder, by "..", by a path that leaves it, hidden folders, the mods folder itself: refused, kept
+    for (const fs::path& p : {mods / ".." / "beside", root / "beside", outside, mods / "x" / ".." / ".." / "beside", mods, mods / ".", fs::path("beside"),
+                              mods / ".install-beside", fs::path()}) {
+        r = uninstall(mods, p);
+        CHECK(!r.ok && !r.why.empty());
+    }
+    CHECK(fs::exists(root / "beside" / "mod.ini") && fs::exists(outside / "precious.txt") && fs::is_directory(mods));
+    // a folder inside a folder of a mod (not right inside the mods folder): refused
+    write(mods / "deep" / "mod.ini", "[mod]\nid = deep\nversion = 1\napi = 1\n");
+    write(mods / "deep" / "inner" / "f.txt", "f");
+    r = uninstall(mods, mods / "deep" / "inner");
+    CHECK(!r.ok && fs::exists(mods / "deep" / "inner" / "f.txt"));
+    // a mod folder that is a link to elsewhere: the link goes, its folder stays
+    fs::create_directory_symlink(outside, mods / "linked", ec);
+    CHECK(!ec);
+    CHECK(find_mod(discover(mods), "linked"));
+    r = uninstall(mods, mods / "linked");
+    CHECK(r.ok && !fs::exists(mods / "linked") && fs::exists(outside / "precious.txt") && fs::exists(outside / "mod.ini"));
+    // through a link to the mods folder: the same folder (removed by its name in the real one)
+    fs::create_directory_symlink(mods, root / "mods-link", ec);
+    CHECK(!ec);
+    r = uninstall(root / "mods-link", root / "mods-link" / "deep");
+    CHECK(r.ok && !fs::exists(mods / "deep"));
+    // a link out of the mods folder as the parent: refused (the folder it names is not the mods folder)
+    fs::create_directory_symlink(root, mods / "up", ec);
+    CHECK(!ec);
+    r = uninstall(mods, mods / "up" / "beside");
+    CHECK(!r.ok && fs::exists(root / "beside" / "mod.ini"));
+    fs::remove(mods / "up", ec);
+    // a file that cannot be deleted: gone from the mods folder, said, the rest left hidden and removed by the next one
+    write(mods / "stuck" / "mod.ini", "[mod]\nid = stuck\nversion = 1\napi = 1\n");
+    write(mods / "stuck" / "locked" / "file.txt", "x");
+    fs::permissions(mods / "stuck" / "locked", fs::perms::owner_read | fs::perms::owner_exec);
+    fs::remove(mods / "stuck" / "locked" / "file.txt", ec);
+    if (fs::exists(mods / "stuck" / "locked" / "file.txt")) {   // (root removes it anyway)
+        r = uninstall(mods, mods / "stuck");
+        CHECK(r.ok && r.partial && r.why.find(".uninstall-stuck") != std::string::npos);
+        CHECK(!fs::exists(mods / "stuck") && fs::exists(mods / ".uninstall-stuck") && !find_mod(discover(mods), "stuck"));
+        fs::permissions(mods / ".uninstall-stuck" / "locked", fs::perms::owner_all);
+        write(mods / "next" / "mod.ini", "[mod]\nid = next\nversion = 1\napi = 1\n");
+        r = uninstall(mods, mods / "next");
+        CHECK(r.ok && !r.partial && !fs::exists(mods / ".uninstall-stuck") && !fs::exists(mods / "next"));
+    } else {
+        fs::remove_all(mods / "stuck", ec);
+    }
+    // a plain file where a mod's folder would be: refused
+    write(mods / "afile", "x");
+    r = uninstall(mods, mods / "afile");
+    CHECK(!r.ok && fs::exists(mods / "afile"));
+}
+
 TEST(install_says_when_it_cannot_clean_up) {   // modsec (review): remove_tree's result is not ignored
     const fs::path root = fs::absolute(kRoot / "cleanup");
     std::error_code e0;

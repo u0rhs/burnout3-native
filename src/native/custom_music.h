@@ -286,6 +286,11 @@ public:
     // Adds this many output frames of the song (at the current gain, through the Limiter) into `lr` (s16 stereo,
     // saturated) and advances; silent and still while not playing.
     void mix(std::int16_t* lr, std::size_t frames);
+    // spu2thread: the same as what mix() adds, as values (s16 units, not saturated; 0 where nothing is added), and the
+    // same advance: mix(lr, n) is render(add, n), then each lr[k] = saturate(lr[k] + add[k]) (apply_add). The platform
+    // renders a VBlank's share when the mixer has rendered its frames and adds it when the host gets them.
+    void render(std::int32_t* add, std::size_t frames);
+    static void apply_add(std::int16_t* lr, const std::int32_t* add, std::size_t frames);
     const Limiter& limiter() const { return lim_; }
     std::uint64_t source_frame() const;            // the song's position in its own frames
     std::uint32_t position_ms() const;
@@ -301,6 +306,7 @@ private:
     bool playing_ = false, paused_ = false, loop_ = false, finished_ = false;
     float gain_ = -1.0f, gain_target_ = 0.0f, pitch_ = 1.0f;   // gain_ < 0: none yet (the first target taken as is)
     std::uint64_t mixed_ = 0, peak_ = 0;
+    std::vector<std::int32_t> add_;   // (mix's render buffer)
     std::vector<float> tmp_;
     Limiter lim_;
 };

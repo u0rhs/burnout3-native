@@ -157,6 +157,17 @@ zero, else near_finish(exact A·B); `madd_rn / msub_rn` = add_rn / sub_rn(c, mul
   x86-64 and AArch64, MinGW) and not change what `ps2float_hw.h` relies on (§4.2 default-environment assumption).
 - Measured gate (§7): unpaced `native_play` race rate within 2 % of the baseline (median of 3); the number of
   out-of-line call instructions to `b3fp::` symbols in `native_play` (objdump) not higher than the baseline's.
+- **Tried and dropped (fpref, 2026-12-10): faster exact forms of `ref` for VU0 macro mode and the FPU.** The model
+  (macro-mode `b3vu` ops ~5.7 % of the game thread in a race, the FPU's scalar ops ~4 %) was rewritten twice, both
+  proven exact against `ref` (every encoding for `clamp`, 51.7M values for `chop`, 80M random lanes, x86 and AArch64; the
+  golden identical): (1) the four lanes at once in SSE2 / NEON (integer clamp, `cvtps2pd`, binary64 add / mul, `chop`
+  in 64-bit SIMD); (2) a branchless, always-inlined scalar form. Neither was faster: in isolation `mul<7>` 6.6 ns
+  four-lane against 5.5 ns lane by lane, the branchless scalar `mul` 6.2 ns against `ref`'s 2.2 ns (its branches are
+  almost always predicted: zeros and exponent-255 operands are rare), and an out-of-line `sw::` call costs nothing
+  measurable (2.6 against 2.8 ns inlined); in a race the model's share did not drop. `ref` is already about 7 cycles per
+  scalar operation, so the cost is the number of operations, not their form. A real gain would need binary32 host
+  operations under round-toward-zero, i.e. the game thread under `Ps2FloatEnv`, which would change every other host
+  float computation on that thread (not exact).
 
 ## 7. Acceptance checks
 

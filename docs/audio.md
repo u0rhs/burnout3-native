@@ -288,6 +288,48 @@ spu2_tables.inc.
 SetEffectAttr / VoiceTrans), each stamped with its virtual sample time. `Spu2Mixer` consumes them; the executor reads
 back NAX and ENVX from the mixer at the write-back step, which keeps the two halves in step without host timing.
 
+**The mixing thread (spu2thread; src/audio/spu2_split.h).** On a PC with 4 or fewer hardware threads (the process's
+affinity counted), where the mixer's ~8 % of the game thread shows and the output queue's adaptive cushion already holds
+up to 60 ms, native_play's mixer is split in two; elsewhere it runs on the game thread as before. On the game thread
+a mixer in *control mode* (`Spu2MixerImpl::Mode::Control`) keeps, sample by sample, everything the guest can observe:
+each voice's envelope (ENVX), volume sweeps (VOLX), pitch counter and ADPCM block walk (NAX, ENDX, LSAX, loops), the
+decoded samples of core 0's voices, the samples of the voices mixed into core 0's wet bus and that bus's rings (sound
+RAM 0x2800-0x2FFF, which B3ROUTE reads every 256 samples), the noise generator, the reverb's address walk and every
+IRQ (ring positions, fetches, reverb accesses, transfers). It skips what only the host hears: the other voices'
+samples, the dry buses, MEMIN, core 1's mix, the reverb's data, MVOL, the limiter and the output. Every call it gets
+is logged in order (a voice transfer with its bytes) and a full mixer on its own thread replays the log, in batches
+of about 256 samples: the same calls at the same sample times, so the same state and the same output, sample for
+sample. A read transfer of any area (RWA op 6 / 8, `sound_ram_exact`) waits for that thread.
+
+The control mode *trips* where it could not stay exact; the full mixer's state is then taken over and the game thread
+mixes until the control mode can follow again (at a VBlank read, the state copied to a new full mixer): a voice
+entering sound RAM only the full mixer writes (the voice 1 / 3 output rings, SIN, MEMOUT but core 0's wet bus, a
+reverb work area the effect has written), a voice resting there given a pitch, PMON set (a voice's pitch from another
+voice's samples). A voice with no pitch and its decoded samples ahead of its counter reads nothing and may rest in
+such an area. In the game: RWA's create sets every voice's pitch to 0 after core 1's voices 20-23, never keyed, walked
+from address 0 at 0x0759 during boot and came to rest at 0x3CBC (core 1's MEMOUT): five trips while they walk, 0.3 %
+of a race's samples mixed on the game thread.
+
+The output: at VBlank v the host gets the frames up to VBlank v-1's read, mixed by the thread while the game ran
+VBlank v (the IOP's clock brings the mixer up to date mostly at the VBlank itself, so a read of everything would wait
+for the whole mix). The frames are the same, one VBlank later. Two host paths keep the guest's timing: the custom
+soundtrack's song is rendered at the VBlank for that VBlank's frames (its position and end are the guest's) and
+added, saturated as before, when the frames come (`set_music_overlay`: `render` / `after`); and a VBlank whose frames
+FAST LOADING's quiet test reads (a paced loading screen or hidden AUTOSAVE page: the custom song's hold) is read
+without the lag (`set_output_current_hook`), the sink told where that VBlank's own frames begin (`AudioSink::
+vblank_frames`: the quiet test's peak is of them alone, as before). Such a VBlank after a lagged one gets two
+VBlanks' frames, the one after the last of them none; FAST LOADING's mute gate (host-only) then falls one VBlank later
+on the frames as they come: at a fast load's end the fade-in spans the load's last VBlank (silent in the checks) and the
+first one after it. Measured on a paced load with a custom song (tools/native/audio_sim with AUDIO_SIM_PUSHES, the
+pushes native_play logged): no hard cut, no inserted silence, the output queue late as often as inline.
+
+`B3_SPU2_SPLIT`: `0` the mixer on the game thread as before, `1` the mixing thread on any PC (`B3_AUTO_CAP_THREADS=<n>`
+stands in for the thread count); `check` both mixers on the game thread, the control state
+compared with the full mixer's at every `run()` and sound RAM at every VBlank (a difference ends the run, exit 3).
+`B3_SPU2_STATS=1` prints each trip and the thread's batches and waits at the end. Checks: test_spu2_split (a busy
+random workload and every trip kind, inline against the thread, check mode and the lag); B3NATIVE_AUDIO_RAW
+bit-identical over races; the golden.
+
 **Build order:**
 1. **The protocol layer with a stub mixer**: NAX advanced by pitch * elapsed samples, ENVX by a reduced ADSR. Tested
    offline against the B0 log: replay the S lines, compare

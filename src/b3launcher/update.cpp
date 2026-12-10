@@ -42,6 +42,23 @@ std::string clean(std::string_view in, std::size_t max) {
     return cap(std::string(trim(out)), max);
 }
 
+// whatsnew: a release body as kept (Release::body): no CR or control characters but newlines and tabs, at most `max`
+// bytes, cut at a line (the page cleans it again: broken UTF-8)
+std::string clean_body(std::string_view in, std::size_t max) {
+    std::string out;
+    for (unsigned char c : in) {
+        if ((c < 0x20 && c != '\n' && c != '\t') || c == 0x7F) continue;
+        out += char(c);
+        if (out.size() > max) break;
+    }
+    if (out.size() > max) {
+        const std::size_t nl = out.rfind('\n', max);
+        out.resize(nl == std::string::npos ? 0 : nl + 1);
+    }
+    while (!out.empty() && (out.back() == ' ' || out.back() == '\t')) out.pop_back();   // (launcher.ini trims a value)
+    return out;
+}
+
 bool is_digits(std::string_view s) {
     if (s.empty()) return false;
     for (char c : s)
@@ -476,7 +493,10 @@ bool parse_release(std::string_view json, Release& out, std::string* why) {
     else r.url = kReleasesPage;
     if (const std::string* s = j->str("published_at")) r.published = clean(*s, 40);
     if (const Json* p = j->get("prerelease"); p && p->kind == Json::Kind::kBool) r.prerelease = p->b;
-    if (const std::string* s = j->str("body")) r.notes = first_lines(std::string_view(*s).substr(0, 64 * 1024), 3);
+    if (const std::string* s = j->str("body")) {
+        r.notes = first_lines(std::string_view(*s).substr(0, 64 * 1024), 3);
+        r.body = clean_body(*s, kBodyMax);   // whatsnew
+    }
     if (const Json* as = j->get("assets"); as && as->kind == Json::Kind::kArray) {   // 1.1 one-click updates
         constexpr std::string_view kDownloads = "https://github.com/u0rhs/burnout3-native/releases/download/";
         for (const Json& a : as->items) {
@@ -621,6 +641,7 @@ void write_ini(std::ostream& o, const Cache& c) {
     std::string notes;
     for (const std::string& l : c.latest.notes) notes += (notes.empty() ? "" : "\n") + l;
     o << "update_notes = " << escape_ini(notes) << "\n";
+    if (!c.latest.body.empty()) o << "update_body = " << escape_ini(c.latest.body) << "\n";   // whatsnew
 }
 
 bool read_ini_key(Cache& c, std::string_view key, std::string_view value) {
@@ -634,6 +655,7 @@ bool read_ini_key(Cache& c, std::string_view key, std::string_view value) {
     else if (key == "update_url") c.latest.url = good_page_url(v) ? v : std::string(v.empty() ? "" : kReleasesPage);
     else if (key == "update_published") c.latest.published = clean(v, 40);
     else if (key == "update_prerelease") c.latest.prerelease = v == "1";
+    else if (key == "update_body") c.latest.body = clean_body(v, kBodyMax);   // whatsnew
     else if (key == "update_notes") {
         c.latest.notes.clear();
         std::size_t at = 0;

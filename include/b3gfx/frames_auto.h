@@ -14,6 +14,11 @@
 // (kHelpJudge) show no gain over 1's frame time; past them 2 counts as helping (the cool-down's back-off starts again), so
 // a heavier scene later in a long stretch at 2 is never compared with 1's old frame time. (The device makes a change
 // without a stall: DeviceOptions::frames_soft.)
+// startlag (2026-12-10, the owner: "a little bit of lag at the start of the race"; 5120x1440 at 120 Hz, MSAA 8x: one frame
+// in flight gave 113-135 fps for the race's first 5-20 s, two 165-189): a race begins with a few half-second windows judged
+// against the target itself (race_start: no 5 % slack), so a GPU-bound start goes to 2 within about a second; and the
+// window remembers what the last race ran at (the warm-up list's frames_in_flight) and starts there (start_at), the rules
+// above unchanged from that point (a remembered 2 is tried at 1 again after a stretch with room, as any 2).
 // An explicit FRAMES IN FLIGHT (1..3) or --frames-in-flight is used as it is (no Auto). Renderer only: what the game
 // computes never depends on it.
 #ifndef B3GFX_FRAMES_AUTO_H
@@ -41,6 +46,8 @@ public:
     static constexpr int kRetryHeld = 30;         // ... and one holding this many windows succeeded
     static constexpr int kHelpJudge = 5;          // at 2, the windows (after the switch's) that judge whether 2 helped
     static constexpr int kBackoffFirst = 10;      // windows at 1 after 2 brought nothing (doubling while it keeps not helping)
+    static constexpr double kQuickWindowMs = 500.0;   // startlag: a race's first windows, this long ...
+    static constexpr int kQuickWindows = 6;           // ... this many (3 s), judged at 1 against the target itself
 
     int current() const { return cur_; }
     // After the device took the change (or refused it: the current count stays as it was).
@@ -48,6 +55,26 @@ public:
     int retry_after() const { return retry_after_; }   // tests and logs
     double ratio() const { return ratio_; }            // 1's frame time over 2's (1.0: not measured yet)
     int backoff() const { return backoff_; }           // the next CPU-bound cool-down (windows)
+    int quick() const { return quick_; }               // startlag: the quick windows left
+
+    // startlag: a race starts (its first frame shows): at 1, its first kQuickWindows windows are kQuickWindowMs long and
+    // judged without kHolds' slack (the frames before it, the loading screen's, are not counted)
+    void race_start() {
+        acc_ms_ = acc_wait_ = 0;
+        acc_n_ = 0;
+        quick_ = cur_ == 1 ? kQuickWindows : 0;
+    }
+    // startlag: the remembered count at the window's start (the device already set to it): as after a switch to it whose
+    // judging is done (1's frame time not measured here: no CPU-bound verdict against it; retries of 1 as usual)
+    void start_at(int n) {
+        cur_ = std::clamp(n, 1, 3);
+        since_switch_ = 1;
+        held_ = 0;
+        ratio_due_ = false;
+        ratio_ = 1.0;
+        mean_at_1_ = 1e9;
+        backoff_ = kBackoffFirst;
+    }
 
     // One drawn window frame: its time (the loop's top to its end), the GPU waits in it, the target frame time (ms; <= 0:
     // none known, nothing changes). Returns true with `c` filled when the frames in flight should change to c.to.
@@ -56,12 +83,15 @@ public:
         acc_ms_ += frame_ms;
         acc_wait_ += std::clamp(wait_ms, 0.0, frame_ms);
         ++acc_n_;
-        if (acc_ms_ < kWindowMs) return false;
+        if (cur_ != 1) quick_ = 0;
+        const bool quick = quick_ > 0;
+        if (acc_ms_ < (quick ? kQuickWindowMs : kWindowMs)) return false;
         const double mean = acc_ms_ / double(acc_n_), share = acc_wait_ / acc_ms_;
         acc_ms_ = acc_wait_ = 0;
         acc_n_ = 0;
+        if (quick) --quick_;
         if (!(target_ms > 0)) return false;
-        const bool holds = mean <= target_ms * kHolds;
+        const bool holds = mean <= target_ms * (quick ? 1.0 : kHolds);
         c.fps = 1000.0 / mean;
         c.target_fps = 1000.0 / target_ms;
         c.wait_share = share;
@@ -135,6 +165,7 @@ private:
     int held_ = 0;
     int retry_after_ = kRetryFirst;
     int cooldown_ = 0, backoff_ = kBackoffFirst;
+    int quick_ = 0;   // startlag
     bool retrying_ = false, ratio_due_ = false;
     double mean_at_1_ = 1e9, ratio_ = 1.0;
 };

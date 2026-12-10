@@ -145,7 +145,14 @@ void add_vblank_hook(std::function<void()> h);
 void install_rwa_iop(b3audio::AudioSink* sink = nullptr);
 // custom soundtrack (2026-11-10, remaster-features §6; src/native/custom_music.h): a host source mixed into each
 // VBlank's rendered 48 kHz frames before they go to the sink (s16 stereo, added in place); null: none (the default)
-void set_music_overlay(void (*mix)(std::int16_t* lr, std::size_t frames));
+// The custom soundtrack (custom_soundtrack.h): `render` gives its share of a VBlank's output frames (s16 units, not
+// saturated), called when the SPU2 mixer has rendered them, in 2048-frame pieces; the platform adds it (saturated) to
+// those frames when the host gets them, then calls `after` with them (debugging). nullptr: none.
+void set_music_overlay(void (*render)(std::int32_t* add, std::size_t frames), void (*after)(const std::int16_t* lr, std::size_t frames));
+// spu2thread: whether this VBlank's sound must reach the host this VBlank (the SPU2 mixer's thread is then waited
+// for; else the host gets the frames up to the previous VBlank, mixed while the game went on): native_play's, asked
+// at the platform's VBlank hook (FAST LOADING's quiet test reads this VBlank's frames on a paced loading screen)
+void set_output_current_hook(bool (*current)());
 // audioq: PC SETTINGS > AUDIO > SOUND OUTPUT: true Original (the SPU2's clamped output), false Clean (the mixer's
 // limiter; src/audio/spu2_mixer_impl.h); applied from the next sample (any thread). B3_AUDIO_HARD_CLIP=1 forces Original
 void set_sound_output_original(bool original);

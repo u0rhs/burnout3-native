@@ -325,7 +325,7 @@ struct RwaIop::Impl {
         }
     }
     void read_spu_to_iop(uint32_t spu, uint32_t iop, uint32_t n) {
-        const uint8_t* sram = mx->sound_ram();
+        const uint8_t* sram = mx->sound_ram_exact();   // spu2thread: any area, as the full mixer has it
         for (uint32_t k = 0; k < n; ++k) b(iop + k) = sram[(spu + k) & 0x1FFFFF];
         at(now, [this] { channel1_complete(); });
     }
@@ -432,7 +432,7 @@ struct RwaIop::Impl {
             return;
         }
         case 8: {   // sound RAM -> EE; unused by B3. Done at once; reply 0x10 with the packet copy.
-            const uint8_t* sram = mx->sound_ram();
+            const uint8_t* sram = mx->sound_ram_exact();
             std::vector<uint8_t> data(p[8]);
             for (uint32_t k = 0; k < p[8]; ++k) data[k] = sram[(p[6] + k) & 0x1FFFFF];
             if (!data.empty()) pf.write_ee(p[7], data.data(), p[8]);

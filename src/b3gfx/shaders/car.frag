@@ -19,6 +19,7 @@ layout(location = 4) in vec3 v_nrm;
 layout(location = 5) in vec3 v_view;
 layout(location = 6) in vec3 v_part;   // weather: part space (car.vert)
 layout(location = 7) in vec3 v_pnrm;
+layout(location = 8) in vec2 v_envst;   // spheremap: the env pass's sphere-map s / t (car.vert)
 
 layout(location = 0) out vec4 out_color;
 #ifdef SCENE_DEPTH
@@ -52,6 +53,11 @@ layout(set = 3, binding = 0) uniform CarFragmentUniforms {
                       // §38): the rain's wetness 0..1 (the wet paint's gloss and beads; 0 dry: nothing)
     vec4 paint3;      // paint2: rgb the decals' colour (paint.w bit 4)
     vec4 paint4;      // paint2: rgb the wheel's tint (paint.w bit 5: a wheel's draws)
+    // spheremap (issue #24): the env pass through the game's 256 x 256 sphere map (sph_z.w 1): the part's view basis as
+    // car.vert's (world axes)
+    vec4 sph_x;
+    vec4 sph_y;
+    vec4 sph_z;
 };
 
 float fog_amount(float w) {
@@ -135,6 +141,27 @@ vec3 env_map(vec3 r) {
         c = mix(c, w.rgb, w.a);
     }
     return c;
+}
+
+// spheremap (issue #24): the game's env pass samples a 256 x 256 sphere map (TEX0_2 D_006662D8 PSMCT32, TEX1_2 0x60
+// bilinear, no mips) at the per-vertex s / t (car.vert), interpolated across the triangle; here a texel's content is the
+// env map (env_map) in the direction its centre stands for in the part's basis [G: the game warps its env cameras'
+// buffers into the map (DistortEnvmapBuffersIntoSphereMap 0x222CA0) in a basis of its own; not modelled], and the four
+// texels around (s, t) are blended as the GS's bilinear filter does, edges clamped.
+vec3 sphere_texel(vec2 c) {
+    vec2 uv = c * 2.0 - 1.0;
+    float q = min(dot(uv, uv), 1.0);
+    float z = 1.0 - 2.0 * q, k = 2.0 * sqrt(max(1.0 - q, 0.0));
+    vec3 rv = vec3(uv * k, z);   // the unit direction in the basis: (s, t) = rv.xy / (2 |rv + z|) + 0.5
+    return env_map(-rv.x * sph_x.xyz - rv.y * sph_y.xyz + rv.z * sph_z.xyz);
+}
+vec3 env_sphere() {
+    vec2 p = clamp(v_envst, 0.0, 1.0) * 256.0 - 0.5;
+    vec2 i = floor(p), f = p - i;
+    vec2 c0 = (clamp(i, 0.0, 255.0) + 0.5) / 256.0, c1 = (clamp(i + 1.0, 0.0, 255.0) + 0.5) / 256.0;
+    vec3 a = mix(sphere_texel(c0), sphere_texel(vec2(c1.x, c0.y)), f.x);
+    vec3 b = mix(sphere_texel(vec2(c0.x, c1.y)), sphere_texel(c1), f.x);
+    return mix(a, b, f.y);
 }
 
 // Enhanced car reflections (the PC port's own, presentation only; refl.x > 0): a clearcoat over the game's lit paint that
@@ -239,7 +266,7 @@ void main() {
     vec3 X = k * cs;
     float keep = 1.0 - k;
     if (mode.z > 0.5) {
-        vec3 ce = min(env_map(v_refl) * (env_colour.rgb / 128.0), vec3(1.0));
+        vec3 ce = min((sph_z.w > 0.5 ? env_sphere() : env_map(v_refl)) * (env_colour.rgb / 128.0), vec3(1.0));
         if (night.w > 0.5) ce *= night.y;   // night mode: the daylight env map dimmed
         if (mode.z < 1.5) { X = X * (1.0 - a) + a * ce; keep *= 1.0 - a; }
         else X += a * ce;

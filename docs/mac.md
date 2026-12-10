@@ -20,7 +20,7 @@ Your saves, settings and logs are in `~/Library/Application Support/b3port/nativ
 the same folder the build-it-yourself steps below use. Inside the app (right-click > Show Package Contents):
 `Contents/MacOS` holds `b3launcher` (the app's own program), `native_play`, `libb3render.so`, `libSDL3.0.dylib` and
 `b3modtool`; `Contents/Resources` holds `README-TESTERS.txt`, `KNOWN-ISSUES.txt`, `LICENSES/` and the Blender add-on
-(`b3_car_tools.zip`). The player guide, [PLAYING.md](PLAYING.md), covers the rest. Section 10 below builds the same
+(`Blender add-on/b3_car_tools.zip`, with a README). The player guide, [PLAYING.md](PLAYING.md), covers the rest. Section 10 below builds the same
 app yourself.
 
 ## Testing from source

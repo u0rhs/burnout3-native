@@ -74,6 +74,8 @@ std::string config_to_ini(const Config& c) {
     for (const std::string& n : c.unsaved_left) o << "unsaved_left = " << n << "\n";   // saveflow
     if (c.showroom_series >= 0) o << "showroom_series = " << c.showroom_series << "\n";   // showroom2
     if (!c.mod_catalogue) o << "mod_catalogue = 0\n";   // getmods
+    if (!c.seen_version.empty()) o << "seen_version = " << c.seen_version << "\n";   // whatsnew
+    if (!c.hd_pack_install.empty()) o << "hd_pack_install = " << c.hd_pack_install << "\n";   // hdpackdl
     return o.str();
 }
 
@@ -96,6 +98,8 @@ Config config_from_ini(std::string_view text) {
         else if (key == "unsaved_left") { if (!val.empty()) c.unsaved_left.emplace_back(val); }   // saveflow
         else if (key == "showroom_series") c.showroom_series = std::atoi(std::string(val).c_str());   // showroom2
         else if (key == "mod_catalogue") c.mod_catalogue = val != "0";   // getmods
+        else if (key == "seen_version") c.seen_version = std::string(val.substr(0, 40));   // whatsnew
+        else if (key == "hd_pack_install") c.hd_pack_install = std::string(val);   // hdpackdl
         else update::read_ini_key(c.update, key, val);   // update1
     }
     return c;
@@ -113,10 +117,10 @@ bool load_config(const fs::path& path, Config& c) {
 
 // portable mode (1.3.0): the folders inside the install kept relative to it (b3port/user_dir.h install_relative)
 void config_paths_to_install(Config& c, const fs::path& install) {
-    for (std::string* p : {&c.game_dir, &c.saves_dir, &c.steam_cover, &c.steam_hero, &c.steam_logo}) *p = b3io::install_relative(*p, install);
+    for (std::string* p : {&c.game_dir, &c.saves_dir, &c.steam_cover, &c.steam_hero, &c.steam_logo, &c.hd_pack_install}) *p = b3io::install_relative(*p, install);
 }
 void config_paths_from_install(Config& c, const fs::path& install) {
-    for (std::string* p : {&c.game_dir, &c.saves_dir, &c.steam_cover, &c.steam_hero, &c.steam_logo}) *p = b3io::install_resolved(*p, install);
+    for (std::string* p : {&c.game_dir, &c.saves_dir, &c.steam_cover, &c.steam_hero, &c.steam_logo, &c.hd_pack_install}) *p = b3io::install_resolved(*p, install);
 }
 
 bool save_config(const fs::path& path, const Config& c, std::string* why) {

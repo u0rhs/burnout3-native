@@ -862,6 +862,7 @@ void on_crash_info(int sig, siginfo_t* info, void*) {
 #endif
 
 int main(int argc, char** argv) {
+    b3host::detail::g_note_bounce = true;   // perfwin: the bounce windows per host site, printed at the end
     bool skip_lib = false, sinit = false, static_init = false, disc_args = false;
     bool poll_on = false;   // --poll-point
     std::string poll_pads;

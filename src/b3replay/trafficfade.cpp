@@ -29,9 +29,17 @@ const Vehicle* find_vehicle(const Tick& p, const Vehicle& v, std::size_t hint) {
     return nullptr;
 }
 
-// split2 (§29.6): view 1 = player 2's in a split screen (its own camera's 275 m: Vehicle::cull2)
-bool within_radius(const Vehicle& v, int view = 0) {
-    return v.kind == VehicleKind::kTraffic && (view == 0 ? v.cull : v.cull2) != Vehicle::kFar;
+float g_reach = kTrafficDrawRadius;   // trafficfar: TRAFFIC DISTANCE (set_traffic_reach)
+
+// split2 (§29.6): view 1 = player 2's in a split screen (its own camera's 275 m: Vehicle::cull2). trafficfar: with a reach
+// past the game's 275 m, a traffic car beyond it counts while within the reach of the tick's camera (as Draw measures it:
+// Vehicle::cull_pos against the camera's lod_pos)
+bool within_radius(const Tick& t, const Vehicle& v, int view = 0) {
+    if (v.kind != VehicleKind::kTraffic) return false;
+    if ((view == 0 ? v.cull : v.cull2) != Vehicle::kFar) return true;
+    if (g_reach <= kTrafficDrawRadius) return false;
+    const float* c = view == 0 ? t.cam.lod_pos : t.view2.cam.lod_pos;
+    return dist2(v.cull_pos, c) <= g_reach * g_reach;
 }
 
 // Where the unbroken in-radius run of vehicle k of tick i begins, by looking back (the probe and the tests; frames use
@@ -39,13 +47,13 @@ bool within_radius(const Vehicle& v, int view = 0) {
 // 1 = it begins at tick *start (and `how` says why it was not there at *start - 1: 0 spawn, 1 out of range, 2 a jump)
 int run_start(const Timeline& tl, std::size_t i, std::size_t k, std::size_t* start, int* how = nullptr) {
     const Tick& t = tl.at(i);
-    if (k >= t.vehicles.size() || !within_radius(t.vehicles[k])) return 0;
+    if (k >= t.vehicles.size() || !within_radius(t, t.vehicles[k])) return 0;
     const Vehicle* cur = &t.vehicles[k];
     std::size_t j = i, hint = k;
     while (j > tl.first()) {
         const Tick& p = tl.at(j - 1);
         const Vehicle* u = find_vehicle(p, *cur, hint);
-        const int why = !u ? 0 : !within_radius(*u) ? 1 : dist2(u->main.r[3], cur->main.r[3]) > kSlotJump2 ? 2 : -1;
+        const int why = !u ? 0 : !within_radius(p, *u) ? 1 : dist2(u->main.r[3], cur->main.r[3]) > kSlotJump2 ? 2 : -1;
         if (why >= 0) {
             if (how) *how = why;
             *start = j;
@@ -66,7 +74,7 @@ int run_start(const Timeline& tl, std::size_t i, std::size_t k, std::size_t* sta
 bool removed_after(const Timeline& tl, std::size_t j, std::size_t k, int view = 0) {
     const Tick& p = tl.at(j);
     const Vehicle& u = p.vehicles[k];
-    if (!within_radius(u, view) || j >= tl.last()) return false;
+    if (!within_radius(p, u, view) || j >= tl.last()) return false;
     const Tick& q = tl.at(j + 1);
     if (const Vehicle* w = find_vehicle(q, u, k); w && dist2(w->main.r[3], u.main.r[3]) <= kSlotJump2) return false;
     for (const auto& x : q.vehicles)
@@ -121,9 +129,9 @@ void compute_since(const Timeline& tl, std::size_t j, bool base, int view = 0) {
     const bool clock_ok = !(p.now > t.now);   // a reset (a restart): what was there counts as long present
     for (std::size_t k = 0; k < t.vehicles.size(); ++k) {
         const Vehicle& v = t.vehicles[k];
-        if (!within_radius(v, view)) continue;
+        if (!within_radius(t, v, view)) continue;
         const Vehicle* u = find_vehicle(p, v, k);
-        if (!u || !within_radius(*u, view) || dist2(u->main.r[3], v.main.r[3]) > kSlotJump2) { m.since[view][k] = t.now; continue; }
+        if (!u || !within_radius(p, *u, view) || dist2(u->main.r[3], v.main.r[3]) > kSlotJump2) { m.since[view][k] = t.now; continue; }
         if (!clock_ok) continue;
         const std::size_t n = std::size_t(u - p.vehicles.data());
         const float s = pm.since_ok[view] && n < pm.since[view].size() ? pm.since[view][n] : -1.0f;
@@ -215,15 +223,19 @@ void traffic_vanishing(const Timeline& tl, std::size_t i, float now, std::vector
     }
 }
 
+void set_traffic_reach(float metres) { g_reach = std::max(kTrafficDrawRadius, metres); }
+float traffic_reach() { return g_reach; }
+
 float traffic_fade(const Vehicle& v, float now, const float cam_pos[3]) {
     float fade = 1.0f;
     if (v.since >= 0.0f) fade = std::clamp((now - v.since) / kTrafficAppearSeconds, 0.0f, 1.0f);
     if (v.gone >= 0.0f) fade = std::clamp(1.0f - (now - v.gone) / kTrafficVanishSeconds, 0.0f, 1.0f);
-    // what Draw cuts at 275 m: traffic unless crashing, crashed vehicles (game_draws)
-    const bool cut = (v.kind == VehicleKind::kTraffic && !(v.flags & 4)) || v.kind == VehicleKind::kCrashed;
+    // what Draw cuts at 275 m: traffic unless crashing, crashed vehicles (game_draws); trafficfar: traffic at the reach
+    const bool traffic = v.kind == VehicleKind::kTraffic && !(v.flags & 4);
+    const bool cut = traffic || v.kind == VehicleKind::kCrashed;
     if (cut) {
         const float d = std::sqrt(dist2(v.main.r[3], cam_pos));
-        const float u = std::clamp((kTrafficDrawRadius - d) / kTrafficFadeBand, 0.0f, 1.0f);
+        const float u = std::clamp(((traffic ? g_reach : kTrafficDrawRadius) - d) / kTrafficFadeBand, 0.0f, 1.0f);
         fade *= u * u * (3.0f - 2.0f * u);   // smoothstep: no visible start of the band
     }
     return fade;
@@ -245,7 +257,7 @@ void traffic_probe(const Timeline& tl, std::size_t i, TrafficProbeStats* stats) 
     static const char* kHow[3] = {"spawn", "range", "jump"};
     for (std::size_t k = 0; k < t.vehicles.size(); ++k) {
         const Vehicle& v = t.vehicles[k];
-        if (!within_radius(v)) continue;
+        if (!within_radius(t, v)) continue;
         std::size_t s = 0;
         int how = 0;
         if (!run_start(tl, i, k, &s, &how)) continue;
@@ -274,13 +286,13 @@ void traffic_probe(const Timeline& tl, std::size_t i, TrafficProbeStats* stats) 
     const Tick& p = tl.at(i - 1);
     for (std::size_t k = 0; k < p.vehicles.size(); ++k) {   // in the radius at the tick before, not now
         const Vehicle& u = p.vehicles[k];
-        if (!within_radius(u)) continue;
+        if (!within_radius(p, u)) continue;
         const Vehicle* v = find_vehicle(t, u, k);
-        if (v && within_radius(*v) && dist2(u.main.r[3], v->main.r[3]) <= kSlotJump2) continue;
+        if (v && within_radius(t, *v) && dist2(u.main.r[3], v->main.r[3]) <= kSlotJump2) continue;
         float sx, sy, z;
         const bool on = where(u, &sx, &sy, &z);
         const float dl = std::sqrt(dist2(u.cull_pos, p.cam.lod_pos));
-        const char* why = !v ? "removed" : !within_radius(*v) ? "out of range" : "slot reused";
+        const char* why = !v ? "removed" : !within_radius(t, *v) ? "out of range" : "slot reused";
         const bool vanish = removed_after(tl, i - 1, k);
         float wreck = 1e9f;   // the nearest crashed vehicle now (a traffic car that crashed goes on as one)
         for (const auto& x : t.vehicles) if (x.kind == VehicleKind::kCrashed) wreck = std::min(wreck, dist2(x.main.r[3], u.main.r[3]));
@@ -288,7 +300,7 @@ void traffic_probe(const Timeline& tl, std::size_t i, TrafficProbeStats* stats) 
                     t.poll, i, u.id, why, double(dl), double(sx), double(sy), on ? " (on screen)" : "", double(std::sqrt(wreck)),
                     vanish ? "; fades out" : "");
         if (stats) {
-            if (v && !within_radius(*v)) ++stats->gone_range;
+            if (v && !within_radius(t, *v)) ++stats->gone_range;
             else { ++stats->gone_despawn; stats->gone_despawn_on_screen += on; }
         }
     }

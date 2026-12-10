@@ -107,6 +107,21 @@ InstallResult install_folder(const fs::path& dir, const fs::path& mods_root, con
 // nothing is left (or nothing was there). install_archive's Replace removes the old mod's folder with it.
 bool remove_tree(const fs::path& p);
 
+// moduninst: Uninstall (the launcher's Mods and GET MODS pages). `dir` is an installed mod's folder (Mod::dir); only a
+// folder right inside `mods_root` is removed: no ".." in it, its name not hidden (".install-..." and the like are the
+// installs' own), and its parent, every link resolved, the mods folder itself -- else refused and nothing touched. It
+// is then removed by its name inside the resolved mods folder (never by `dir`). A link or junction there is removed as
+// the link (never the folder it points to). A folder is first renamed to a hidden ".uninstall-<name>" beside it: a file
+// in it that is open (a loaded library on Windows) makes that rename fail, and the mod stays as it was (in_use). Then
+// remove_tree; what could not be removed stays in that hidden folder (partial: said, removed by the next uninstall).
+struct UninstallResult {
+    bool ok = false;        // it is gone from the mods folder (partial: some of its files are left in the hidden folder)
+    bool in_use = false;    // refused: it could not be moved aside (a file in it open?)
+    bool partial = false;
+    std::string why;        // !ok, or partial: in a few words
+};
+UninstallResult uninstall(const fs::path& mods_root, const fs::path& dir);
+
 }  // namespace b3mod
 
 #endif

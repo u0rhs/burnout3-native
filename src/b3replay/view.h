@@ -201,6 +201,14 @@ const std::vector<float>& traffic_since_tick(const Timeline& tl, std::size_t i, 
 void traffic_vanishing(const Timeline& tl, std::size_t i, float now, std::vector<Vehicle>& out);
 // The fade (opacity) of vehicle v drawn at world clock `now` with the game camera at `cam_pos` (the factors above).
 float traffic_fade(const Vehicle& v, float now, const float cam_pos[3]);
+// trafficfar (TRAFFIC DISTANCE Far; pop-in probe 2026-12-10): the traffic system keeps cars active out to ~500 m (US/C2_V2
+// and EU/C1_V1: about two on screen at any time between 275 and 500 m, the farthest 499 m), which Draw leaves out past its
+// 275 m. With the reach set past 275 m the renderer draws them too, the distance fade moved to the reach's last
+// kTrafficFadeBand metres; what is active and where is the game's, untouched. Crashed vehicles keep the game's 275 m.
+// Renderer-wide (the live window's View and the frames it reads); kTrafficDrawRadius (the default): as the game.
+constexpr float kTrafficFarReach = 500.0f;
+void set_traffic_reach(float metres);
+float traffic_reach();
 // B3_TRAFFIC_PROBE=1 (live feeds) / b3replay --traffic-scan: one line per traffic car that comes within the radius at tick i
 // (how: spawn / range / jump; its distance and screen position), per tick while it fades in, and per car that leaves.
 struct TrafficProbeStats {
@@ -336,6 +344,9 @@ struct View {
     bool rain = weather_env_rain();
     WeatherLook weather_look;
     void rain_frame(const Frame& f, float aspect, b3gfx::FrameParams& fp) const;   // the rain's grade (post_frame)
+    void road_refl_frame(const Frame& f, b3gfx::FrameParams& fp) const;          // roadrefl: ROAD REFLECTIONS (post_frame)
+    static float road_refl_offscreen(const Camera& cam, const float p[3]);         // roadrefl: a light's streak's share
+    static constexpr float kRoadReflDryStreak = 0.45f;                              // roadrefl: the streaks on a dry road at night
     void rain_sky_tint(const Frame& f, b3gfx::DrawItem& it) const;   // the rain's sky (draw_list)
     float follow_speed(const Frame& f, float dir[3]) const;          // the followed race car's speed (its wheels) and heading
     void rain_audio_frame(const Frame& f, const b3gfx::FrameParams& fp) const;   // the rain's sound (NativeAudio)
@@ -815,11 +826,31 @@ struct View {
     mutable std::vector<NightStreet> night_streets;
     mutable bool night_streets_loaded = false;
     void night_street_load() const;
+    // LAMP SHADOWS (nightshadow; GRAPHICS > LIGHTING with EXPERIMENTAL NIGHT, pcsettings; $B3_LAMP_SHADOWS wins): 0 Off (the
+    // default), 1 Low (3 lamps, 256-texel tiles, 3 x 3), 2 High (6 lamps, 512, 5 x 5). night_lamp_shadow_frame picks the
+    // lamps (those over the followed car first), fades a lamp in and out of the set over kLampShadowFade s
+    // HEADLIGHT BEAMS (headbeam; GRAPHICS > LIGHTING with EXPERIMENTAL NIGHT, pcsettings; $B3_HEADLIGHT_BEAMS wins): 0 Classic
+    // (the default: the round cone), 1 Shaped (a low beam's pattern, NightLook::beam)
+    // LAMP HAZE (lamphaze; GRAPHICS > LIGHTING with EXPERIMENTAL NIGHT, pcsettings; $B3_LAMP_HAZE wins): 0 Off (the default),
+    // 1 Low, 2 High
+    int lamp_haze = [] { const char* e = std::getenv("B3_LAMP_HAZE"); return e && *e ? std::clamp(std::atoi(e), 0, 2) : 0; }();
+    void night_haze_frame(const Frame& f, b3gfx::FrameParams& fp) const;
+    int headlight_beams = [] { const char* e = std::getenv("B3_HEADLIGHT_BEAMS"); return e && *e ? std::clamp(std::atoi(e), 0, 1) : 0; }();
+    int lamp_shadows = [] { const char* e = std::getenv("B3_LAMP_SHADOWS"); return e && *e ? std::clamp(std::atoi(e), 0, 2) : 0; }();
+    // PROP SHADOWS on: the props cast into the lamps' tiles too (without settings, the offscreen tools: $B3_PROP_SHADOWS=1)
+    bool lamp_shadow_props = [] { const char* e = std::getenv("B3_PROP_SHADOWS"); return e && *e == '1'; }();
+    static constexpr float kLampShadowFade = 0.3f;
+    struct LampShadowActive { float pos[3] = {0, 0, 0}; float fade = 0; };
+    mutable std::vector<LampShadowActive> lamp_shadow_active;
+    mutable double lamp_shadow_t = -1.0;
+    void night_lamp_shadow_frame(const Frame& f, b3gfx::FrameParams& fp) const;
     void night_lamps_build(bool fittings_only, std::vector<NightStreet>& out) const;
     // TUNNEL LIGHTS (§35.4): GRAPHICS > LIGHTING (pcsettings; $B3_TUNNEL_LIGHTS wins): 1 the fittings glow by day too
     // (Glow), 2 as the Xbox draws them (Xbox; xboxglow §35.5: the fittings' alpha glow masks, self-lit). Without
     // settings (the offscreen tools): $B3_TUNNEL_LIGHTS (tunnel_lights_env), else Game
     int tunnel_lights = [] { const char* e = std::getenv("B3_TUNNEL_LIGHTS"); return e && *e ? tunnel_lights_env(e) : 0; }();
+    // ROAD REFLECTIONS (roadrefl; GRAPHICS, pcsettings; $B3_ROAD_REFL wins): 0 Off (the default), 1 Low, 2 High
+    int road_refl = [] { const char* e = std::getenv("B3_ROAD_REFL"); return e && *e ? std::clamp(std::atoi(e), 0, 2) : 0; }();
     // ROAD ARROWS AT NIGHT (arrowglow; GRAPHICS > LIGHTING with EXPERIMENTAL NIGHT, pcsettings; $B3_ROAD_ARROWS wins): 1 Glow
     // (the default, the offscreen tools' too) -- the road-closure boards (STATIC +0x28) self-lit at night
     // (b3night::road_board_tag); 0 As by day (graded with the frame). Night only: by day nothing of it runs
@@ -947,7 +978,8 @@ struct View {
     // nightlights: the tunnel signal's smoothing (per view: split screen swaps it with player 2's)
     struct NightTunnel { float enclosed = 0; float now = 0; bool valid = false; };
     mutable NightTunnel night_tunnel;
-    struct View2State { Effects effects; Coronas coronas; double bloom_last = -1; EffectStats fx_stats; CoronaArrays corona_arrays; CoronaStats corona_stats; NightTunnel night_tunnel; Rain rain; QuadLayer wet; Spray spray; RainCover rain_cover; };
+    struct View2State { Effects effects; Coronas coronas; double bloom_last = -1; EffectStats fx_stats; CoronaArrays corona_arrays; CoronaStats corona_stats; NightTunnel night_tunnel; Rain rain; QuadLayer wet; Spray spray; RainCover rain_cover;
+                        std::vector<LampShadowActive> lamp_shadow_active; double lamp_shadow_t = -1.0; };   // (nightshadow)
     View2State view2_state;
     void swap_view2() {
         std::swap(effects, view2_state.effects);
@@ -961,6 +993,8 @@ struct View {
         std::swap(wet_layer, view2_state.wet);
         std::swap(spray_layer, view2_state.spray);
         std::swap(rain_cover, view2_state.rain_cover);
+        std::swap(lamp_shadow_active, view2_state.lamp_shadow_active);   // nightshadow: each view its own lamps and fades
+        std::swap(lamp_shadow_t, view2_state.lamp_shadow_t);
     }
     // wide1: `frontend` (front-end frames, frontend_frame) lays the 2D out as the game's 4:3 picture centred, with no
     // object anchors: only draws spanning the whole width (bands, panels, the grid) reach the output's edges (a
@@ -990,6 +1024,11 @@ struct View {
     struct UnitBox { float lo[3], hi[3]; std::vector<int> items; };
     std::vector<UnitBox> track_boxes;
     void build_track_boxes();
+    // popin (diagnostics, B3_POPIN_PROBE=1; view.cpp)
+    static bool popin_probe_on();
+    void popin_probe(const Frame& f, const std::vector<b3gfx::DrawItem>& out);
+    void popin_vehicle(const Camera& cam, const Vehicle& v, int lod);
+    std::size_t frame_tick_ = 0;
     // reflect-tunnel: the car env map's track part. The game draws the sky, the sun and, into env-map cameras 1..3, the
     // +0xC4 (LOD) blocks of the slots those cameras see (RenderBeforeVehicles 0x21C780, D_00665F20) around race car
     // [cam +0x19AC]'s box middle (BuildCustomCameraData 0x223130), far 100 m; every car of the view reflects that map.

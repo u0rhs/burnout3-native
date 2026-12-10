@@ -1820,6 +1820,8 @@ void night_grade(const NightLook& night, b3gfx::FrameParams& fp) {
     std::memcpy(n.horizon, night.horizon, sizeof n.horizon);
     n.stars = night.stars;
     n.cloud = night.cloud;
+    n.low_sky[0] = std::clamp(night.low_sky[0], 0.0f, 1.0f);   // nightdist: the low sky (night.frag)
+    n.low_sky[1] = std::clamp(night.low_sky[1], 0.0f, 1.0f);
     // the moon at the sun's bearing: every light from the route's sun comes from it (the cars' glint, the track's
     // specular, the relief), so to_sun is the moon's direction from here on
     moon_direction(fp.to_sun, n.moon_dir);
@@ -2220,17 +2222,41 @@ void apply_far_glow(const LightsFile& f, const std::string& version, FarGlow& ou
     }
 }
 
+FarReach far_reach_env() {
+    FarReach r;
+    if (const char* e = std::getenv("B3_NIGHT_FAR"); e && *e) {
+        float v[3] = {r.reach, r.fade, r.budget};
+        for (int k = 0; k < 3 && e && *e; ++k) {
+            char* end = nullptr;
+            const float x = std::strtof(e, &end);
+            if (end == e) break;
+            v[k] = x;
+            e = *end == ',' ? end + 1 : end;
+        }
+        r.reach = std::clamp(v[0], 50.0f, 3000.0f);
+        r.fade = std::clamp(v[1], 0.0f, r.reach - 1.0f);
+        r.budget = std::clamp(v[2], 0.0f, 64.0f);
+    }
+    return r;
+}
+
 int select_far_lamps(const std::vector<NightStreet>& lamps, const float eye[3], const float vp[16], float range, float ref_height, float cut,
-                     float strength, int cap, b3gfx::FrameParams::Night::Street* out, float* from) {
+                     float strength, int cap, b3gfx::FrameParams::Night::FarStreet* out, float* from, const FarReach& reach,
+                     const std::vector<float>* unit_alpha) {
     if (from) *from = 1e9f;
     if (cap <= 0 || !(strength > 0.0f)) return 0;
-    constexpr float kFarTier = 400.0f;
+    const float far = std::max(reach.reach, cut + 1.0f), fade_from = std::clamp(reach.fade, cut, far - 1.0f);
     const float start = 0.8f * cut;
+    const auto ua = [&](int unit) {
+        if (!unit_alpha || unit < 0) return 1.0f;
+        return std::size_t(unit) < unit_alpha->size() ? (*unit_alpha)[std::size_t(unit)] : 0.0f;
+    };
     std::vector<std::pair<float, int>> cand;
     for (std::size_t i = 0; i < lamps.size(); ++i) {
         const float* p = lamps[i].pos;
         const float d2 = (p[0] - eye[0]) * (p[0] - eye[0]) + (p[1] - eye[1]) * (p[1] - eye[1]) + (p[2] - eye[2]) * (p[2] - eye[2]);
-        if (d2 < start * start || d2 > kFarTier * kFarTier) continue;
+        if (d2 < start * start || d2 > far * far) continue;
+        if (!(ua(lamps[i].unit) > 0.0f)) continue;
         const float r = range * street_scale(lamps[i].height, ref_height) * lamps[i].scale;
         const float c[3] = {p[0], p[1] - 0.5f * r, p[2]};
         float cl[4];
@@ -2241,16 +2267,23 @@ int select_far_lamps(const std::vector<NightStreet>& lamps, const float eye[3], 
     }
     std::sort(cand.begin(), cand.end());
     const int k = std::min(cap, int(cand.size()));
+    // at the cap: faded out by the first left out's distance (continuous as the camera moves) and by rank over the last
+    // eighth of the slots (a lamp turning into the view nearer than the rest: the one pushed out was already at 0)
+    const float cap_cut = int(cand.size()) > cap ? std::sqrt(cand[std::size_t(cap)].first) : 1e9f;
+    const int rank_fade = std::max(cap / 8, 1);
     float nearest_reach = 1e9f;
     for (int i = 0; i < k; ++i) {
         const NightStreet& l = lamps[std::size_t(cand[std::size_t(i)].second)];
-        b3gfx::FrameParams::Night::Street& s = out[i];
+        b3gfx::FrameParams::Night::FarStreet& s = out[i];
         std::memcpy(s.pos, l.pos, sizeof l.pos);
         std::memcpy(s.colour, l.colour, sizeof l.colour);
         const float d = std::sqrt(cand[std::size_t(i)].first);
-        const float in = std::clamp((d - start) / std::max(cut - start, 1.0f), 0.0f, 1.0f), out_f = 1.0f - std::clamp((d - 300.0f) / 100.0f, 0.0f, 1.0f);
-        const float rk = std::clamp(float(cap - 1 - i) / float(std::max(cap / 4, 1)), 0.0f, 1.0f);   // (the last ranks fade, as the pools')
-        s.gain = (in * in * (3.0f - 2.0f * in)) * out_f * rk * strength * std::clamp(0.35f + l.height / 20.0f, 0.6f, 1.0f) * l.gain;
+        const float in = std::clamp((d - start) / std::max(cut - start, 1.0f), 0.0f, 1.0f);
+        const float o = std::clamp((d - fade_from) / std::max(far - fade_from, 1.0f), 0.0f, 1.0f);
+        const float c = cap_cut < 1e8f ? std::clamp((d - 0.85f * cap_cut) / (0.15f * cap_cut), 0.0f, 1.0f) : 0.0f;
+        const float rk = std::clamp(float(cap - 1 - i) / float(rank_fade), 0.0f, 1.0f);
+        s.gain = (in * in * (3.0f - 2.0f * in)) * (1.0f - o * o * (3.0f - 2.0f * o)) * (1.0f - c * c * (3.0f - 2.0f * c)) * rk * strength *
+                 ua(l.unit) * std::clamp(0.35f + l.height / 20.0f, 0.6f, 1.0f) * l.gain;
         s.scale = street_scale(l.height, ref_height) * l.scale;
         nearest_reach = std::min(nearest_reach, d - range * s.scale);
     }

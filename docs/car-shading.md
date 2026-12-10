@@ -283,3 +283,21 @@ US/C2_V2 with 200 m and props: only car pixels change, warm glints along the roo
 (`B3_ENV_DUMP`) show the 200 m map's further buildings, the trees and a lamp post where the Game map has sky. From the
 chase camera the paint shows the difference only faintly; up close (the garage, photo mode) more.
 
+## 11. REFLECTION MAP PS2: the env pass through the sphere map (spheremap, issue #24, 2026-12-10)
+
+The game's env pass (§2, §5) does not look the env map up per pixel: VU1 works out the sphere-map s / t per vertex
+(rows 971..973: the part's view basis Z = normalise(camera - part), X = normalise(up x Z), Y = Z x X; rv = (-X.r,
+-Y.r, Z.r) with r the reflected eye ray, m = (rv.x, rv.y, rv.z + |d|), (s, t) = rv.xy / (2 |m|) + 0.5 [C]) and the GS
+interpolates them across the triangle (STQ, perspective-correct) into the 256 x 256 PSMCT32 map D_006662D8 (TEX1_2 0x60:
+bilinear, no mips [C]), which DistortEnvmapBuffersIntoSphereMap 0x222CA0 warps from the env cameras' buffers each frame.
+The port's default (PC) evaluates the reflected ray per pixel in the env map itself (sharp, no sphere-map resolution
+loss). REFLECTION MAP PS2 (`ps2_reflection_map`, CAR > CAR LOOK, row 742; the PS2 ORIGINAL preset) does it the PS2's way:
+car.vert computes the game's s / t per vertex in the part's basis (`sph_x / sph_y / sph_z`, set per draw by
+b3gfx_sdl.cpp's draw_car; the world's up, as the port's camera has no roll), car.frag takes the four 256 x 256 texels
+around it, each texel's content the env map (sky, sun, and the track's atlas where bound) in the direction its centre
+stands for (the inverse sphere map: q = |uv|^2, z = 1 - 2q, xy = uv 2 sqrt(1 - q)), and blends them as the GS's bilinear
+filter does. [G] the texel directions use the part's basis, not the basis the game builds its map in (the warp is not
+read yet); so a texel shows the env map where the part's reflection would point, and the look comes from the per-vertex
+interpolation (the reflections slide smoothly over a panel instead of following each pixel's normal) and the map's
+resolution (soft towards the rim, where a texel spans the widest angle). Off by default; the golden records are
+byte-identical with it off. Cost: four env-map lookups per car pixel of the env pass.

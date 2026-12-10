@@ -618,6 +618,26 @@ TEST(host_folder) {
     CHECK(f.read_at(1, c3, 8) == 2 && std::string(c3) == "xd");
 }
 
+// A file copied into a folder whose modification time stays as it was (FAT32 / exFAT / HFS+ may do that): a process
+// that keeps running (the launcher) finds it on the next lookup, not only after a restart
+TEST(host_folder_added_file_same_time) {
+    const fs::path d = kDir / "folder_same_time";
+    std::error_code ec;
+    fs::remove_all(d, ec);
+    fs::create_directories(d);
+    { std::ofstream(d / "SYSTEM.CNF", std::ios::binary) << "x"; }
+    CHECK(disc::resolve_ci(d, "system.cnf") == d / "SYSTEM.CNF");
+    CHECK(disc::resolve_ci(d, "SLUS_210.50").empty());   // (the folder's listing is kept now)
+    const fs::file_time_type before = fs::last_write_time(d, ec);
+    CHECK(!ec);
+    { std::ofstream(d / "SLUS_210.50", std::ios::binary) << "elf"; }
+    fs::last_write_time(d, before, ec);   // the folder's time as it was
+    CHECK(!ec && fs::last_write_time(d, ec) == before);
+    CHECK(disc::resolve_ci(d, "slus_210.50") == d / "SLUS_210.50");
+    CHECK(disc::resolve_ci(d, "SYSTEM.CNF") == d / "SYSTEM.CNF");
+    CHECK(disc::resolve_ci(d, "NONE").empty());
+}
+
 // B3_TEST_ISO + B3_TEST_ISO_DIR: the real disc image against the extracted folder, file by file
 TEST(real_disc_image) {
     const char* iso = std::getenv("B3_TEST_ISO");

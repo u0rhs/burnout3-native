@@ -351,6 +351,12 @@ float Text::draw(std::string_view s, float x, float y, float size, SDL_FColor c,
     if (record_) record_->emplace_back(s);   // settingsui: the text as drawn (the verbatim check)
     Baked* b = baked(size, bold);
     const float lh = line_height(size);
+    {   // carlist: a line wholly above or below the window draws nothing (a page of 2000 custom cars: its rows off screen)
+        int ow = 0, oh = 0;
+        if (b && SDL_GetCurrentRenderOutputSize(r_, &ow, &oh) && oh > 0 && scale_ > 0 &&
+            (y + lh + 8.0f < 0.0f || y - 8.0f > float(oh) / scale_))
+            return width(s, size, bold);
+    }
     if (!b) {   // SDL's debug font
         const float k = size / 10.0f;
         float sx = 1, sy = 1;

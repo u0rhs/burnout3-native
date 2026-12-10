@@ -120,8 +120,10 @@ Status status_of(const Entry& e, const std::vector<b3mod::Mod>& installed, std::
 // One GET of `url` (https), at most `max_bytes`, redirects not followed (update::https_get with follow = false)
 using Fetch = std::function<update::Response(const std::string& url, std::size_t max_bytes)>;
 // `url` asked for, following at most kMaxRedirects redirects; every address checked by allowed_host before it is
-// asked. !ok (error) when one is not allowed, a redirect has no target, or there are too many.
-update::Response get_checked(const std::string& url, std::size_t max_bytes, const Fetch& fetch);
+// asked. !ok (error) when one is not allowed, a redirect has no target, or there are too many. hdpackdl: `allowed`
+// in its place (the HD pack's --hdpack-check: a local test server besides GitHub).
+update::Response get_checked(const std::string& url, std::size_t max_bytes, const Fetch& fetch,
+                             bool (*allowed)(std::string_view url) = allowed_host);
 
 // The manifest against the list's entry: "" when it is the mod the list names (id, version, kind, gameplay), else why
 // not (InstallOptions::accept)

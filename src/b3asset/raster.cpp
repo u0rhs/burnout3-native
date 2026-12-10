@@ -29,6 +29,15 @@ bool read_raster_header(Bytes f, std::size_t o, RasterHeader& h, std::string* wh
     h.tex0 = f.u64(o + 0x3C);
     h.pal_offset = f.u32(o + 0x44);
     h.levels = (f.p[o + 0x4A] >> 2) + 1;
+    {   // texlod: TEX1's K / L / LCM / MXL (raster +0x48 / +0x4A: the sky2 extension's +0x14 / +0x16)
+        const std::uint16_t kl = f.u16(o + 0x48);
+        int k = kl & 0xFFF;
+        if (k & 0x800) k -= 0x1000;
+        h.lod_k = static_cast<std::int16_t>(k);
+        h.lod_l = static_cast<std::uint8_t>((kl >> 12) & 3);
+        h.lod_lcm = (f.p[o + 0x4A] & 1) != 0;
+        h.lod_mxl = static_cast<std::uint8_t>((f.p[o + 0x4A] >> 2) & 7);
+    }
     h.miptbp1 = f.u64(o + 0x4C);
     h.miptbp2 = f.u64(o + 0x54);
     h.flags = f.p[o + 0x6A];

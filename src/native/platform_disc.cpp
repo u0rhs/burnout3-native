@@ -97,22 +97,21 @@ bool set_language(const std::string& disc, const std::string& code) {
                     pal.size());
     } else if (fixed != pal) {
         const std::filesystem::path dir = b3io::user_dir() / "cache" / "lang", out = dir / ("GLOBAL" + g_lang_code + ".BIN");
-        const std::filesystem::path tmp = dir / ("GLOBAL" + g_lang_code + ".BIN.tmp");
+        // (a temporary name of this process's own: two games started on one user folder write it at the same moment)
+        const std::filesystem::path tmp = b3io::tmp_unique(out);
         std::error_code ec;
         std::filesystem::create_directories(dir, ec);
-        bool ok = false;
-        {
-            std::ofstream o(tmp, std::ios::binary | std::ios::trunc);
-            o.write(reinterpret_cast<const char*>(fixed.data()), std::streamsize(fixed.size()));
-            ok = bool(o);
+        const std::string_view bytes(reinterpret_cast<const char*>(fixed.data()), fixed.size());
+        bool ok = b3io::write_synced(tmp, bytes, nullptr, false) && b3io::commit_replace(tmp, out, nullptr, false);
+        if (!ok) {   // another game had it open (Windows refuses the replace): its copy, when it is this one
+            std::vector<std::uint8_t> have;
+            ok = b3asset::disc::read_file(out, have) && have == fixed;
         }
-        if (ok) std::filesystem::rename(tmp, out, ec);
-        if (ok && !ec) {
+        if (ok) {
             g_lang_global = b3io::u8string(out);
             std::printf("language %s: its table in the US ids from %u on (one string more there on the European discs): %s\n",
                         g_lang_code.c_str(), b3asset::language::kPalInserted, g_lang_global.c_str());
         } else {
-            std::filesystem::remove(tmp, ec);
             std::printf("language %s: the table in the US ids could not be written (%s): given to the game as it is\n", g_lang_code.c_str(),
                         b3io::u8string(out).c_str());
         }

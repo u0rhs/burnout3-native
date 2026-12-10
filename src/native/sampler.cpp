@@ -78,11 +78,17 @@ bool g_vb_started = false;
 std::uint64_t g_slow_vb = 0, g_kept = 0, g_dropped = 0;   // the timer thread's
 
 // one sample in flight (the timer waits for it before the next)
+constexpr unsigned kHostChain = 12;   // perfwin: B3_SAMPLE_HOSTCHAIN's frames (the leaf first)
 struct Snap {
     std::uintptr_t pc = 0;
     unsigned depth = 0;
     gaddr chain[kChain]{};
+    unsigned nhost = 0;
+    std::uintptr_t host[kHostChain]{};
 };
+bool g_hostchain = false;
+std::uintptr_t g_exe_lo = 0, g_exe_hi = 0;   // the program's image (a leaf outside it: a chain kept)
+std::map<std::vector<std::uintptr_t>, std::uint32_t> g_chains;
 Snap g_snap;
 std::atomic<unsigned> g_seq{0};
 
@@ -99,6 +105,7 @@ void take(const Snap& s, bool guest) {
     ++g_running;
     if (guest) ++g_guest;
     if (s.pc) ++g_leaf[s.pc];
+    if (s.nhost) ++g_chains[std::vector<std::uintptr_t>(s.host, s.host + s.nhost)];
     const unsigned n = std::min(s.depth, kChain);
     ++g_top[n ? s.chain[n - 1] : 0];
     gaddr seen[kChain];
@@ -155,12 +162,31 @@ void sample_once() {
 #if defined(_WIN32)
     if (SuspendThread(r->handle) == DWORD(-1)) { ++g_missed; return; }
     CONTEXT c{};
-    c.ContextFlags = CONTEXT_CONTROL;
+    c.ContextFlags = g_hostchain ? (CONTEXT_CONTROL | CONTEXT_INTEGER) : CONTEXT_CONTROL;
     if (GetThreadContext(r->handle, &c)) {
 #if defined(_M_ARM64) || defined(__aarch64__)
         s.pc = std::uintptr_t(c.Pc);
 #else
         s.pc = std::uintptr_t(c.Rip);
+        // perfwin: a leaf outside the program: its callers, unwound from the suspended thread's context (the x64
+        // unwind tables; no allocation, no loader lock)
+        if (g_hostchain && (s.pc < g_exe_lo || s.pc >= g_exe_hi)) {
+            CONTEXT u = c;
+            for (unsigned k = 0; k < kHostChain && u.Rip; ++k) {
+                s.host[s.nhost++] = std::uintptr_t(u.Rip);
+                DWORD64 image = 0;
+                PRUNTIME_FUNCTION fe = RtlLookupFunctionEntry(u.Rip, &image, nullptr);
+                if (!fe) {   // a leaf function: its return address on top of the stack
+                    if (!u.Rsp) break;
+                    u.Rip = *reinterpret_cast<const DWORD64*>(u.Rsp);
+                    u.Rsp += 8;
+                    continue;
+                }
+                void* handler_data = nullptr;
+                DWORD64 frame = 0;
+                RtlVirtualUnwind(UNW_FLAG_NHANDLER, image, u.Rip, fe, &u, &handler_data, &frame, nullptr);
+            }
+        }
 #endif
     }
     copy_chain(s, r->chain, *r->depth);
@@ -275,6 +301,21 @@ void write_file() {
         const std::string m = module_of(e.second, &base);
         std::fprintf(f, "%s\t%llx\t%u\n", m.c_str(), static_cast<unsigned long long>(e.second - base), e.first);
     }
+    if (!g_chains.empty()) {   // perfwin: "<count>\t<module>+<offset hex>\t..." the leaf first, most samples first
+        std::fprintf(f, "## host chains\n");
+        std::vector<std::pair<std::uint32_t, const std::vector<std::uintptr_t>*>> c;
+        for (const auto& kv : g_chains) c.push_back({kv.second, &kv.first});
+        std::sort(c.begin(), c.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        for (const auto& e : c) {
+            std::fprintf(f, "%u", e.first);
+            for (const std::uintptr_t pc : *e.second) {
+                std::uintptr_t base = 0;
+                const std::string m = module_of(pc, &base);
+                std::fprintf(f, "\t%s+%llx", m.c_str(), static_cast<unsigned long long>(pc - base));
+            }
+            std::fprintf(f, "\n");
+        }
+    }
     std::fclose(f);
     std::printf("native_play: sampler: %llu samples (%llu running, %llu idle) written to %s\n", static_cast<unsigned long long>(g_total),
                 static_cast<unsigned long long>(g_running), static_cast<unsigned long long>(g_idle_n), g_path.c_str());
@@ -330,6 +371,15 @@ void start() {
     if (const char* e = std::getenv("B3_SAMPLE_FROM")) g_from = std::strtoull(e, nullptr, 10);
     if (const char* e = std::getenv("B3_SAMPLE_US")) g_us = std::max(200u, unsigned(std::strtoul(e, nullptr, 10)));
     if (const char* e = std::getenv("B3_SAMPLE_SLOW_US")) g_slow_us = unsigned(std::strtoul(e, nullptr, 10));   // perf15
+#if defined(_WIN32) && !(defined(_M_ARM64) || defined(__aarch64__))
+    if (const char* e = std::getenv("B3_SAMPLE_HOSTCHAIN"); e && *e == '1') {   // perfwin
+        const auto* base = reinterpret_cast<const std::uint8_t*>(GetModuleHandleW(nullptr));
+        const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+        g_exe_lo = std::uintptr_t(base);
+        g_exe_hi = g_exe_lo + nt->OptionalHeader.SizeOfImage;
+        g_hostchain = true;
+    }
+#endif
 #if !defined(_WIN32) && !defined(__APPLE__)
     struct sigaction sa{};
     sa.sa_sigaction = on_signal;

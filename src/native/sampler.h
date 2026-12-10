@@ -6,6 +6,9 @@
 //   B3_SAMPLE_US=<us>       the interval (default 1000, at least 200)
 //   B3_SAMPLE_SLOW_US=<us>  perf15: only the samples of VBlanks whose game step took at least that long (the spikes);
 //                           with or without it, the file names the VBlanks' step times (spread, the slowest by number)
+//   B3_SAMPLE_HOSTCHAIN=1   perfwin (Windows x64): a sample whose leaf is outside the program (a system DLL: the heap,
+//                           a kernel wait, msvcrt) also keeps its host call chain (RtlVirtualUnwind on the suspended
+//                           thread, 12 frames): the file's "## host chains" section, for sample_report.py
 //
 // A timer thread takes one sample per interval from the host thread that runs the game at that moment: the game
 // thread, or the guest thread holding the baton (platform_threads.cpp: exactly one runs at a time). A sample is that

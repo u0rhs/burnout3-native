@@ -271,11 +271,11 @@ Status status_of(const Entry& e, const std::vector<b3mod::Mod>& installed, std::
     return e.for_system(system) ? Status::kNotInstalled : Status::kNoDownload;
 }
 
-update::Response get_checked(const std::string& url, std::size_t max_bytes, const Fetch& fetch) {
+update::Response get_checked(const std::string& url, std::size_t max_bytes, const Fetch& fetch, bool (*allowed)(std::string_view url)) {
     std::string u = url;
     for (int hop = 0; hop <= kMaxRedirects; ++hop) {
         update::Response r;
-        if (!allowed_host(u)) {
+        if (!allowed(u)) {
             const std::string h = host_of(u);
             r.error = h.empty() ? "not an https address" : "the address leads to " + h + ", which is not GitHub";
             return r;

@@ -97,7 +97,7 @@ Cost tags for phase 2:
 | Texture filtering | Point / Bilinear (PS2) / Trilinear / Aniso 2x / 4x / 8x / 16x | Aniso 16x | Bilinear / Trilinear / Aniso 4x / 16x | M (sampler from settings) |
 | HD textures | Off / On + pack folder; the HD TEXTURES key (F4) shows or hides the pack for the run | as main (`$B3_HD_PACK`) | Off / Off / = / = | E |
 | Xbox textures (xboximport) | XBOX TEXTURES Off / On (ini `xbox_textures`, row id 383, only with an import): the launcher's Import Xbox textures pack (`<user data>/xbox-textures`, remaster-features §19), below the mods' packs and the HD pack folder, with HD TEXTURES and F4; `$B3_XBOX_TEXTURES=<folder>` names one (offscreen checks) | off (a finished import turns it on) | = / = / = / = | E |
-| Car detail | Game (PS2 LOD) / Highest (LOD 3 always) | Game | Game / Game / Game / Highest | E (`car_lod`) |
+| Car detail | Game (PS2 LOD) / Highest (LOD 3 always) | Highest (1.5.2; an older file's Game switched once, ini version 5) | Game / Game / Game / Highest | E (`car_lod`) |
 | Track detail | Game (high or LOD per slot) / Highest (high meshes in every slot) | Game | = / = / = / Highest | M |
 | Scenery detail (instances) | PS2 (the type records' switch and maximum distances) / Full (main: near model, no limit) | Full | PS2 / PS2 / Full / Full | M-B (needs the far model +0x28 decoded; renderer-side distance test, the guest records only read) |
 | Draw distance | Game (resident slots) / Extended (every unit within N m, whole route from disc) | Game | = / = / = / Extended | M; only if the fog hides the edge and no pop-in shows (test on race1's bridge) |
@@ -245,14 +245,14 @@ this table is where it is now. The files: §4.
 | DISPLAY, CAMERA | FIELD OF VIEW (60-120, 90 = the game's), FOV CORRECTION, (§7.21, 1.1) CAMERA DISTANCE, CAMERA HEIGHT, (§7.32, orbitcam1) ORBIT CAMERA (Off / On, ini `orbit_camera`, default on, row id 440; drawn only), (§7.33, camroll1) CAMERA ROLL (Off / Subtle / Strong, ini `camera_roll` 0-2, default Off, row id 460; drawn only), (§7.34, finishcam1) FINISH CAMERA (Game / Set pieces, ini `finish_camera` 0-1, default Game, row id 461; drawn only), (§7.36, options3) CRASH CAMERA (Off / On, ini `crash_camera`, default on, row id 500; drawn only), (§7.43, replaycams) REPLAY CAMERA CUTS (Game / Stay, ini `replay_camera_stay` 0-1, default Game, row id 660; drawn only) | live |
 | DISPLAY, SMOOTHNESS | FRAME INTERPOLATION; LATENCY MODE (lat1: auto / low / smooth / newest), PREDICTION (auto / 0-100 % of a tick: `--lead`), FRAMES IN FLIGHT (auto / 1-3) | the latency rows at the next start (auto = the run's own choice: low in a window, smooth headless); the rest live |
 | GRAPHICS | QUALITY PRESET (PS2 original / Low / Medium / High / Ultra / Custom: sets the rows of GRAPHICS and EFFECTS), first | live |
-| GRAPHICS, IMAGE | ANTI-ALIASING (MSAA off / 2x / 4x / 8x), TEXTURE FILTERING (point, PS2 bilinear, trilinear, anisotropic 2x-16x), (§7.18) RENDER SCALE, (§7.22) UPSCALING, DITHER (off / on, perf1: native-renderer §33.8), GRAPHICS API (d3d12, Windows only: Auto / Vulkan / D3D12, `graphics_api` 0-2, id 670; Auto = Vulkan, D3D12 when no working Vulkan device can be created: the device, the window's swapchain or the first pipelines fail) | MSAA, the filter and GRAPHICS API at the next start; the rest live |
+| GRAPHICS, IMAGE | ANTI-ALIASING (MSAA off / 2x / 4x / 8x), TEXTURE FILTERING (point, PS2 bilinear, trilinear, anisotropic 2x-16x), DISTANT TEXTURES (issue #24 texlod: PC / PS2, ini `ps2_texture_lod`, default PC, row id 741; PS2 ORIGINAL sets PS2, the other presets PC: the track's textures at the GS's mip levels, native-renderer §11.1a), (§7.18) RENDER SCALE, (§7.22) UPSCALING, DITHER (off / on, perf1: native-renderer §33.8), OUTPUT (issue #24 ps2out: PC / PS2, ini `ps2_output`, default PC, row id 740; PS2 ORIGINAL sets PS2, the other presets PC: the PS2's 15-bit display buffer with the game's rotating ordered dither, native-renderer §11.1), GRAPHICS API (d3d12, Windows only: Auto / Vulkan / D3D12, `graphics_api` 0-2, id 670; Auto = Vulkan, D3D12 when no working Vulkan device can be created: the device, the window's swapchain or the first pipelines fail) | MSAA, the filter and GRAPHICS API at the next start; the rest live |
 | GRAPHICS, TEXTURES | HD TEXTURES (only with a pack or an Xbox import), XBOX TEXTURES (xboximport: only with an import), HD TEXTURE PACK (the game: the folder, REMOVE HD PACK; the launcher: its HD Textures page) | next start |
-| GRAPHICS, WORLD | DRAW DISTANCE (PS2 / Whole track), CAR SHADOWS, SKID MARKS, ROAD SHINE (also the track in the cars' reflections, car-shading.md §9: off, as in the Low preset, the cars mirror the sky alone and the env pass draws nothing), SUN AND LENS FLARE, CAR AND TRAFFIC LIGHTS | live |
-| GRAPHICS, LIGHTING | (§7.28, night) SURFACE DETAIL (ini `surface_detail`, default off, row id 372); held back since 1.3.0 and not on the page (their ini keys kept): TIME OF DAY (Day / Night, ini `time_of_day` 0-1, default 0, row id 370), MOON (Off / On, ini `moon`, default on, row id 371; disabled by day), AMBIENT OCCLUSION (ini `ambient_occlusion`, default off, row id 373); (§7.29) SUN SHADOWS (ini `sun_shadows`, default off, row id 390), (propshadow1) PROP SHADOWS (ini `prop_shadows`, default off, row id 613), TUNNEL LIGHTS (Game / Glow / Xbox tunnels / Xbox all lamps, ini `tunnel_lights` 0-3, default 1 Glow, PS2 ORIGINAL sets 0, row id 374; remaster-features §35.4, §35.5); all drawn only | live |
+| GRAPHICS, WORLD | DRAW DISTANCE (PS2 / Whole track), (trafficfar, 2026-12-10) TRAFFIC DISTANCE (Game / Far, ini `traffic_distance` 0-1, row id 743, after DRAW DISTANCE; Far by default and on HIGH / ULTRA, Game on PS2 ORIGINAL / LOW / MEDIUM: the active traffic the game keeps out to ~500 m drawn past Draw's 275 m, its fade at 425-500 m; drawn only, RTX 4080S 5120x1440 MSAA 8x with CAR DETAIL Highest: +0.04 ms a frame), CAR SHADOWS, SKID MARKS, ROAD SHINE (also the track in the cars' reflections, car-shading.md §9: off, as in the Low preset, the cars mirror the sky alone and the env pass draws nothing), SUN AND LENS FLARE, CAR AND TRAFFIC LIGHTS, (§7.48, roadrefl) ROAD REFLECTIONS (Off / Low / High, ini `road_reflections` 0-2, default 2 High, row id 377, after ROAD SHINE; drawn only) | live |
+| GRAPHICS, LIGHTING | (§7.28, night) SURFACE DETAIL (ini `surface_detail`, default off, row id 372); held back since 1.3.0 and not on the page (their ini keys kept): TIME OF DAY (Day / Night, ini `time_of_day` 0-1, default 0, row id 370), MOON (Off / On, ini `moon`, default on, row id 371; disabled by day), AMBIENT OCCLUSION (ini `ambient_occlusion`, default off, row id 373); (§7.29) SUN SHADOWS (ini `sun_shadows`, default off, row id 390), (propshadow1) PROP SHADOWS (ini `prop_shadows`, default off, row id 613), (§7.49, nightshadow) LAMP SHADOWS (Off / Low / High, ini `lamp_shadows` 0-2, default 0, row id 378, with EXTRAS > NIGHT), (§7.51, headbeam) HEADLIGHT BEAMS (Classic / Shaped, ini `headlight_beams` 0-1, default 0, row id 379, with EXTRAS > NIGHT), (§7.52, lamphaze) LAMP HAZE (Off / Low / High, ini `lamp_haze` 0-2, default 0, row id 386, with EXTRAS > NIGHT), TUNNEL LIGHTS (Game / Glow / Xbox tunnels / Xbox all lamps, ini `tunnel_lights` 0-3, default 1 Glow, PS2 ORIGINAL sets 0, row id 374; remaster-features §35.4, §35.5); all drawn only | live |
 | EFFECTS, POST | MOTION BLUR, BOOST BLUR (0-100 %, default 50 = main's 0.5), BLOOM (Off / Soft / Standard), POST QUALITY (PS2 / PC) | live |
 | EFFECTS, CRASHES | (effects2, §7.18) SPARKS and CRASH DEBRIS (Off / Low / Medium / High, ini `sparks` / `popcorn` 0-3, default 3), SCRAPES, DAMAGE, GLASS DAMAGE | live |
 | CAR, CAR PAINT / PLAYER 2 CAR PAINT | (carpaint) CAR PAINT (Game / Custom), COLOUR (ready colours), PAINT RED / GREEN / BLUE, FINISH (Gloss / Metallic / Pearl / Chrome), DECALS; the same for player 2 (P2 CAR PAINT, P2 COLOUR, P2 PAINT RED / GREEN / BLUE, P2 DECALS); drawn only. Also on SELECT CAR: the Paint panel (§7.31); the game's colour choice there sets CAR PAINT back to Game | live |
-| CAR, CAR LOOK | CAR DETAIL (game / highest), CAR REFLECTIONS (reflect1: Off / Original / Enhanced, default Enhanced; the PS2 original and Low presets use Original) | live |
+| CAR, CAR LOOK | CAR DETAIL (game / highest; trafficfar: Highest by default and on HIGH / ULTRA, Game on PS2 ORIGINAL / LOW / MEDIUM: no LOD switches at 15 / 30 / 60 m, traffic at 20 / 80 m), CAR REFLECTIONS (reflect1: Off / Original / Enhanced, default Enhanced; the PS2 original and Low presets use Original), REFLECTION MAP (issue #24 spheremap: PC / PS2, ini `ps2_reflection_map`, default PC, row id 742, after REFLECTION RESOLUTION; PS2 ORIGINAL sets PS2, the other presets PC: the game's env pass through its 256 x 256 sphere map at per-vertex coordinates, car-shading §11) | live |
 | CAR, GARAGE | (§7.26, garagecam1) GARAGE CAMERA (Off / On, ini `garage_camera`, default on, row id 290; drawn only); (§7.13, carsel1) CAR SERIES ON L1 / R1 (Off / On, ini `series_shoulders` 0-1, default 1, row id 200; **input-changing**, opt-in) | live |
 | CONTROLS, FEEDBACK | (§7.4, rumble1) RUMBLE (Off / On, ini `rumble` 0-1, default 0), RUMBLE STRENGTH (10-100 %, ini `rumble_strength`, default 100), TRIGGER RUMBLE (Off / On, ini `rumble_triggers`, default off); (§7.12, pad1) ADAPTIVE TRIGGERS (Off / On, ini `adaptive_triggers` 0-1, default 0, row id 190; DualSense only, presentation only), TRIGGER STRENGTH (10-100 %, ini `adaptive_triggers_strength`, default 100, row id 191) | live |
 | CONTROLS, DRIVING | (§7.20, 1.1) ANALOG TRIGGERS (Off / On, ini `analog_pedals`, default on, row id 272); (§7.47, deadzone) STICK DEAD ZONE (0-50 % in steps of 2, ini `stick_dead_zone`, default 24, row id 273; **input-changing**); (§7.1) BOOST (Hold / Toggle, ini `boost_mode` 0-1, default 0; **input-changing**, opt-in); (§7.3) INSTANT RESTART (Off / On, ini `instant_restart` 0-1, default 0; **input-injecting**, opt-in) | live |
@@ -1415,6 +1415,12 @@ last failed) within it -- of 30 s at first, doubling after each try that fails (
 that holds for 30 s; a try that misses the target goes back to two at once. A change costs no frame: SDL keeps two frames
 in flight and the renderer holds one itself (it waits for the last frame's fence where the frame starts), instead of
 SDL_SetGPUAllowedFramesInFlight, which stalls and flushes the GPU's queue (`B3_FIF_SOFT=0`: that way, for comparisons).
+A race's start (startlag, 2026-12-10: at 5120 x 1440, 120 Hz, MSAA 8x one frame gave 113-135 fps for the race's first
+5-20 s, two 165-189, felt as lag at the start): a race begins at the count the last race ran at (this run's, else
+`frames_in_flight` in `warm_cache.txt`; the light front end between may have gone back to one), and when that is one, its
+first six windows are half a second long and judged against the target itself (no 5 % slack), so a GPU-bound start goes
+to two within about a second. Measured on an RTX 4080S with that setup: a first race at 132 fps in its first second, then
+160-196; a second race at 148 fps in its first second (the old build: 113-148 for 20 s).
 Each change is logged (`[b3live] frames in flight 1 -> 2 (auto: ...)`). FRAMES IN FLIGHT 1 / 2 / 3 or `--frames-in-flight N`
 is used as set; `B3_FIF_AUTO=0` keeps one. Drawn only. Auto judges the GPU's waits (the fences), not the swapchain
 acquire's: there the wait is for a free image / drawable, which the presentation side holds (macOS's compositor hands
@@ -1436,7 +1442,8 @@ driver compiles a pipeline then: on lavapipe 19 were made on demand in a race ch
 seconds, about 10 ms each). The 2D stage's
 keyed pipelines and the effect and corona textures a run used are saved to `warm_cache.txt` beside pc_settings.ini (at most
 256 of each; a texture name that no longer loads is dropped; written by the safe replace) and made at the next start (the
-textures with each route). `B3_PIPELINE_WARM=0`: all on demand, as before.
+textures with each route); with FRAMES IN FLIGHT Auto also the last race's count (`frames_in_flight 1 | 2`, startlag).
+`B3_PERF_FRAMES=<file>` (with `B3_PERF_LOG`): every frame's stage times, one line each (dev). `B3_PIPELINE_WARM=0`: all on demand, as before.
 
 **Sun occlusion cull** (perf4). The sun's occlusion pass leaves out the draws whose box (`DrawItem::bounds`, through the
 item's matrix; cars' padded by 0.5 m) lies wholly outside the sun's box: they could not cover any of it, so the result is
@@ -2481,3 +2488,91 @@ text, its setter, the six languages through the page's own check); test_input_ke
 `gamepad_dead_zone_setting` (0 %, 50 %: the zone and the rescale to full lock) and `gamepad_stick_table`;
 test_input_bindings `dead_zone_driving_only` (a stick 0.1 off centre at 0 %: steering while driving; at rest in the
 menus and on the non-driving axes).
+
+### 7.48 Road reflections (roadrefl, 2026-12-10; remaster-features §50)
+
+GRAPHICS > WORLD, after ROAD SHINE. Drawn only, **High by default** (the owner's, 2026-12-10). Off, no target, pass or
+pipeline of it runs and the frame is unchanged; the offscreen tools without a settings file (race_check, the golden
+record) keep it off (`View::road_refl`; `$B3_ROAD_REFL` turns it on there).
+
+| Row | Values (ini key) | Default | Row id |
+|---|---|---|---|
+| ROAD REFLECTIONS | Off / Low / High (`road_reflections` 0-2; `$B3_ROAD_REFL` = 0-2 wins) | High (the owner's, 2026-12-10; PS2 ORIGINAL and LOW: Off; the other presets leave it) | 377 |
+
+- **High**: the screen-space trace at half the frame's size, 28 steps; **Low**: a quarter, 14 steps (softer, for slower
+  graphics cards). Both draw the road mask (the ground draws again, single-sampled) and two short blurs.
+- Live: the row turns on and off in a race; with it on at start its pipelines are made with the rest (no first-frame
+  compile).
+- Applied in `b3replay::apply_view` (`View::road_refl`), read each frame by `View::post_frame` (`road_refl_frame`:
+  `FrameParams::RoadRefl`), drawn by `b3gfx` (`rr_chain`, `draw_rr`, shaders/roadrefl.frag, mesh.frag's ROAD_MASK form).
+
+Tests: test_settings `road_reflections_row` (the row's place, id, values, setter, the ini key and its range, the presets,
+the six languages).
+
+### 7.49 Lamp shadows (nightshadow, 2026-12-10; remaster-features §51)
+
+GRAPHICS > LIGHTING, after PROP SHADOWS, shown while EXTRAS > NIGHT is on. Drawn only, night only, **Off by default**;
+off, no atlas, pass or uniform of it runs and the frame is unchanged.
+
+| Row | Values (ini key) | Default | Row id |
+|---|---|---|---|
+| LAMP SHADOWS | Off / Low / High (`lamp_shadows` 0-2; `$B3_LAMP_SHADOWS` = 0-2 wins) | Off (PS2 ORIGINAL and LOW: Off; the other presets leave it) | 378 |
+
+- **High**: 6 lamps, 512-texel tiles, a 5 x 5 filter; **Low**: 3 lamps, 256-texel tiles, 3 x 3.
+- With PROP SHADOWS (613) on, the props cast into the lamps' tiles too.
+- Applied in `b3replay::apply_view` (`View::lamp_shadows`, `View::lamp_shadow_props`), the lamps chosen each frame by
+  `View::night_lamp_shadow_frame` (`FrameParams::Night::lamp_shadow`), drawn by `b3gfx` (`lamp_shadow_pass`, beam.frag's
+  `lamp_shadow`).
+
+Tests: test_settings `lamp_shadows_row` (the row's place with EXPERIMENTAL NIGHT, id, values, setter, the ini key and its
+range, the presets, the six languages).
+
+### 7.50 HD pack download (hdpackdl, 2026-12-10; remaster-features §52)
+
+The launcher's HD Textures page, GET THE HD PACK: **Download and install (950 MB)** downloads Panda_Venom's HD pack from
+its GitHub release (`hdpack::kUrl`: u0rhs/burnout3-hd-pack v1, SLUS-21050.7z), checks
+its SHA-256, unpacks it with the port's own 7z reader and chooses it as the HD TEXTURE PACK folder (pc_settings.ini
+`hd_pack_dir`), exactly as Choose folder does. It changes no setting of the game besides that folder, and nothing of a
+race: with defaults (no pack) every check stays as it was.
+
+| What | Where |
+|---|---|
+| Install folder | launcher.ini `hd_pack_install` (UTF-8; empty: `<user data>/hd-pack`); the pack goes in its `SLUS-21050` folder. **Change folder...** sets it (a chosen `SLUS-21050` folder means the folder above it); portable mode keeps it relative to the install as the other folders |
+| The download | `<install>/.hd-pack-<12 hex of the SHA-256>.7z.part` while it comes and until the unpack is done; continued with HTTP Range after a stop; **Delete partial download** removes it |
+| While it runs | the page's HD TEXTURE PACK line: asking, downloading (MB), checking (SHA-256, MB), unpacking (files), putting in place, with a bar; **Cancel** (the download kept to continue); the rest of the launcher stays usable; closing the launcher cancels it |
+| After | Last change: installed (files), cancelled (MB kept), or not installed and why (the download's error, HTTP status, SHA-256 mismatch, too little space, an archive the reader refuses) |
+| Test hooks | `B3LAUNCHER_HDPACK_URL` (another GitHub https address), `b3launcher --hdpack-check DIR URL` (a GitHub address, or a local `http://127.0.0.1` test server: this check only) |
+
+### 7.51 Headlight beams (headbeam, 2026-12-10; remaster-features §53)
+
+GRAPHICS > LIGHTING, after LAMP SHADOWS, shown while EXTRAS > NIGHT is on. Drawn only, night only (the spot pass: HIGH,
+ULTRA, MEDIUM); **Classic by default** (the round cone as before).
+
+| Row | Values (ini key) | Default | Row id |
+|---|---|---|---|
+| HEADLIGHT BEAMS | Classic / Shaped (`headlight_beams` 0-1; `$B3_HEADLIGHT_BEAMS` = 0 / 1 wins) | Classic (PS2 ORIGINAL and LOW: Classic; the other presets leave it) | 379 |
+
+- Applied in `b3replay::apply_view` (`View::headlight_beams`), the lamps' frames and the pattern by `View::night_lamps`
+  (`FrameParams::Night::beam_style`, `beam_shape`, `Lamp::right`), drawn by beam.frag's `shaped_e`.
+- `B3_BEAM_ABTIME=N` (diagnostics, native_play's offscreen shots): each night shot drawn N times Classic and Shaped,
+  interleaved, the medians printed.
+
+Tests: test_settings `headlight_beams_row` (the row's place with EXPERIMENTAL NIGHT, id, values, setter, the ini key and its
+range, the presets, the six languages).
+
+### 7.52 Lamp haze (lamphaze, 2026-12-10; remaster-features §54)
+
+GRAPHICS > LIGHTING, after HEADLIGHT BEAMS, shown while EXTRAS > NIGHT is on. Drawn only, night only (the spot pass:
+HIGH, ULTRA, MEDIUM); **Off by default**; off, no pass, buffer or uniform of it runs and the frame is unchanged.
+
+| Row | Values (ini key) | Default | Row id |
+|---|---|---|---|
+| LAMP HAZE | Off / Low / High (`lamp_haze` 0-2; `$B3_LAMP_HAZE` = 0-2 wins) | Off (PS2 ORIGINAL and LOW: Off; the other presets leave it) | 386 |
+
+- **High**: the spot pass's street lamps (up to 32), the scattering at half the frame's size; **Low**: the nearest 8, a
+  quarter size. (Row id 386: 380-382 are the page's actions.)
+- Applied in `b3replay::apply_view` (`View::lamp_haze`), set per frame by `View::night_haze_frame`
+  (`FrameParams::Night::haze_*`), drawn by `b3gfx` (`haze_pass`, `draw_haze`, shaders/haze.frag).
+
+Tests: test_settings `lamp_haze_row` (the row's place with EXPERIMENTAL NIGHT, id, values, setter, the ini key and its
+range, the presets, the six languages).

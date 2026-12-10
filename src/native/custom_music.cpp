@@ -560,6 +560,21 @@ std::uint32_t Player::position_ms() const {
 
 void Player::mix(std::int16_t* lr, std::size_t frames) {
     if (!dec_ || !playing_ || paused_ || finished_ || frames == 0) return;
+    add_.resize(frames * 2);
+    render(add_.data(), frames);
+    apply_add(lr, add_.data(), frames);
+}
+
+void Player::apply_add(std::int16_t* lr, const std::int32_t* add, std::size_t frames) {
+    for (std::size_t k = 0; k < 2 * frames; ++k) {
+        const long s = long(lr[k]) + add[k];
+        lr[k] = std::int16_t(s < -32768 ? -32768 : (s > 32767 ? 32767 : s));
+    }
+}
+
+void Player::render(std::int32_t* add, std::size_t frames) {
+    std::fill(add, add + 2 * frames, 0);
+    if (!dec_ || !playing_ || paused_ || finished_ || frames == 0) return;
     tmp_.resize(frames * 2);
     const double ratio = double(dec_->rate()) / double(kOutputRate) * double(pitch_);
     std::size_t got = rs_.run(*dec_, ratio, tmp_.data(), frames);
@@ -590,10 +605,9 @@ void Player::mix(std::int16_t* lr, std::size_t frames) {
     lim_.run(tmp_.data(), out);
     for (std::size_t k = 0; k < 2 * out; ++k) {
         const float v = tmp_[k] * 32767.0f;
-        const long add = std::lround(std::max(-65536.0f, std::min(65536.0f, v)));
-        peak_ = std::max<std::uint64_t>(peak_, std::uint64_t(add < 0 ? -add : add));
-        const long s = long(lr[k]) + add;
-        lr[k] = std::int16_t(s < -32768 ? -32768 : (s > 32767 ? 32767 : s));
+        const long a = std::lround(std::max(-65536.0f, std::min(65536.0f, v)));
+        peak_ = std::max<std::uint64_t>(peak_, std::uint64_t(a < 0 ? -a : a));
+        add[k] = static_cast<std::int32_t>(a);
     }
     gain_ = g1;
     mixed_ += got;

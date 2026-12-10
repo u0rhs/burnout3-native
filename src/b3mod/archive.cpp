@@ -118,6 +118,53 @@ std::string normal_name(std::string s) {
 
 bool remove_tree(const fs::path& p) { return remove_tree_at(p, 0); }
 
+UninstallResult uninstall(const fs::path& mods_root, const fs::path& dir) {
+    UninstallResult r;
+    auto refuse = [&r](std::string why) {
+        r.why = std::move(why);
+        return r;
+    };
+    const std::string shown = path_utf8(dir);
+    for (const fs::path& part : dir)
+        if (part == "..") return refuse("not a folder in the mods folder: " + shown);
+    const std::string name = path_utf8(dir.filename());
+    if (name.empty() || name == "." || name[0] == '.' || dir.parent_path().empty()) return refuse("not a folder in the mods folder: " + shown);
+    std::error_code ec;
+    const fs::path root = fs::canonical(mods_root, ec);
+    if (ec || !fs::is_directory(root, ec)) return refuse("no mods folder at " + path_utf8(mods_root));
+    const fs::path parent = fs::canonical(dir.parent_path(), ec);
+    if (ec || !fs::equivalent(parent, root, ec) || ec) return refuse("not a folder in the mods folder: " + shown);
+    const fs::path at = root / dir.filename();
+    const fs::file_status st = fs::symlink_status(at, ec);
+    if (st.type() == fs::file_type::not_found) return refuse("it is not in the mods folder any more");
+    if (ec) return refuse("cannot read " + path_utf8(at) + ": " + ec.message());
+    if (is_link(at)) {   // a link put there by hand: the link goes, what it points to stays
+        if (!remove_link(at)) return refuse("cannot remove the link " + path_utf8(at));
+        r.ok = true;
+        return r;
+    }
+    if (!fs::is_directory(st)) return refuse("not a folder: " + path_utf8(at));
+    // an earlier uninstall's leftovers first (hidden: discover never lists them)
+    std::vector<fs::path> old;
+    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+        if (path_utf8(it->path().filename()).rfind(".uninstall-", 0) == 0) old.push_back(it->path());
+    for (const fs::path& p : old) remove_tree(p);
+    fs::path parked = root / path_from_utf8(".uninstall-" + name);
+    for (int k = 2; k < 1000 && fs::symlink_status(parked, ec).type() != fs::file_type::not_found; ++k)
+        parked = root / path_from_utf8(".uninstall-" + name + "-" + std::to_string(k));
+    fs::rename(at, parked, ec);
+    if (ec) {
+        r.in_use = true;
+        return refuse("cannot move it aside (a file in it open?): " + ec.message());
+    }
+    r.ok = true;
+    if (!remove_tree(parked)) {
+        r.partial = true;
+        r.why = "some of its files could not be deleted (open?): they are in " + path_utf8(parked) + ", delete it by hand";
+    }
+    return r;
+}
+
 bool ZipEntry::link() const {
     const unsigned host = made_by >> 8;
     if (host == 3 || host == 19) {   // Unix, OS X: st_mode in the high half

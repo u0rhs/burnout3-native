@@ -143,8 +143,9 @@ MODS
 
 The mod tool (b3modtool, docs/modding in the project's source repository) is inside the app:
     "/Applications/Burnout 3 Native.app/Contents/MacOS/b3modtool"
-The Blender add-on for car mods (b3_car_tools.zip, a front end on b3modtool) is in Contents/Resources: right-click the
-app > Show Package Contents > Contents > Resources. In the add-on's preferences, give the b3modtool path above.
+The Blender add-on for car mods (b3_car_tools.zip, a front end on b3modtool) is in Contents/Resources/Blender add-on:
+right-click the app > Show Package Contents > Contents > Resources > Blender add-on. Don't unzip it: Blender installs
+the zip itself (its README.txt says how). In the add-on's preferences, give the b3modtool path above.
 
 
 MORE HELP

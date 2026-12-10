@@ -3,6 +3,7 @@
 //   here and made at the next start (Device::warm_overlay_keys). The effect and corona textures (GLOBAL.TXD by name,
 //   Effects::texture) a run used are loaded with each route (Effects::preload) instead of at their first draw.
 // The file: warm_cache.txt beside pc_settings.ini (the window), or $B3_WARM_CACHE; lines "overlay <hex>" and "texture <name>",
+// and (startlag) "frames_in_flight 1|2", the count FRAMES IN FLIGHT Auto ran the last race at (the next race starts there),
 // at most kMaxEntries of each (read and written; a texture name that no longer loads is dropped by Effects::preload, so the
 // file holds what the last run used, not every name ever seen). Read through b3io (UTF-8 names), written by its safe replace.
 // Presentation only: what is made early is what would have been made at its first use.
@@ -26,6 +27,7 @@ constexpr std::size_t kMaxEntries = 256;   // per kind
 struct Cache {
     std::set<int> overlay;
     std::set<std::string> textures;
+    int frames_in_flight = 0;   // startlag: FRAMES IN FLIGHT Auto's count in the last race (1 / 2; 0: none known)
 };
 
 inline std::string to_text(const Cache& c) {
@@ -42,6 +44,7 @@ inline std::string to_text(const Cache& c) {
         if (n++ == kMaxEntries) break;
         s += "texture " + t + "\n";
     }
+    if (c.frames_in_flight == 1 || c.frames_in_flight == 2) s += "frames_in_flight " + std::to_string(c.frames_in_flight) + "\n";
     return s;
 }
 
@@ -56,6 +59,8 @@ inline Cache from_text(const std::string& text) {
             char* end = nullptr;
             const long k = std::strtol(line.c_str() + 8, &end, 16);
             if (end && end != line.c_str() + 8 && *end == '\0' && k >= 0 && k < 0x1000 && c.overlay.size() < kMaxEntries) c.overlay.insert(int(k));
+        } else if (line == "frames_in_flight 1" || line == "frames_in_flight 2") {   // startlag
+            c.frames_in_flight = line.back() - '0';
         } else if (line.rfind("texture ", 0) == 0) {
             const std::string n = line.substr(8);
             if (!n.empty() && n.size() <= 64 && c.textures.size() < kMaxEntries &&

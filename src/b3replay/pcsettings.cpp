@@ -48,6 +48,7 @@ void apply_view(View& v, const b3settings::Settings& s) {
     v.split_layout = s.split_layout;   // splitlayout1 (splitlayout.h): the split screen's layout, drawn only
     v.whole_track = s.whole_track;   // mac5: DRAW DISTANCE
     v.car_lod = s.car_detail_highest ? 3 : -1;
+    set_traffic_reach(s.traffic_distance == 1 ? kTrafficFarReach : kTrafficDrawRadius);   // trafficfar: TRAFFIC DISTANCE
     v.car_reflect = s.car_reflections;   // reflect1 (View::apply_car_reflections), drawn only
     if (const char* e = std::getenv("B3_CAR_REFLECTIONS")) {   // the golden record's reference look (tools/golden/baseline.sh) wins
         if (!std::strcmp(e, "off")) v.car_reflect = 0;
@@ -126,7 +127,18 @@ void apply_view(View& v, const b3settings::Settings& s) {
     // softer 5 x 5 kernel at 8x (Ultra), 1024 below (Medium); $B3_SUN_SHADOWS / _SIZE / _FILTER win
     v.sun_shadows = sun_shadows_on(s);
     v.prop_shadows = s.prop_shadows;   // propshadow1 (B3_PROP_SHADOWS=0 / 1 wins: diagnostics)
+    // LAMP SHADOWS (nightshadow), drawn only, night only: Off (0, default) / Low / High; $B3_LAMP_SHADOWS = 0-2 wins; the props
+    // cast into the lamps' tiles with PROP SHADOWS
+    v.lamp_shadows = std::clamp(s.lamp_shadows, 0, 2);
+    // HEADLIGHT BEAMS (headbeam), drawn only, night only: Classic (0, default) / Shaped (1); $B3_HEADLIGHT_BEAMS = 0 / 1 wins
+    v.headlight_beams = std::clamp(s.headlight_beams, 0, 1);
+    // LAMP HAZE (lamphaze), drawn only, night only: Off (0, default) / Low / High; $B3_LAMP_HAZE = 0-2 wins
+    v.lamp_haze = std::clamp(s.lamp_haze, 0, 2);
+    if (const char* e = std::getenv("B3_LAMP_HAZE"); e && *e) v.lamp_haze = std::clamp(std::atoi(e), 0, 2);
+    if (const char* e = std::getenv("B3_HEADLIGHT_BEAMS"); e && *e) v.headlight_beams = std::clamp(std::atoi(e), 0, 1);
+    if (const char* e = std::getenv("B3_LAMP_SHADOWS"); e && *e) v.lamp_shadows = std::clamp(std::atoi(e), 0, 2);
     if (const char* e = std::getenv("B3_PROP_SHADOWS"); e && *e) v.prop_shadows = *e != '0';
+    v.lamp_shadow_props = v.prop_shadows;   // nightshadow: the props cast into the lamps' tiles with PROP SHADOWS
     v.sun_shadow_size = sun_shadow_side(s);
     v.sun_shadow_filter = s.msaa >= 8 ? 1 : 0;
     // TUNNEL LIGHTS (remaster-features §35.4, xboxglow §35.5), drawn only: Glow (1, default) / Game (0) / Xbox (2);
@@ -139,6 +151,9 @@ void apply_view(View& v, const b3settings::Settings& s) {
     // WINDOW LIGHT COLOUR (windowtint), drawn only, night only: As set (0) / Warm / Neutral / Cool / Mixed; $B3_WINDOW_LIGHT wins
     v.window_light = b3night::window_light_env(std::getenv("B3_WINDOW_LIGHT"), std::clamp(s.window_light, 0, 4));
     if (const char* e = std::getenv("B3_SUN_SHADOW_FILTER"); e && *e) v.sun_shadow_filter = *e == '1' ? 1 : 0;
+    // ROAD REFLECTIONS (roadrefl), drawn only: Off (0, default) / Low / High; $B3_ROAD_REFL = 0-2 wins
+    v.road_refl = std::clamp(s.road_reflections, 0, 2);
+    if (const char* e = std::getenv("B3_ROAD_REFL"); e && *e) v.road_refl = std::clamp(std::atoi(e), 0, 2);
     v.hud_colour_filter = s.hud_colour_filter;   // accessibility (a11y.h): the 2D layer only, drawn only
     v.reduce_flashes = s.screen_flashes == 1;
     v.hud_size = s.hud_size;   // textsize1 (a11y.h): the race HUD scaled per component, drawn only
@@ -164,9 +179,12 @@ void scale_options(const b3settings::Settings& s, b3gfx::Options& o) {
     o.sun_shadow_side = o.warm_sun_shadows ? sun_shadow_side(s) : 0;
     const char* surf = std::getenv("B3_SURFACE");   // (view.cpp surface_from_env: the prototype's switch, AO included)
     o.warm_ambient_occlusion = surf && *surf && *surf != '0';   // (the AO row is held back in 1.3.0)
+    o.warm_road_refl = s.road_reflections > 0;   // roadrefl
+    if (const char* e = std::getenv("B3_ROAD_REFL"); e && *e) o.warm_road_refl = std::atoi(e) > 0;
     o.upload_batch = s.upload_batch;   // uploadbatch (ini only)
     o.scene_depth = s.scene_depth;     // scenedepth (ini only)
     o.scene_depth_warm_night = s.extra_night || night_env_set();   // nightdepth: night can be on from the start
+    o.scene_depth_warm_night = o.scene_depth_warm_night || o.warm_road_refl;   // roadrefl: its frames take the scene depth too
 }
 
 void filter_options(b3settings::Filter f, b3gfx::Options& o) {

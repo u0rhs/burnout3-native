@@ -12,6 +12,9 @@ struct AudioSink {
     virtual ~AudioSink() = default;
     // interleaved stereo s16 (L, R), 48 kHz; called from the platform's VBlank hook with that VBlank's frames
     virtual void push(const std::int16_t* lr, std::size_t frames) = 0;
+    // spu2thread: the frames pushed from here on are this VBlank's own (with the SPU2 mixer's thread a VBlank's pushes
+    // may start with the previous VBlank's frames; FAST LOADING's quiet test reads this VBlank's alone)
+    virtual void vblank_frames() {}
 };
 }  // namespace b3audio
 #endif

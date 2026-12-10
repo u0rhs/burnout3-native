@@ -75,6 +75,17 @@ public:
         (void)max_frames;
         return 0;
     }
+    // spu2thread: sound RAM as the full mixer has it at the current time, for a read transfer of any area (RWA op 6 /
+    // 8). sound_ram() is exact for what the guest reads every few milliseconds (B3ROUTE's ring read: core 0's wet bus)
+    // and for everything uploaded, but with the mixing on another thread (spu2_split.h) not for the other output rings
+    // or a reverb work area; this waits for that thread. The same as sound_ram() for a mixer on one thread.
+    virtual const uint8_t* sound_ram_exact() { return sound_ram(); }
+    // audioq: SOUND OUTPUT Original (the hardware's clamp) or Clean (the limiter); host-only
+    virtual void set_hard_clip(bool on) { (void)on; }
+    // spu2thread: the frames rendered so far (the output's sample time; read_output gives them in order), and whether
+    // the next read must give every one of them (else, with the mixing on its thread, up to the previous VBlank's)
+    virtual uint64_t time_rendered() const { return 0; }
+    virtual void set_output_current(bool on) { (void)on; }
 };
 
 }  // namespace b3audio

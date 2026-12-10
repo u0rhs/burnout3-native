@@ -2665,6 +2665,57 @@ the drawn windows' few dim blue rooms with it). A custom r,g,b tint is kept, unl
 and keep their colours. The lights editor's "as the game: your settings" preview reads the setting from the player's
 settings file too. Tests: `test_settings` (window_light_row), `test_night_lights` (window_light_colour).
 
+### 35.11 Distant lights and the distant haze at night (nightdist, 2026-12-10)
+
+Two things the owner saw at night on PC and Mac: the light of the street lamps and headlights on the road and walls
+filled in as the car came near, while the lamp heads themselves showed from far away; and a greyish veil over the
+distance. Drawn only, night only (with the spot pass: HIGH / ULTRA, MEDIUM); day frames are unchanged.
+
+**The distant pools.** The lamps' pools were the 32 nearest lamps in view (§35.1; within 120 m, faded at the cap's cut)
+plus nightlights5's far tier: at most 32 more past the cut, to 400 m (faded from 300 m and over the last quarter of the
+slots), all in the one full-screen beam draw. The lamp heads' glows reach 1500 m (§35.2). Where lamps are dense -- a
+car park, a lit road under a deck, a tunnel ahead (AS/C2_V1's start: 132 lamps in reach, the pools cut at 42 m) -- the
+64 slots ran out a few hundred metres short of the lamps in view, so pools appeared only as the car closed in. Now:
+
+- the far tier takes every lamp past the cut out to 700 m (faded from 450 m; `$B3_NIGHT_FAR` = "reach m, fade start m,
+  budget"), up to 12 x the pools' cap (HIGH / ULTRA 384, MEDIUM 96, half each in split screen), each with its unit's
+  share (a lamp's pool comes and goes with its glow: the unit gate lamp_coronas uses), faded at the cap by the distance
+  of the first lamp left out and by rank (b3night::select_far_lamps; no lamp pops);
+- it draws after the beam pass' own draw, in screen batches of the shader's 32 far slots (src/b3gfx/far_bins.h): each
+  lamp's pool box (x / z +- its reach, from its head down by its reach) projected to a screen rectangle (cut at the
+  near plane, so a pool beside the camera no longer takes the whole view), a region halved while its halves cost less
+  than it (pixels shaded per draw of 32, plus a draw's own cost), each batch the full-screen triangle scissored to its
+  region (regions never overlap; the restore's alpha over composes as the single pass did);
+- a cost bound: the nearest lamps whose batches cost at most `far_budget` screens of pixels (2; far_bins
+  budget_prefix), the rest faded out over the last 15 % of the first one left out's distance.
+
+The other cars' headlight beams were lit within 150 m of the camera and cut there (and at the cap of 8): a beam
+popped on as its car came within 150 m. Now to 250 m, faded from 175 m and at the cap (b3night::beam_fade, View::
+night_lamps; the players' own cars as before).
+
+**The haze.** Diagnostic frames of the same polls (EU/C2_V1 11750: the fog's colour forced to black, no ROAD SHINE and
+sheen, no bloom, MOON off) showed it was not the fog (+-1 level), the specular or the bloom (none): with MOON off the
+distance went dark and the near world did not change. The night sky (night.frag's sky draw) took the day sky's pale haze
+along the horizon -- low saturation, bright -- for cloud and lit it with the moon: a grey band behind the distant
+scenery and over the backdrop's hills (the far band 42, 48, 70 against 18, 24, 43 with MOON off). Now the moonlit
+clouds fade in from the horizon to `low_sky[0]` (sin of the elevation, 0.25: ~14 degrees) and the original sky's share
+there is `low_sky[1]` (0.5) rising to full (`$B3_NIGHT_LOWSKY` = "elevation, share"; 0, 1: as before): the far band
+26, 32, 50, the hills 32 -> 23; the horizon's own gradient (a little lighter than overhead) stays as the depth cue, and
+the clouds higher up keep the moonlight. (The fog's colour after the grade is already the horizon's: no change there.)
+
+**Cost** (RTX 4080 SUPER, native_play.exe offscreen, 1920 x 1080 MSAA 4, `B3_NIGHT_ABTIME` x15 medians, whose fourth
+form now draws without the far tier; another job on the machine's CPU, so +-0.3 ms of noise; 1.5.0's renderer against
+this one on the same polls):
+- the night stage over day, 1.5.0 -> now: AS/C2_V1 polls 10940-11180 +0.26..+0.53 -> +0.44..+0.89 ms; US/C2_V2 11240-11330
+  +0.27..+0.51 -> +0.30..+0.49 (one outlier poll +1.21); EU/C2_V1 10970-11750 +0.26..+0.28 -> +0.13..+0.52;
+- the far tier alone (now): +0.0..+0.2 ms where it has 17-55 lamps; AS/C2_V1's start (236 lamps, 201 at 11000) +0.29 /
+  +0.60 ms (+0.23 / +0.10 at a budget of 4: within the noise; 2 kept). Before the batches' cost model and the near-plane
+  cut, the same frames cost +3.2..+4.0 ms (up to 1024 draws a frame, each pool beside the camera taking the whole view).
+
+Evidence (offscreen, 1280 x 720, before / after on the same polls: US/C2_V2, EU/C2_V1, AS/C2_V1) is kept outside the
+repo. Tests: `test_night_lights` (far_batches_cover_each_pool_once, far_budget_keeps_the_nearest, far_tier_reach_and_fades,
+beam_fades_by_distance_and_cap).
+
 ## 36. Players' car mods and the prototype cars as extra cars, the CUSTOM and BETA series (customseries, 2026-11-22)
 
 SINGLE EVENT's SELECT CAR offers a **CUSTOM** series after the traffic series: the car mods in the player's folder
@@ -2753,7 +2804,7 @@ What the game has [C the decomp]:
 
 **Pages.** A series shows at most 20 cars [C func_0042B7C0: 20 rows], and the vehicle list has room for 21 more than the
 disc's 107. CUSTOM and BETA come in pages of 19, each a series of its own on SELECT CAR (CUSTOM, CUSTOM 2, ...: series
-codes 10, 12, 14, ...; BETA 11, 13, ...: codes only the port's wrappers see), up to 200 CUSTOM cars (11 pages). The
+codes 10, 12, 14, ...; BETA 11, 13, ...: codes only the port's wrappers see), up to 200 CUSTOM cars (11 pages; 2000, 106 pages, since carlist: 36.2). The
 vehicle list holds only the cars of the page on screen (stepping onto it, or SELECT CAR opening on a remembered extra car)
 or of the race (the request's slots), and the remembered extra cars (SELECT CAR's own D_01E94EF8 and the choices'
 players 1 and 2, +0x80 / +0x88: a page of 19 and the player's two fit the 21, so no menu looks up a remembered car the
@@ -2764,6 +2815,50 @@ entry and none of the others (B3_EXTRA_CHECK=1 logs it); a race in a page-3 car;
 opened, a race and SELECT CAR equal to the game's own (trace, DMA, SIF, sound, RAM). For 200 cars the folders are read
 from each car file's header and size (validation), the file hashes kept between starts (cache/extra/hashes.txt), and the
 renderer keeps an extra car's file header-only until it is drawn (CarFile::full).
+
+### 36.2 A full vehicle list, and 2000 cars (carlist, 2026-12-10)
+
+A player's report on 1.5.1: a community pack installed into the game data brings its own PVEH/VLIST.BIN with 127
+entries (the disc's 107 and 20 of its own, TRAFCAR1..20), so the list had room for one more: each CUSTOM page listed
+its first car and the others showed "?" and no picture, could not be chosen, and the race took another car.
+
+What the list is [C]: its block (0x1000 bytes as loaded) is the count (+4) and six arrays of one value per entry (+8
+driveable, +0x208 boost bar size, +0x408 GtID, +0x808, +0xA08 the crash value, +0xC08). Every lookup of the game's is by
+id (B3DataLists.cpp; an index from GetVehicleIndexFromID is used at once by CreateVehiclePathFromIndex: the race car's
+Prepare 0x152AF0, its engine sound 0x288960, the traffic's load 0x3093E0); the traffic system's VerifyAndLoadVehicleIDs
+0x165DF0 and the Crash score's HandleCrashRaceCar 0x3CD4D0 scan the ids of all 128 entries and read +0xA08 at the same
+index. So entries may move, each whole, as long as the ones a moment needs are there.
+
+Ours (tools/native/extra_cars.h list_set, the plan extra_series.h vlist_leave_out, tests/test_extra_series.cpp): when the
+cars to join need more room than the game's list leaves, entries of the game's are left out while they are joined and
+the rest moved down whole; never a traffic vehicle (the program's 40, or any entry not driveable) or a car a slot or
+SELECT CAR has chosen. First the entries no race can have (driveable, not one of the program's 67 race cars: a pack's
+additions); on SELECT CAR's page then the race cars of classes not on screen (the carousel's series, the one it came
+from, the one left of CUSTOM). The page's plan ends when SELECT CAR's page is released (0x318A30), at Confirm's rivals
+pick and at a race's request: a race leaves out only a pack's additions (the rivals' picks walk the race cars); a car
+that still has no room races as its donor, with a line in the log saying so. The game's list is put back byte for byte
+when the cars leave. An extra car's entry now carries all of its donor's values (before: its boost bar size only, the
+crash value read from the slot's leftover bytes). With the disc's list and a page that fits, nothing changes.
+Measured (B3_EXTRA_CHECK=1: the game's own DoesVehicleExist / GetVehicleIndexFromID): with the pack's 127-entry list and
+141 cars, every page joined whole (the pack's 18 TRAFCARs left out), the game's entries all found whole, none wrong;
+cars 0, 5 and 18 of CUSTOM and cars 5 and 18 of CUSTOM 3 drawn, chosen and raced; with 1182 cars, a car of CUSTOM 61
+(series code 19, the odd codes) the same; with a 128-entry list of only 6 such additions, race cars of hidden classes
+left out on the page and back before the rivals' pick (rivals of the donor's class). race_check CUSTOM_VLIST=<file>
+(with SCENARIO=customseries) runs with such a list (a mod in its own folder); CUSTOM_RIGHTS past 11 moves the keys after
+the car's Downs later, so a far page can be reached.
+The launcher's Game Data, Custom cars, says when the game's files list more vehicles than the disc ("N of 128 used").
+
+The launcher with many custom cars: its checks (--screenshot's walk) draw thousands of frames without presenting them,
+and SDL keeps every draw until a present or a read-back, so with 400 cars the walk grew past 6 GB in 19 s (an earlier
+run reached 39 GB). Each frame's draws are now done at its end (render: SDL_FlushRenderer), and a text line wholly off
+the window draws nothing (font.cpp; the pictures unchanged): the same walk peaks at 387 MB. The Showroom reads the
+game's car names once, not once per custom car.
+
+2000 CUSTOM cars (106 pages; BETA keeps its 40): a carousel row keeps its class in a signed byte [C func_0042B700,
+func_0042D2B0, func_0042C600: lb], so every series code is 10..127: CUSTOM's first 59 pages keep the even codes 10..126
+and BETA its 11, 13, 15 (the codes of 1.5.1's 200 cars unchanged), CUSTOM's pages 60.. take the odd codes from 17 (109
+for the last). The cars' string ids stay below custom_soundtrack.h's 0xF000, the GtIDs within GtIDCompress's 12
+characters (XCUSCAR2000).
 
 **Import car pack...** (the launcher's Game Data, Custom cars; src/b3launcher/carpack.h, tests/test_carpack.cpp) takes a
 pack made to overwrite the disc's car files -- `<pack>/PVEH/<CLS>/CARn.{BGV,BTV,HWD,LWD}`, as a .zip or a folder -- and
@@ -3397,6 +3492,245 @@ a recording from before it keeps its races apart), the owner's (2026-11-25): "ev
   nothing saved. customseries with B3NATIVE_EXTRAS_COUNT=1: records apart, counted, card clean; trafficseries likewise
   (the card without the tuk tuk's GtID). settings_start_check's word 603D0002; test_settings extras_count_row;
   test_bit_owners (bit 63, counted_races_use_the_usual_folders).
+
+## 50. ROAD REFLECTIONS (roadrefl, 2026-12-10)
+
+The road mirrors the picture: the cars, the signs, the scenery and the sky, faint and soft on a dry road, strong and
+rippled in the rain, and at night every lamp, lit sign, window, headlight and tail light drawn on the tarmac as the long
+vertical streak of a wet street. **ROAD REFLECTIONS** (SETTINGS > GRAPHICS > WORLD, after ROAD SHINE; ini
+`road_reflections` 0 Off / 1 Low / 2 High, row id 377; `$B3_ROAD_REFL=0-2` wins) is **High by default** (the owner's,
+2026-12-10, after seeing it); the PS2 ORIGINAL and LOW presets set Off, the others leave it. The offscreen tools without a
+settings file (race_check, the golden record) keep it off (`View::road_refl`; `$B3_ROAD_REFL` turns it on there). Drawn only: nothing reaches
+game memory, so physics, AI, records and replays are the game's. Off, no pass, target or pipeline of it runs and the frame
+is unchanged (the golden record).
+
+**What the game has.** No reflection of the scene anywhere on the PS2: the road's shine is the full-screen specular, a
+uniform colour (the route's sun specular) x the frame alpha (§18), and the rain's wet road (§38) mirrors only that
+colour (the overcast) by a Fresnel term. No planar or screen-space pass, no road material flag: the track's textures and
+the face's slope are all there is.
+
+**Technique: screen-space reflections, measured against a planar reflection.** A planar mirror needs the whole scene
+drawn a second time from below the road (~1000 track draws plus the cars: the cost of the depth pre-pass the scene depth
+removed, §41, at least 0.5 ms at 1440p on the owner's GPU) and is right only for one flat plane, which the game's roads
+are not (banked turns, hills, motorway ramps). Screen-space reflections cost a few full-screen passes whatever the
+scene, follow any slope, and reflect exactly what is drawn (night's grade, the lamps, the lit windows, the coronas, the
+rain); what they cannot see (a lamp above the picture's top) gets the rain's light streaks (below). So:
+
+1. **The road mask** (mesh.frag's ROAD_MASK form, `mesh_rmask.frag`): the opaque track draws with ground in them
+   (DrawItem::ground, set at the load: a quarter or more of their triangles' area facing up) are drawn again,
+   single-sampled, into an RGBA8 target the size of the frame; each fragment that is the surface the frame's depth holds
+   (the scene depth, or the pre-pass with the scene depth off: a relative tolerance of 0.2 %) writes its reflectivity, the mirror's
+   sharpness and its face normal's x / z. Reflectivity: Fresnel (0.04 + 0.96 (1 - n.v)^5) x a material guess from the
+   texel (upward faces; grass and hedges none; painted lines and bright stone about half) x the wet strength (1.0, with the rain's wetness and the draw's dry share under a roof); the rain's puddles (the same world-anchored
+   noise as §38) a near-total, sharp mirror. A dry road is rough: no reflection face-on (the Fresnel term without its 4 %
+   base), a hint at grazing angles, at most 0.12 (the dry strength 1.0). Cars are never in it (the cars are not track draws), so a car roof does not
+   mirror.
+2. **The trace** (`roadrefl.frag` mode 0), at half the frame's size (High) or a quarter (Low): for each road pixel the
+   view ray reflected about its normal (rippled in the rain; tilted by the road's roughness on a 4 x 4 ordered pattern
+   the blur cancels) is marched through the world in growing steps (28 at High, 14 at Low), each projected on the depth;
+   the first point behind the surface the depth holds, within the step's thickness, refined by five halvings, is the hit
+   and its colour the picture's there. A ray that leaves the picture over the sky takes the sky's colour where it left;
+   over anything else the picture's colour where it left, at a low weight (a fixed sky colour there drew a pale ghost
+   under the buildings' reflections at night, where the night's horizon haze is the brightest part of the sky). The
+   picture is not HDR (a lamp is clipped near white), so the reflected colour's bright part is boosted (x 2 by day, x 7
+   at night, the result held at 1.2 frame units so sparks and lit signs do not smear the road) or a few per cent of
+   Fresnel would lose the lights.
+3. **The streaks**: two blurs of the trace, the first along the screen's vertical (its length by the mirror's sharpness:
+   a dry road long and soft, a wet one shorter, a puddle nearly none), the second short and horizontal, both weighted so
+   the pixels outside the road take nothing from it. The vertical blur is what draws a light's reflection as the long
+   streak of a wet street.
+4. **The composite**: the reflectivity x the blurred reflection added over the frame, after the night's grade and its
+   lights and before the motion blur and the bloom (in the bloom's own break of the scene pass: one end and resume for
+   both). It is added to the resolved picture the bloom reads first, so the reflected lamps glow too, then (MSAA) to the
+   scene pass's samples.
+5. **Lights the trace cannot see**: the rain's light streaks (rain.h `wet_reflection`: head and tail lights, the lamps'
+   heads) stay for the lights above the picture's top or behind the camera (faded in over the top 10 % of the view), and
+   at night on a dry road too, at 0.45 of their wet gain. In the rain with ROAD REFLECTIONS on, the wet road no longer
+   puts its sky mirror into the frame alpha (the reflection draws the sky and the scene in its place).
+
+**Glare** (glarefix, the owner's report: an oncoming car's headlights made a blinding white patch on the wet tunnel
+road): the highlight boost is only for a road that reflects little (it is there so a few per cent of Fresnel do not lose
+the lights): it fades out as the pixel's reflectivity rises from 0.05 to 0.35, so a wet road or a puddle takes a light
+as it is; and the composite adds at most 0.3 frame units per channel (0.5 is the display's white), so a mirrored light
+is a streak on the road, never a patch brighter than white, and what the bloom reads (the reflections are added before
+it) stays bounded. Before, a corona x 7 (held at 1.2) x a wet road's ~0.5-1 reflectivity added up to 2.4 x white, which
+the bloom spread into a blob.
+
+**Sparks** (sparkrefl): a scrape's shower of sparks mirrored in a wet road read as a glare patch, so the short-lived
+additive particles (sparks, the crash's sparks, fire; DrawItem::particle; not the full-screen flash) are mostly kept out
+of the reflection. With ROAD REFLECTIONS on their pipelines also take 16 x their alpha from the frame alpha (blend
+constants, REVERSE_SUBTRACT): a negative mark no game draw writes (the frame alpha is free after the full-screen
+specular). The trace dims a marked hit by up to 90 % and gives it no highlight boost; the composite's alpha is
+MAX(0, the frame alpha), which clears the marks before the 2D stage (whose C = Ad blends read the frame alpha) and keeps
+every other alpha. Off, the effect pipelines are as before.
+
+**Depth**: a frame with ROAD REFLECTIONS takes the scene pass's own depth (§41), as night's frames do, by day too
+(`scene_depth_frame`; its two-target pipelines made at start when the row is on at start): on the RTX 4080 SUPER the day
+frame was cheaper with it than with the depth pre-pass, without the reflections too (4.48 against 4.67 ms at 3440 x 1440).
+With the scene depth off (`scene_depth = 0`, `$B3_SCENE_DEPTH=0`) the pre-pass is drawn, as for the AO.
+
+**Cost** on the owner's RTX 4080 SUPER (native_play.exe offscreen from WSL, 3440 x 1440, MSAA 4, US/C2 polls 11500 and
+13000, the same frame drawn 15 or 31 times per form, interleaved, medians; other jobs on the machine, about +-0.4 ms of
+noise): by day High +0.44 / +0.47 ms, Low +0.45 / +0.50; at night High +0.46..+0.85 (one run -0.48: noise), Low
++0.20..+0.68; in the night rain High -0.29 / +0.53; in the rain by day High 0.00 / +0.87. About 0.5 ms typical, inside the
+1 ms budget. Low costs the same on this card: the fixed parts (the mask's redraw of ~180 ground draws, the composites)
+are the cost here, the trace at half size nearly free; Low's trace (a quarter of the pixels, half the steps: an eighth
+of the work) is for slower cards, where the trace's share is larger. Before the per-level buffers and the scene depth by
+day the same timing gave +1.3..+1.7 ms by day (the pre-pass, and Low / High remaking each other's buffers as the timing
+alternated them).
+
+Tuning (environment, while it is tuned): `B3_ROAD_REFL_DRY`, `B3_ROAD_REFL_WET` (the strengths), `B3_ROAD_REFL_BOOST`,
+`B3_ROAD_REFL_BOOST_NIGHT` (the highlights' boost), `B3_ROAD_REFL_DEBUG=1` (false colour: red the reflectivity, green
+the hits' weight). `B3_ROAD_REFL_ABTIME=N` (diagnostics, native_play's offscreen shots): each shot's frame drawn N times
+with ROAD REFLECTIONS Off, Low and High, interleaved, the medians printed.
+
+## 51. LAMP SHADOWS (nightshadow, 2026-12-10)
+
+At night the cars cast shadows in the pools of the street lamps above them: a car driving under a lamp leaves a dark
+shape on the lit road, falling away from the lamp, and two lamps give two shadows, each filled by the other's light.
+**LAMP SHADOWS** (SETTINGS > GRAPHICS > LIGHTING, after PROP SHADOWS, shown with EXTRAS > NIGHT; ini `lamp_shadows`
+0 Off / 1 Low / 2 High, row id 378; `$B3_LAMP_SHADOWS=0-2` wins) is **Off by default**; PS2 ORIGINAL and LOW set Off.
+With PROP SHADOWS on the props (lamp posts, signs, barriers: PROP SHADOWS' marks) cast too. Night only, with the night
+lights' spot pass (HIGH, ULTRA, MEDIUM). Drawn only: nothing reaches game memory. Off, nothing of it runs and the frame is
+unchanged (the golden record; night's checks).
+
+**Technique: a shadow map per lamp that matters**, reusing SUN SHADOWS' caster pass (§20):
+
+1. **The lamps** (View::night_lamp_shadow_frame, per frame): of this frame's street lamps (the spot pass's 32), those
+   with a car inside their pool's reach (street_range[1] x the lamp's scale, across the ground, below the lamp); the
+   followed car's lamps first (nearest first), then the others by their nearest car; High 6, Low 3. With PROP SHADOWS
+   the lamps nearest the camera fill the rest (their posts cast). **No popping**: a lamp entering the set fades its
+   shadow in over 0.3 s when a tile is free, one leaving fades out and keeps its tile until it is gone; an isolated frame
+   (an offscreen shot, after a cut) takes the set at full strength. Split screen: each view its own set.
+2. **The tiles**: one R32F atlas of 3 x 2 tiles (High 512, Low 256 texels each). Each tile looks down the lamp's pool
+   axis from the lamp, a perspective wide enough for the pool (half angle atan(reach / height), 30-68 degrees), depth
+   0.3 m to height + 15 m. Before the scene pass each tile takes its lamp's casters, drawn by SUN SHADOWS' caster
+   pipelines (light depth + 2 x the gate): the cars within the reach (+ 3 m) and below the lamp (the gate: the traffic
+   fade-in only; a lamp lights covered roads too, so not the sun's sky_open gate), and with PROP SHADOWS the marked
+   props whose bounds reach it.
+3. **The receiver** (shaders/beam.frag, the night lights' spot pass): a lamp with a tile has its pool x (1 - strength
+   0.85 x the shadow x its fade) on ground faces (as the sun's receiver), the shadow a box filter on the tile (3 x 3
+   texels at Low, 5 x 5 at High, bilinear at the edges) compared in metres along the lamp's axis (a bias of 4 cm + 1 %),
+   a caster more than 4-10 m above the receiver faded out (a car on a bridge), the tile's outer 15 % faded (a shadow
+   leaving the tile does not end at a line). The moon shadow, the headlights, the boards and the far tier are
+   unchanged.
+
+**Seen** (live native_play shots at night, dry and rain, US/C2_V2, EU/C2_V1, AS/C2_V1): the followed car's shadow falls
+in the pool behind it as a soft dark shape (the lamps ahead), over the lane paint too; in a sequence every 0.2 s driving
+out of a pool it shrinks and fades smoothly, with no flicker or pop as the set changes. A car's own upward faces (the
+boot under the spoiler) take a little of the shadow, as they would.
+
+**Cost** on the owner's RTX 4080 SUPER (native_play.exe offscreen, 3440 x 1440, MSAA 4, night on US/C2, the frame drawn
+21 or 41 times per form, interleaved, medians, `B3_LAMP_SHADOW_ABTIME=N`): High +0.05..+0.15 ms with 5-6 tiles, +0.68 /
++0.75 at the heaviest poll (13000); Low +0.05..+0.14, +0.44 there; with PROP SHADOWS High +0.39 / +0.44. The atlas is
+made for 512-texel tiles at least, so changing the level makes none again.
+
+## 52. HD pack download (hdpackdl, 2026-12-10)
+
+The launcher's HD Textures page downloads and installs Panda_Venom's Burnout 3: Takedown USA HD Remaster (a PCSX2
+replacement pack) with one button, **Download and install (950 MB)**. The pack is an asset of a GitHub release
+(u0rhs/burnout3-hd-pack, v1); the page keeps the credit ("by Panda_Venom"), the creator's GBAtemp post and Ko-fi page,
+and the creator's own MediaFire download for doing it by hand.
+
+- **The download** (`src/b3launcher/hdpack.h`, `update_net.h https_stream`): HTTPS only; every address on the way
+  (GitHub answers a release asset with a redirect to its file server) is checked against GET MODS' allowed hosts
+  (`getmods::get_checked`) before it is asked. It is written as it comes (never held in memory) into a hidden
+  `.hd-pack-<hash>.7z.part` in the install folder; a stopped download (no connection, Cancel, the launcher closed)
+  continues from there the next time (HTTP Range; a server that sends the whole file again starts it over). Nothing
+  limits the whole transfer; no byte for 60 s stops it.
+- **The check**: the whole file is hashed and must be the SHA-256 the port checked (`hdpack::kSha256`, 996063167
+  bytes); a file that differs is deleted and nothing is unpacked.
+- **The unpack** (`src/b3launcher/sevenzip.h`): the port's own 7z reader, no external tool. The header (plain or LZMA
+  packed) and every CRC are checked; LZMA comes from the LZMA SDK that libchdr bundles (`LzmaDec`), LZMA2's chunks are
+  read on top of it, and a folder is unpacked as a stream (the pack is one solid 2.2 GB folder: only its 16 MB
+  dictionary is in memory). Refused before anything is written: other methods (BCJ, PPMd, ...: named), encryption,
+  links (Unix symbolic links, Windows reparse points), names that are absolute, have a drive or a ':', "..", ".",
+  empty parts, control characters or Windows device names, a name given twice, more than 50000 items or 4 GB.
+- **No partial installs**: free space for the rest of the download and the unpacked pack (plus 256 MB) is checked
+  first; the pack is unpacked into a hidden `.SLUS-21050.partial` folder, then its `SLUS-21050` folder is renamed into
+  place (one there already is moved aside first and removed after); the archive is deleted once the pack is in place
+  (kept when the unpack fails, so the next try skips the download).
+- **Install location**: `<user data>/hd-pack/SLUS-21050` by default, shown on the page; **Change folder...** picks
+  another (launcher.ini `hd_pack_install`; a chosen `SLUS-21050` folder means the folder above it). Once in place the
+  pack is chosen as the HD Textures folder exactly as **Choose folder...** does. With a pack installed or another one
+  chosen, **Download again...** asks first.
+- **Its address**: `hdpack::kUrl` (`https://github.com/u0rhs/burnout3-hd-pack/releases/download/v1/SLUS-21050.7z`;
+  `B3LAUNCHER_HDPACK_URL=<a GitHub https address>` tries another).
+- **Checks**: `make test` runs test_launcher_hdpack (synthetic archives made with Python's lzma,
+  `tests/make_sevenzip_samples.py`, and archives written byte by byte: LZMA, LZMA2 with compressed and stored chunks,
+  Copy, an encoded header; damaged and cut-short archives; every refused name and attribute; the download against a
+  made-up server: redirects, a host off GitHub, plain http, a changed file, a file too large, a stop and its
+  continuation, a server that ignores Range, Cancel, too little space, an archive without a SLUS-21050 folder; the
+  page's words in the six languages). `b3launcher --hdpack-check DIR URL` runs the install path end to end against a
+  GitHub address or a local test server (`http://127.0.0.1:<port>/...`, allowed in this check only): stopped at a
+  tenth, continued (its Range answer), checked, unpacked, the folder left with the pack alone. The --screenshot run
+  draws the page before, during, refused, installed and Download again's question (`hd_pack*.png`).
+
+## 53. HEADLIGHT BEAMS (headbeam, 2026-12-10)
+
+The night's headlights (§17.2: one projected light per car, up to 8, in the spot pass) drew a round cone: a spill 12-34
+degrees and a hot core 3-9 degrees around a beam dipped 2 degrees, x 1 / (1 + (d / 16 m)^2), faded out 45-75 m -- a round
+pool of light just ahead of the car. **HEADLIGHT BEAMS** (SETTINGS > GRAPHICS > LIGHTING, after LAMP SHADOWS, shown with
+EXTRAS > NIGHT; ini `headlight_beams` 0 Classic / 1 Shaped, row id 379; `$B3_HEADLIGHT_BEAMS=0/1` wins) is **Classic by
+default** (the round cone, as before: the golden and night's checks unchanged); PS2 ORIGINAL and LOW set Classic.
+
+**Shaped** draws a low beam's pattern in each lamp's own frame (the car's level axis and its right side; beam.frag
+`shaped_e`): h the angle across the car's axis, v up / down from its level (degrees):
+- a soft horizontal **cut-off** at v = -0.3 degrees over 2.4 degrees: above it only a stray 20 % of the spread (a lamp's
+  glass scatters a little; near objects above the line still catch some light), so walls and cars inside the fan are
+  lit and what is above the line is not;
+- a **hotspot** just below the cut-off (v = -1 degree, sigma 7 degrees across, 2.2 up / down, gain 6.5) and a wide
+  **spread** (sigma 26 degrees across, 6.5 up / down, gain 2.8), each a Gaussian;
+- ramped in over the first 0.5-3 m (no hot ring on the bumper); the falloff 1 / (1 + (d / 28 m)^2), faded out 70-110 m.
+
+**Reach**: from a lamp about 0.6 m up, the hotspot 1 degree below the level reaches the road ~35-40 m ahead and the
+cut-off's edge lies far beyond, so the fade (70-110 m) ends the beam, not the cut-off: at 150 mph (67 m/s) the bright
+part is ~0.6-1.2 s ahead and the lit road ~1.6 s, against the Classic pool's 45-75 m fade with its brightest part 5-15 m
+ahead. No left / right kick-up (the routes drive on both sides): the pattern is symmetric. The values are NightLook::beam
+(`$B3_BEAM_SHAPE` = hotspot v, cut-off v, its softness, hotspot sigma h, sigma v, spread sigma h, sigma v, hotspot gain,
+spread gain, d0, fade start, fade end, stray share).
+
+**HEADLIGHT DAMAGE** (§17.2.1) works as with Classic: one lamp out halves the beam's gain and moves the source to the side
+still lit (kLampSideOffset), so the fan dims and leans to that side; both out, no beam. The players' beams stay 1.5 x,
+the traffic's fades, the facing term and the wet glints are the Classic's; the presets without the spot pass (the
+ground quads, light.frag) are unchanged.
+
+**Cost** on the owner's RTX 4080 SUPER (native_play.exe offscreen, 3440 x 1440, MSAA 4, US/C2 night, the frame drawn 31
+times per form, interleaved, medians, `B3_BEAM_ABTIME=N`): Shaped against Classic +0.09 ms with 6 lamps, +0.16 / +0.09 with
+8 (the spot pass shades the whole view for Shaped: the fan is wider than the Classic cone's screen rectangle).
+
+## 54. LAMP HAZE (lamphaze, 2026-12-10)
+
+At night the air glows softly round the street lamps: a halo round each head and, in the rain, a soft cone of light down
+to the road. **LAMP HAZE** (SETTINGS > GRAPHICS > LIGHTING, after HEADLIGHT BEAMS, shown with EXTRAS > NIGHT; ini
+`lamp_haze` 0 Off / 1 Low / 2 High, row id 386; `$B3_LAMP_HAZE=0-2` wins) is **Off by default**; PS2 ORIGINAL and LOW set
+Off. Night only, with the night lights' spot pass; never by day. Drawn only. Off, nothing of it runs (the golden; night's
+checks).
+
+**Technique: single scattering per lamp in closed form, in screen space** (shaders/haze.frag). At the night pass's break
+(where the depth is resolved for the spot pass) a pass at half the frame's size (Low: a quarter) takes, per pixel, the
+view ray from the camera to the surface the depth holds (the sky: 150 m), and for each of the spot pass's street lamps
+(High: up to 32; Low: the nearest 8) the light the air scatters towards the eye along it: the integral of 1 / r^2 over
+the ray, (atan((T - c) / h) - atan(-c / h)) / h with h the ray's nearest distance to the lamp and c where along the ray
+-- the classic airlight solution, a few ALU per lamp, no marching. Weighted by:
+- the lamp's downward cone at that nearest point (its pool's cone; 8 % outside it): a cone of light under the lamp and a
+  dim halo round the head;
+- a forward-scatter phase (Henyey-Greenstein, g 0.6): looking towards a lamp brighter than past it;
+- the wet air's extinction, exp(-0.18 h - 0.015 c): the light fades over its way from the lamp to the ray and from there
+  to the eye, so a street of lamps glows round each, not as one wash along it;
+- the lamp's reach (1.1 x its height: the cone down to the road) and its tint.
+The sum x the density (the rain's 1; the dry night's 0.15; inside a tunnel -- no rain falls there -- towards the dry
+night's by the tunnel's signal) x the gain 1.5, held softly at 0.3 frame units per pixel (s / (1 + s / cap)): a tunnel's
+many lamps never fill it with fog, and the owner's earlier dislike of an orange haze over the map (§35.9) stays
+answered: the haze is local to each lamp. The ray ends at the depth, so a building hides a lamp's haze and a car cuts
+its cone. Upsampled (bilinear) and added after the night's grade, lights and fixtures, before the coronas and the bloom.
+Tuning: `$B3_LAMP_HAZE_SHAPE` = rain density, dry density, gain, cap. `B3_LAMP_HAZE_ABTIME=N` (diagnostics): each night
+shot drawn N times Off / Low / High, interleaved, the medians printed.
+
+**Seen** (live native_play shots, night dry and rain, US/C2_V2, EU/C2_V1, AS/C2_V1): in the rain each lamp a soft halo and
+a faint cone down to the road, the dry night only a faint halo; in AS/C2's tunnel in the rain nothing changes (no fog).
+**Cost** on the owner's RTX 4080 SUPER (native_play.exe offscreen, 3440 x 1440, MSAA 4, US/C2 night rain, 31 interleaved
+redraws, medians): High +0.18..+0.29 ms, Low +0.06..+0.14.
 
 ## Order (the first plan, 2026-11-01; kept as history)
 

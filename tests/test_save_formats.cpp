@@ -14,6 +14,7 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
+#include <thread>
 
 #include <sys/wait.h>
 #include <unistd.h>
@@ -332,6 +333,31 @@ TEST(replace_file_keeps_the_old_one) {
     // not UTF-8: read as Latin-1, never a throw
     CHECK(b3io::u8string(b3io::u8path("caf\xE9")) == "caf\xC3\xA9");
     CHECK(b3io::latin1_to_utf8("\xC9") == "\xC3\x89");
+}
+
+// i25lang review: a temporary name no other process (or call) picks, beside the file, and a replace through it
+TEST(tmp_unique_names) {
+    const fs::path p = fs::path("build") / "test_save_formats.d" / "tmpu" / "GLOBALFR.BIN";
+    std::error_code ec;
+    fs::remove_all(p.parent_path(), ec);
+    fs::create_directories(p.parent_path());
+    const fs::path a = b3io::tmp_unique(p), b = b3io::tmp_unique(p);
+    CHECK(a != b);
+    CHECK(a.parent_path() == p.parent_path() && b.parent_path() == p.parent_path());
+    CHECK(a.filename().string().rfind("GLOBALFR.BIN.", 0) == 0 && a.extension() == ".tmp");
+    CHECK(a != b3io::tmp_beside(p));
+    // two writers at once, each through its own name: the file is one of the two whole, nothing left beside it
+    const std::string one(4096, '1'), two(4096, '2');
+    std::thread t1([&] { for (int i = 0; i < 50; ++i) { const fs::path t = b3io::tmp_unique(p); if (b3io::write_synced(t, one, nullptr, false)) b3io::commit_replace(t, p, nullptr, false); } });
+    std::thread t2([&] { for (int i = 0; i < 50; ++i) { const fs::path t = b3io::tmp_unique(p); if (b3io::write_synced(t, two, nullptr, false)) b3io::commit_replace(t, p, nullptr, false); } });
+    t1.join();
+    t2.join();
+    std::ifstream in(p, std::ios::binary);
+    const std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK(got == one || got == two);
+    int files = 0;
+    for (const auto& e : fs::directory_iterator(p.parent_path())) (void)e, ++files;
+    CHECK(files == 1);
 }
 
 TEST(failed_save_keeps_the_backups) {

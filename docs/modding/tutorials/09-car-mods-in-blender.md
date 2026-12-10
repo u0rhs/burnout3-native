@@ -25,7 +25,8 @@ What you will do:
 8. see it in the game.
 
 You need Blender 4.2 or newer (checked with 4.2.23 LTS), `b3modtool` ([tutorial 01](01-replace-a-texture.md#1-get-b3modtool)) and the add-on's
-zip, `b3_car_tools.zip`: it is in the port's release beside `b3modtool`, or `make blender-addon` builds it from the
+zip, `b3_car_tools.zip`: it is in the port's release, in the `Blender add-on` folder (on a Mac: inside the app,
+`Contents/Resources/Blender add-on`; don't unzip it, Blender installs the zip itself), or `make blender-addon` builds it from the
 source (`build/b3_car_tools.zip`). In the examples `<disc>` is your disc: its folder or the disc image.
 
 ## 1. Install the add-on

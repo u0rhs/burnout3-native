@@ -45,6 +45,9 @@ const Key kKeys[] = {
     {"render_scale", nullptr, &Settings::render_scale, 50, 200},     // effects2; perf4: above 100 supersampled
     {"upscaling", nullptr, &Settings::upscaling, 0, 1},              // 1.1
     {"dither", &Settings::dither, nullptr, 0, 0},
+    {"ps2_output", &Settings::ps2_output, nullptr, 0, 0},   // ps2out
+    {"ps2_texture_lod", &Settings::ps2_texture_lod, nullptr, 0, 0},   // texlod
+    {"ps2_reflection_map", &Settings::ps2_reflection_map, nullptr, 0, 0},   // spheremap
     {"hd_textures", &Settings::hd_textures, nullptr, 0, 0},
     {"xbox_textures", &Settings::xbox_textures, nullptr, 0, 0},   // xboximport
     {"hd_texture_memory", nullptr, &Settings::hd_texture_memory, 0, 2},   // texpack
@@ -60,6 +63,7 @@ const Key kKeys[] = {
     {"sun", &Settings::sun, nullptr, 0, 0},
     {"coronas", &Settings::coronas, nullptr, 0, 0},
     {"whole_track", &Settings::whole_track, nullptr, 0, 0},
+    {"traffic_distance", nullptr, &Settings::traffic_distance, 0, 1},   // trafficfar
     {"motion_blur", &Settings::motion_blur, nullptr, 0, 0},
     {"radial_blur", nullptr, &Settings::radial_blur, 0, 100},
     {"bloom", &Settings::bloom, nullptr, 0, 0},
@@ -119,6 +123,10 @@ const Key kKeys[] = {
     {"tunnel_lights", nullptr, &Settings::tunnel_lights, 0, 3},           // nightfix, xboxglow (drawn only; 3 read as 2)
     {"road_arrows", nullptr, &Settings::road_arrows, 0, 1},               // arrowglow (drawn only, night only)
     {"window_light", nullptr, &Settings::window_light, 0, 4},             // windowtint (drawn only, night only)
+    {"road_reflections", nullptr, &Settings::road_reflections, 0, 2},     // roadrefl (drawn only; High by default)
+    {"lamp_shadows", nullptr, &Settings::lamp_shadows, 0, 2},             // nightshadow (drawn only, night only)
+    {"headlight_beams", nullptr, &Settings::headlight_beams, 0, 1},       // headbeam (drawn only, night only)
+    {"lamp_haze", nullptr, &Settings::lamp_haze, 0, 2},                   // lamphaze (drawn only, night only)
     {"weather", nullptr, &Settings::weather, 0, 1},                       // weather (drawn only)
     {"rain_volume", nullptr, &Settings::rain_volume, 0, 200},              // weather (the rain's sound)
     {"fps_view", nullptr, &Settings::fps_view, 0, 3},                     // fpsoverlay2
@@ -275,6 +283,7 @@ Settings with_preset(Settings s, Preset p) {
     s.render_scale = d.render_scale;
     s.filter = d.filter;
     s.car_detail_highest = d.car_detail_highest;
+    s.traffic_distance = d.traffic_distance;   // trafficfar (PS2 ORIGINAL, LOW, MEDIUM below: the game's)
     s.car_reflections = d.car_reflections;
     s.reflect_distance = d.reflect_distance;   // reflect2: the game's map (ULTRA below)
     s.reflect_detail = d.reflect_detail;
@@ -288,6 +297,9 @@ Settings with_preset(Settings s, Preset p) {
     s.bloom_level = d.bloom_level;
     s.post_pc = d.post_pc;
     s.hud_filter = d.hud_filter;   // issue #24
+    s.ps2_output = d.ps2_output;   // issue #24 (ps2out)
+    s.ps2_texture_lod = d.ps2_texture_lod;   // issue #24 (texlod)
+    s.ps2_reflection_map = d.ps2_reflection_map;   // issue #24 (spheremap)
     s.scrapes = true;
     s.sparks = d.sparks;
     s.popcorn = d.popcorn;
@@ -299,11 +311,20 @@ Settings with_preset(Settings s, Preset p) {
         s.bloom_level = 2;       // bloom2: the game's own bloom strength
         s.hud_filter = 1;        // issue #24: the HUD scaled as the PS2 does
         s.radial_blur = 100;     // issue #24: the game's own radial blur (the other presets keep the PC's half strength)
+        s.ps2_output = true;     // issue #24 (ps2out): the PS2's 15-bit output with the game's dither
+        s.ps2_texture_lod = true;   // issue #24 (texlod): the track's textures at the PS2's mip levels
+        s.ps2_reflection_map = true;   // issue #24 (spheremap): the cars' reflections through the game's sphere map
         s.filter = Filter::kBilinear;
         s.post_pc = false;
         s.whole_track = false;
         s.sun_shadows = false;   // sunshadow: a remaster feature (the other presets leave the row as it is)
         s.tunnel_lights = 0;     // nightfix: TUNNEL LIGHTS Game, the PS2's look (the other presets leave it)
+        s.road_reflections = 0;  // roadrefl: a remaster feature (the other presets leave it)
+        s.lamp_shadows = 0;      // nightshadow: likewise
+        s.headlight_beams = 0;   // headbeam: Classic, the round cone
+        s.car_detail_highest = false;   // trafficfar: the game's LOD switches and traffic distance
+        s.traffic_distance = 0;
+        s.lamp_haze = 0;         // lamphaze: off
         break;
     case Preset::kLow:      // weak GPUs: no AA, no full-screen passes
         s.msaa = 1;
@@ -318,6 +339,12 @@ Settings with_preset(Settings s, Preset p) {
         s.sparks = kLevelLow;        // effects2: a quarter of the sparks and of the crash debris
         s.popcorn = kLevelLow;
         s.sun_shadows = false;       // sunshadow: the extra pass is for faster cards
+        s.road_reflections = 0;      // roadrefl: its passes are for faster cards
+        s.lamp_shadows = 0;          // nightshadow: likewise
+        s.headlight_beams = 0;       // headbeam: Classic
+        s.car_detail_highest = false;   // trafficfar
+        s.traffic_distance = 0;
+        s.lamp_haze = 0;             // lamphaze: off
         break;
     case Preset::kMedium:
         s.msaa = 2;
@@ -325,6 +352,8 @@ Settings with_preset(Settings s, Preset p) {
         s.post_pc = false;
         s.sparks = kLevelMedium;     // effects2: half of them
         s.popcorn = kLevelMedium;
+        s.car_detail_highest = false;   // trafficfar
+        s.traffic_distance = 0;
         break;
     case Preset::kHigh:
         break;
@@ -457,6 +486,16 @@ Settings from_ini(std::string_view text, std::vector<std::string>* warnings, int
     // version 1..3 -> 4 (extras): the CUSTOM / BETA series were there whenever their folder held cars: -1 until the folder
     // is looked at (resolve_extra_cars)
     if (version > 0 && version < 4) s.extra_custom_cars = s.extra_beta_cars = -1;
+    // version 1..4 -> 5 (1.5.2): CAR DETAIL was written false because the game's LODs were the default; Highest is the
+    // default now, so an updated player gets it once. A player on PS2 ORIGINAL, LOW or MEDIUM keeps that preset (with the
+    // game's TRAFFIC DISTANCE, a key those files never had); a version 5 file's false is the player's own choice
+    if (version > 0 && version < 5 && !s.car_detail_highest) {
+        Settings g = s;
+        g.traffic_distance = 0;
+        const Preset p = matching_preset(g);
+        if (p == Preset::kPs2 || p == Preset::kLow || p == Preset::kMedium) s = g;
+        else s.car_detail_highest = true;
+    }
     if (s.tunnel_lights == 3) s.tunnel_lights = 2;   // xboxglow: the withdrawn Xbox all lamps reads as Xbox
     s.stick_dead_zone -= s.stick_dead_zone % 2;      // deadzone: the page's steps (25 -> 24): the row shows what is applied
     if (version_out) *version_out = version;

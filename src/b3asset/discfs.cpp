@@ -974,19 +974,22 @@ std::mutex g_list_m;
 std::unordered_map<std::string, std::shared_ptr<const Listing>> g_lists;
 std::atomic<bool> g_static_folders{false};
 
-std::shared_ptr<const Listing> host_listing(const fs::path& dir) {
+// `cached` (if given) says whether the listing came from the cache. `fresh`: list the folder again whatever its time says.
+std::shared_ptr<const Listing> host_listing(const fs::path& dir, bool* cached = nullptr, bool fresh = false) {
     const std::string key = normal(dir);
-    if (g_static_folders.load(std::memory_order_relaxed)) {   // (the folders do not change in this run: no check)
+    if (cached) *cached = true;
+    if (!fresh && g_static_folders.load(std::memory_order_relaxed)) {   // (the folders do not change in this run)
         std::lock_guard<std::mutex> l(g_list_m);
         if (const auto it = g_lists.find(key); it != g_lists.end()) return it->second;
     }
     std::error_code ec;
     const fs::file_time_type mt = fs::last_write_time(dir, ec);
-    if (!ec) {
+    if (!ec && !fresh) {
         std::lock_guard<std::mutex> l(g_list_m);
         const auto it = g_lists.find(key);
         if (it != g_lists.end() && it->second->mtime == mt) return it->second;
     }
+    if (cached) *cached = false;
     auto out = std::make_shared<Listing>();
     out->mtime = mt;
     std::error_code lec;
@@ -1023,16 +1026,27 @@ fs::path resolve_disc(const fs::path& dir, const std::vector<std::string>& comps
         }
         // a host folder: its own listing (as the platform always matched the extracted disc; perf15: kept)
         fs::path match;
-        bool found = false, match_file = false;
-        const std::shared_ptr<const Listing> listing = host_listing(cur);
-        for (const ListEntry& e : listing->entries) {
-            if (!ieq(e.name, comp)) continue;
-            if (found) return {};   // ambiguous
-            match = e.path;
-            match_file = e.file;
-            found = true;
+        bool found = false, ambiguous = false, match_file = false, cached = false;
+        std::shared_ptr<const Listing> listing = host_listing(cur, &cached);
+        const auto find = [&] {
+            found = ambiguous = false;
+            for (const ListEntry& e : listing->entries) {
+                if (!ieq(e.name, comp)) continue;
+                if (found) { ambiguous = true; return; }
+                match = e.path;
+                match_file = e.file;
+                found = true;
+            }
+        };
+        find();
+        // A name the kept listing does not have, in a run whose folders may change (the launcher, the replay tool):
+        // the folder is listed again once. On FAT32 / exFAT / HFS+ a file copied in may leave the folder's time as it
+        // was, and the kept listing would say "missing" until the process restarts.
+        if ((!found || ambiguous) && cached && !g_static_folders.load(std::memory_order_relaxed)) {
+            listing = host_listing(cur, nullptr, true);
+            find();
         }
-        if (!listing->ok || !found) return {};
+        if (!listing->ok || !found || ambiguous) return {};
         cur = match;
         if (c + 1 < comps.size() && match_file) {   // an image inside the folder (perf15: the listing's type, no stat)
             img = mount(cur);

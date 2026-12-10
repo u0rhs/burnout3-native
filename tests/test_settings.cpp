@@ -46,7 +46,8 @@ TEST(defaults_are_main_and_the_high_preset) {
     const Settings d{};
     // main before settings1: MSAA 4, anisotropy 16, interpolation, wide HUD, every effect, radial 0.5, PC post, game LODs
     CHECK(d.msaa == 4 && d.filter == Filter::kAniso16 && d.interpolation && d.hud_wide && !d.vsync && d.frame_cap == b3settings::kFrameCapAuto);
-    CHECK(d.motion_blur && d.bloom && d.post_pc && d.radial_blur == 50 && !d.car_detail_highest && d.damage && d.glass_damage);
+    // trafficfar (2026-12-10): CAR DETAIL Highest and TRAFFIC DISTANCE Far by default (High, ULTRA)
+    CHECK(d.motion_blur && d.bloom && d.post_pc && d.radial_blur == 50 && d.car_detail_highest && d.traffic_distance == 1 && d.damage && d.glass_damage);
     CHECK(d.fov == 0 && d.fps_view == 0 && d.fps_corner == 0 && !d.fullscreen);
     CHECK(d.fe_layout == 2 && d.movie_fill && d.latency == 0 && d.lead == -1 && d.frames_in_flight == -1);   // fe3 / lat1 defaults, auto
     CHECK(d.whole_track && d.pause_unfocused);   // mac5: the whole track drawn; the native game holds unfocused
@@ -54,6 +55,37 @@ TEST(defaults_are_main_and_the_high_preset) {
     CHECK(matching_preset(d) == Preset::kHigh);
     CHECK(with_preset(d, Preset::kHigh) == d);
     CHECK(!with_preset(d, Preset::kPs2).whole_track && with_preset(d, Preset::kLow).whole_track);   // PS2 streaming: PS2 only
+}
+
+TEST(trafficfar_car_detail_and_traffic_distance) {
+    // trafficfar: CAR DETAIL Highest and TRAFFIC DISTANCE Far on High (the defaults) and ULTRA; the game's on PS2 ORIGINAL,
+    // LOW and MEDIUM; in the file; the TRAFFIC DISTANCE row (743) after DRAW DISTANCE, translated; safe mode the game's
+    const Settings d{};
+    for (Preset p : {Preset::kPs2, Preset::kLow, Preset::kMedium}) {
+        const Settings w = with_preset(d, p);
+        CHECK(!w.car_detail_highest && w.traffic_distance == 0 && matching_preset(w) == p);
+    }
+    for (Preset p : {Preset::kHigh, Preset::kUltra}) {
+        const Settings w = with_preset(with_preset(d, Preset::kLow), p);
+        CHECK(w.car_detail_highest && w.traffic_distance == 1);
+    }
+    Settings g = d;
+    g.traffic_distance = 0;
+    CHECK(from_ini(to_ini(g)).traffic_distance == 0 && from_ini("traffic_distance = 7\n").traffic_distance == 1);
+    CHECK(matching_preset(g) == Preset::kCustom);
+    int seen = 0;
+    for (const Tab& t : build_content(d, Env{true}).tabs)
+        for (std::size_t k = 0; k < t.rows.size(); ++k)
+            if (t.rows[k].id == 743) {
+                ++seen;
+                const Row& r = t.rows[k];
+                CHECK(r.label == "TRAFFIC DISTANCE" && t.label == "GRAPHICS" && r.value == 1 && r.values.size() == 2 && k > 0 &&
+                      t.rows[k - 1].label == "DRAW DISTANCE");
+                Settings x;
+                CHECK(apply_edit(x, Edit{r.id, 0, 0, false}) && x.traffic_distance == 0);
+                for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"}) CHECK(translate_text(r.description, code) != r.description);
+            }
+    CHECK(seen == 1);
 }
 
 TEST(car_reflections_default_enhanced_and_original_in_the_ps2_and_low_presets) {
@@ -397,6 +429,42 @@ TEST(dither_row) {
                 CHECK(apply_edit(x, Edit{r.id, 1, 0, false}) && x.dither);
             }
     CHECK(found);
+}
+
+TEST(ps2_fidelity_rows) {
+    // issue #24 (ps2out / texlod / spheremap): OUTPUT (740, GRAPHICS > IMAGE after DITHER), DISTANT TEXTURES (741, after
+    // TEXTURE FILTERING), REFLECTION MAP (742, CAR > CAR LOOK after REFLECTION RESOLUTION): PC by default, PS2 ORIGINAL sets
+    // all three to PS2, every other preset back to PC; in the file; translated
+    const Settings d{};
+    CHECK(!d.ps2_output && !d.ps2_texture_lod && !d.ps2_reflection_map);
+    const Settings p = with_preset(d, Preset::kPs2);
+    CHECK(p.ps2_output && p.ps2_texture_lod && p.ps2_reflection_map && matching_preset(p) == Preset::kPs2);
+    for (Preset q : {Preset::kLow, Preset::kMedium, Preset::kHigh, Preset::kUltra}) {
+        const Settings w = with_preset(p, q);
+        CHECK(!w.ps2_output && !w.ps2_texture_lod && !w.ps2_reflection_map);
+    }
+    CHECK(from_ini(to_ini(p)).ps2_output && from_ini(to_ini(p)).ps2_texture_lod && from_ini(to_ini(p)).ps2_reflection_map);
+    CHECK(!from_ini(to_ini(d)).ps2_output);
+    const struct { const char* label; std::uint32_t id; const char* tab; const char* before; } rows[] = {
+        {"OUTPUT", 740, "GRAPHICS", "DITHER"}, {"DISTANT TEXTURES", 741, "GRAPHICS", "TEXTURE FILTERING"},
+        {"REFLECTION MAP", 742, "CAR", "REFLECTION RESOLUTION"}};
+    for (const auto& want : rows) {
+        int seen = 0;
+        for (const Tab& t : build_content(Settings{}, Env{true}).tabs)
+            for (std::size_t k = 0; k < t.rows.size(); ++k) {
+                const Row& r = t.rows[k];
+                if (r.id != want.id) continue;
+                ++seen;
+                CHECK(r.label == want.label && t.label == want.tab && r.value == 0 && r.values.size() == 2 && k > 0 &&
+                      t.rows[k - 1].label == want.before);
+                Settings x;
+                CHECK(apply_edit(x, Edit{r.id, 1, 0, false}));
+                CHECK(x.ps2_output == (want.id == 740) && x.ps2_texture_lod == (want.id == 741) && x.ps2_reflection_map == (want.id == 742));
+                for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"})
+                    CHECK(translate_text(r.description, code) != r.description);
+            }
+        CHECK(seen == 1);
+    }
 }
 
 TEST(bloom_level_row) {
@@ -1806,7 +1874,7 @@ TEST(extras_older_install_extra_cars) {
     Settings r = s;
     CHECK(resolve_extra_cars(r, true, false) && r.extra_custom_cars == 1 && r.extra_beta_cars == 0);
     CHECK(!resolve_extra_cars(r, false, true) && r.extra_custom_cars == 1 && r.extra_beta_cars == 0);   // once only
-    CHECK(to_ini(r).find("extra_custom_cars = 1") != std::string::npos && to_ini(r).find("version = 4") != std::string::npos);
+    CHECK(to_ini(r).find("extra_custom_cars = 1") != std::string::npos && to_ini(r).find("version = 5") != std::string::npos);
     std::vector<std::string> w;
     CHECK(from_ini("extra_custom_cars = 2\n", &w).extra_custom_cars == 0 && w.size() == 1);
 }
@@ -1843,7 +1911,7 @@ TEST(ini_versions_every_step) {
 TEST(ini_version_2_series_shoulders_on) {
     // 2026-11-23: the ini's version 1 -> 2. A version 1 file wrote series_shoulders = 0 only because 0 was the default:
     // read as 1. A version 2 file's 0 is the player's Off; a file without `version` (by hand, a test's) as it says.
-    CHECK(kIniVersion == 4 && to_ini(Settings{}).find("\nversion = 4\n") != std::string::npos);
+    CHECK(kIniVersion == 5 && to_ini(Settings{}).find("\nversion = 5\n") != std::string::npos);
     CHECK(from_ini("version = 1\nseries_shoulders = 0\n").series_shoulders == 1);
     CHECK(from_ini("version = 1\nseries_shoulders = 1\n").series_shoulders == 1);
     CHECK(from_ini("version = 1\n").series_shoulders == 1);
@@ -1855,12 +1923,39 @@ TEST(ini_version_2_series_shoulders_on) {
     old.msaa = 8;
     old.ghost = 1;
     std::string text = to_ini(old);
-    text.replace(text.find("version = 4"), 11, "version = 1");
+    text.replace(text.find("version = 5"), 11, "version = 1");
     Settings want = old;
     want.series_shoulders = 1;
     want.extra_custom_cars = want.extra_beta_cars = -1;   // extras: a version 1 / 2 file's extra cars wait for their folders
     std::vector<std::string> w;
     CHECK(from_ini(text, &w) == want && w.empty());
+}
+
+TEST(ini_version_5_car_detail_highest_once) {
+    // 1.5.2: the ini's version 4 -> 5. An older file's car_detail_highest = false was the old default: read as Highest
+    // (once; a version 5 file's false is kept). A player on PS2 ORIGINAL / LOW / MEDIUM keeps the preset (with the game's
+    // TRAFFIC DISTANCE); a file without `version` as it says
+    for (int v : {1, 2, 3, 4}) {
+        const std::string head = "version = " + std::to_string(v) + "\n";
+        const Settings s = from_ini(head + "car_detail_highest = false\n");
+        CHECK(s.car_detail_highest && s.traffic_distance == 1);
+        CHECK(from_ini(head + "car_detail_highest = true\n").car_detail_highest);
+    }
+    CHECK(!from_ini("version = 5\ncar_detail_highest = false\n").car_detail_highest);
+    CHECK(!from_ini("car_detail_highest = false\n").car_detail_highest);
+    for (Preset p : {Preset::kPs2, Preset::kLow, Preset::kMedium}) {
+        std::string text = to_ini(with_preset(Settings{}, p));
+        text.replace(text.find("version = 5"), 11, "version = 4");
+        text.erase(text.find("traffic_distance = 0\n"), 21);   // 1.5.1's file: no TRAFFIC DISTANCE
+        const Settings s = from_ini(text);
+        CHECK(!s.car_detail_highest && s.traffic_distance == 0 && matching_preset(s) == p);
+    }
+    Settings mine;   // a 1.5.1 player on High with the game's LODs: High now
+    mine.car_detail_highest = false;
+    std::string text = to_ini(mine);
+    text.replace(text.find("version = 5"), 11, "version = 4");
+    text.erase(text.find("traffic_distance = 1\n"), 21);
+    CHECK(from_ini(text) == Settings{} && matching_preset(from_ini(text)) == Preset::kHigh);
 }
 
 TEST(series_shoulders_row) {
@@ -1977,7 +2072,7 @@ TEST(stats_signals_parts_rows) {
         CHECK(w.car_stats == 0 && w.turn_signals == 1 && w.road_rage_parts == 1);
     }
     const struct { const char* label; std::uint32_t id; int def; const char* before; } rows[] = {
-        {"CAR STATS", 490, 1, "CAR SERIES ON L1 / R1"}, {"TURN SIGNALS", 491, 0, "REFLECTION RESOLUTION"}, {"ROAD RAGE PARTS", 492, 0, "DEFORMATION"}};
+        {"CAR STATS", 490, 1, "CAR SERIES ON L1 / R1"}, {"TURN SIGNALS", 491, 0, "REFLECTION MAP"}, {"ROAD RAGE PARTS", 492, 0, "DEFORMATION"}};
     for (const auto& want : rows)
         for (const Env& env : {Env{true}, Env{false}}) {
             int seen = 0;
@@ -3412,6 +3507,160 @@ TEST(tunnel_lights_row) {
     CHECK(from_ini(to_ini(s)).tunnel_lights == 1);
     CHECK(with_preset(s, Preset::kPs2).tunnel_lights == 0 && with_preset(s, Preset::kHigh).tunnel_lights == 1);
     CHECK(matching_preset(Settings{}) == Preset::kHigh);
+}
+
+TEST(road_reflections_row) {
+    // roadrefl (remaster-features §50): GRAPHICS > WORLD's ROAD REFLECTIONS Off / Low / High (id 377, ini `road_reflections`
+    // 0-2), High by default (the owner's, 2026-12-10), after ROAD SHINE; PS2 ORIGINAL and LOW set Off, the other presets
+    // leave it; translated in every language
+    Settings s;
+    CHECK(s.road_reflections == 2);
+    const Content c = build_content(s, Env{true});
+    const Row* row = nullptr;
+    for (const Tab& t : c.tabs)
+        for (std::size_t k = 0; k < t.rows.size(); ++k)
+            if (t.rows[k].label == "ROAD REFLECTIONS") {
+                row = &t.rows[k];
+                CHECK(t.label == "GRAPHICS" && k > 0 && t.rows[k - 1].label == "ROAD SHINE");
+            }
+    CHECK(row != nullptr);
+    if (!row) return;
+    CHECK(row->id == 377 && row->kind == RowKind::kChoice && row->value == 2);
+    CHECK(row->values == std::vector<std::string>({"Off", "Low", "High"}));
+    Settings e;
+    for (std::size_t v = 0; v < 3; ++v) {
+        CHECK(apply_edit(e, Edit{row->id, v, 0, false}) && e.road_reflections == int(v));
+        CHECK(from_ini(to_ini(e)).road_reflections == int(v));
+    }
+    CHECK(from_ini("road_reflections = 3\n").road_reflections == 2);   // out of range: the default
+    CHECK(from_ini("").road_reflections == 2);                          // (an ini without the key: the default)
+    CHECK(with_preset(e, Preset::kPs2).road_reflections == 0 && with_preset(e, Preset::kLow).road_reflections == 0);
+    CHECK(with_preset(e, Preset::kHigh).road_reflections == 2 && with_preset(e, Preset::kUltra).road_reflections == 2);
+    CHECK(matching_preset(Settings{}) == Preset::kHigh);
+    for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"})
+        for (const std::string& m : untranslated(c, code)) {
+            const bool ours = m.find("ROAD REFLECTIONS") != std::string::npos || m.find("mirrors the cars") != std::string::npos ||
+                              m.find("long streaks") != std::string::npos || m.find("softer reflection") != std::string::npos;
+            if (ours) std::printf("  %s lacks: %s\n", code, m.c_str());
+            CHECK(!ours);
+        }
+}
+
+TEST(lamp_shadows_row) {
+    // nightshadow (remaster-features §51): GRAPHICS > LIGHTING's LAMP SHADOWS Off / Low / High (id 378, ini `lamp_shadows` 0-2),
+    // Off by default; with EXPERIMENTAL NIGHT only, after PROP SHADOWS; PS2 ORIGINAL and LOW set Off, the other presets
+    // leave it; translated in every language
+    Settings s;
+    CHECK(s.lamp_shadows == 0);
+    for (const Tab& t : build_content(s, Env{true}).tabs)
+        for (const Row& r : t.rows) CHECK(r.label != "LAMP SHADOWS");
+    s.extra_night = true;
+    const Content c = build_content(s, Env{true});
+    const Row* row = nullptr;
+    for (const Tab& t : c.tabs)
+        for (std::size_t k = 0; k < t.rows.size(); ++k)
+            if (t.rows[k].label == "LAMP SHADOWS") {
+                row = &t.rows[k];
+                CHECK(t.label == "GRAPHICS" && k > 0 && t.rows[k - 1].label == "PROP SHADOWS");
+            }
+    CHECK(row != nullptr);
+    if (!row) return;
+    CHECK(row->id == 378 && row->kind == RowKind::kChoice && row->value == 0);
+    CHECK(row->values == std::vector<std::string>({"Off", "Low", "High"}));
+    Settings e;
+    for (std::size_t v = 0; v < 3; ++v) {
+        CHECK(apply_edit(e, Edit{row->id, v, 0, false}) && e.lamp_shadows == int(v));
+        CHECK(from_ini(to_ini(e)).lamp_shadows == int(v));
+    }
+    CHECK(from_ini("lamp_shadows = 3\n").lamp_shadows == 0);   // out of range: the default
+    CHECK(with_preset(e, Preset::kPs2).lamp_shadows == 0 && with_preset(e, Preset::kLow).lamp_shadows == 0);
+    CHECK(with_preset(e, Preset::kHigh).lamp_shadows == 2 && with_preset(e, Preset::kUltra).lamp_shadows == 2);
+    CHECK(matching_preset(Settings{}) == Preset::kHigh);
+    for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"})
+        for (const std::string& m : untranslated(c, code)) {
+            const bool ours = m.find("LAMP SHADOWS") != std::string::npos || m.find("street lamps above") != std::string::npos ||
+                              m.find("lamp posts and signs") != std::string::npos || m.find("fewer lamps") != std::string::npos;
+            if (ours) std::printf("  %s lacks: %s\n", code, m.c_str());
+            CHECK(!ours);
+        }
+}
+
+TEST(headlight_beams_row) {
+    // headbeam (remaster-features §53): GRAPHICS > LIGHTING's HEADLIGHT BEAMS Classic / Shaped (id 379, ini `headlight_beams`
+    // 0-1), Classic by default; with EXPERIMENTAL NIGHT only, after LAMP SHADOWS; PS2 ORIGINAL and LOW set Classic, the
+    // other presets leave it; translated in every language
+    Settings s;
+    CHECK(s.headlight_beams == 0);
+    for (const Tab& t : build_content(s, Env{true}).tabs)
+        for (const Row& r : t.rows) CHECK(r.label != "HEADLIGHT BEAMS");
+    s.extra_night = true;
+    const Content c = build_content(s, Env{true});
+    const Row* row = nullptr;
+    for (const Tab& t : c.tabs)
+        for (std::size_t k = 0; k < t.rows.size(); ++k)
+            if (t.rows[k].label == "HEADLIGHT BEAMS") {
+                row = &t.rows[k];
+                CHECK(t.label == "GRAPHICS" && k > 0 && t.rows[k - 1].label == "LAMP SHADOWS");
+            }
+    CHECK(row != nullptr);
+    if (!row) return;
+    CHECK(row->id == 379 && row->kind == RowKind::kChoice && row->value == 0);
+    CHECK(row->values == std::vector<std::string>({"Classic", "Shaped"}));
+    Settings e;
+    for (std::size_t v = 0; v < 2; ++v) {
+        CHECK(apply_edit(e, Edit{row->id, v, 0, false}) && e.headlight_beams == int(v));
+        CHECK(from_ini(to_ini(e)).headlight_beams == int(v));
+    }
+    CHECK(from_ini("headlight_beams = 2\n").headlight_beams == 0);   // out of range: the default
+    CHECK(with_preset(e, Preset::kPs2).headlight_beams == 0 && with_preset(e, Preset::kLow).headlight_beams == 0);
+    CHECK(with_preset(e, Preset::kHigh).headlight_beams == 1 && with_preset(e, Preset::kUltra).headlight_beams == 1);
+    CHECK(matching_preset(Settings{}) == Preset::kHigh);
+    for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"})
+        for (const std::string& m : untranslated(c, code)) {
+            const bool ours = m.find("HEADLIGHT BEAMS") != std::string::npos || m == "Classic" || m == "Shaped" ||
+                              m.find("low beams") != std::string::npos || m.find("round pool") != std::string::npos;
+            if (ours) std::printf("  %s lacks: %s\n", code, m.c_str());
+            CHECK(!ours);
+        }
+}
+
+TEST(lamp_haze_row) {
+    // lamphaze (remaster-features §54): GRAPHICS > LIGHTING's LAMP HAZE Off / Low / High (id 386, ini `lamp_haze` 0-2), Off by
+    // default; with EXPERIMENTAL NIGHT only, after HEADLIGHT BEAMS; PS2 ORIGINAL and LOW set Off, the other presets leave
+    // it; translated in every language
+    Settings s;
+    CHECK(s.lamp_haze == 0);
+    for (const Tab& t : build_content(s, Env{true}).tabs)
+        for (const Row& r : t.rows) CHECK(r.label != "LAMP HAZE");
+    s.extra_night = true;
+    const Content c = build_content(s, Env{true});
+    const Row* row = nullptr;
+    for (const Tab& t : c.tabs)
+        for (std::size_t k = 0; k < t.rows.size(); ++k)
+            if (t.rows[k].label == "LAMP HAZE") {
+                row = &t.rows[k];
+                CHECK(t.label == "GRAPHICS" && k > 0 && t.rows[k - 1].label == "HEADLIGHT BEAMS");
+            }
+    CHECK(row != nullptr);
+    if (!row) return;
+    CHECK(row->id == 386 && row->kind == RowKind::kChoice && row->value == 0);
+    CHECK(row->values == std::vector<std::string>({"Off", "Low", "High"}));
+    Settings e;
+    for (std::size_t v = 0; v < 3; ++v) {
+        CHECK(apply_edit(e, Edit{row->id, v, 0, false}) && e.lamp_haze == int(v));
+        CHECK(from_ini(to_ini(e)).lamp_haze == int(v));
+    }
+    CHECK(from_ini("lamp_haze = 3\n").lamp_haze == 0);   // out of range: the default
+    CHECK(with_preset(e, Preset::kPs2).lamp_haze == 0 && with_preset(e, Preset::kLow).lamp_haze == 0);
+    CHECK(with_preset(e, Preset::kHigh).lamp_haze == 2 && with_preset(e, Preset::kUltra).lamp_haze == 2);
+    CHECK(matching_preset(Settings{}) == Preset::kHigh);
+    for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW"})
+        for (const std::string& m : untranslated(c, code)) {
+            const bool ours = m.find("LAMP HAZE") != std::string::npos || m.find("air glows") != std::string::npos ||
+                              m.find("nearest lamps only") != std::string::npos;
+            if (ours) std::printf("  %s lacks: %s\n", code, m.c_str());
+            CHECK(!ours);
+        }
 }
 
 TEST(road_arrows_row) {

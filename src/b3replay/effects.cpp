@@ -444,6 +444,7 @@ void Effects::draw_sparks(b3gfx::Device& dev, const FrameEffects& fx, std::vecto
     d.gs_alpha = 0x48;                    // Cs As + Cd
     d.clamp_uv = true;                    // CLAMP_1 5
     d.night_glow = true;                  // night mode: sparks stay bright
+    d.particle = true;                    // sparkrefl: kept out of the road's reflection
     out.push_back(d);
 }
 
@@ -484,6 +485,7 @@ void Effects::draw_popcorn(b3gfx::Device& dev, const FrameEffects& fx, const Cam
         if (((d.gs_alpha >> 4) & 3) == 2) d.blend_fix = float((pd.alpha >> 24) & 0xFF) / 128.0f;
         d.clamp_uv = true;                // CLAMP_1 5
         d.night_glow = std::strstr(pd.texture, "spark") != nullptr;   // night mode: the crash's sparks glow, its debris does not
+        d.particle = d.night_glow;        // sparkrefl
         out.push_back(d);
     }
 }
@@ -602,6 +604,7 @@ void Effects::draw_particles(b3gfx::Device& dev, const FrameEffects& fx, std::ve
         // night mode: fire and flashes glow; smoke, dust, gravel, snow and glass are lit by the night like the rest
         d.night_glow = pd.texture.find("fire") != std::string::npos || pd.texture.find("flash") != std::string::npos ||
                        pd.texture.find("spark") != std::string::npos;
+        d.particle = d.night_glow;        // sparkrefl
         out.push_back(d);
     }
 }

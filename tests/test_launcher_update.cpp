@@ -133,6 +133,16 @@ TEST(release_answer) {
         CHECK(r.notes[1] == "Split screen for two players");
         CHECK(r.notes[2] == "Fixed the menu font at 4K");
     }
+    // whatsnew: the whole body kept for the WHAT'S NEW page (no CR, no control characters), capped at a line
+    CHECK(r.body == "## What's new\n\n- **Split screen** for two players\n- Fixed the [menu font](https://example.com) at 4K\n- Third\n- Fourth\n");
+    {
+        std::string big = R"({"tag_name":"v1.0.0","body":")";
+        for (int k = 0; k < 6000; ++k) big += R"(line \u0007ten\r\n)";   // (JSON escapes: a bell, CR LF)
+        big += "\"}";
+        Release rb;
+        CHECK(parse_release(big, rb) && rb.body.size() <= kBodyMax && rb.body.size() > kBodyMax - 20 && rb.body.back() == '\n' &&
+              rb.body.find('\r') == std::string::npos && rb.body.find('\x07') == std::string::npos && rb.body.rfind("line ten\n", 0) == 0);
+    }
     // a pre-release, no name, another site's page, control characters in the name
     CHECK(parse_release(R"({"tag_name":"v0.3.0-rc.1","prerelease":true,"html_url":"https://evil.example/x","name":""})", r));
     CHECK(r.tag == "v0.3.0-rc.1" && r.name == "v0.3.0-rc.1" && r.prerelease && r.url == kReleasesPage && r.notes.empty());
@@ -220,7 +230,7 @@ TEST(cache_in_launcher_ini) {
         CHECK(eq != std::string::npos);
         if (eq != std::string::npos && read_ini_key(back, line.substr(0, eq), line.substr(eq + 3))) ++keys;
     }
-    CHECK(keys == 10);
+    CHECK(keys == 11);   // (whatsnew: update_body)
     CHECK(back.latest == c.latest && back.enabled && back.checked_at == c.checked_at && back.none == c.none);
     CHECK(back.error == "a \\ back slash");   // one line (the line break cleaned)
     CHECK(!read_ini_key(back, "game_dir", "x"));

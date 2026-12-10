@@ -70,6 +70,7 @@ struct State {
     bool on = false;
     std::thread::id tid;   // the render thread (init_from_env's caller): frame stages and counters from others are ignored
     std::FILE* file = nullptr;
+    std::FILE* frames_file = nullptr;   // startlag (dev): $B3_PERF_FRAMES: every frame's stages, one line each
     // frame stages: the current frame's sum (ns)
     std::uint64_t acc[kStageCount] = {};
     // rings of finished samples (ns, 32 bit: 4 s max; larger saturate)
@@ -113,6 +114,14 @@ inline bool init_from_env() {
     s.tid = std::this_thread::get_id();
     g_on_flag.store(true, std::memory_order_relaxed);
     std::fprintf(stderr, "[b3perf] frame timing into %s\n", path);
+    if (const char* fp = std::getenv("B3_PERF_FRAMES"); fp && *fp) {   // startlag (dev): each frame's stage times
+        s.frames_file = std::fopen(fp, "w");
+        if (s.frames_file) {
+            std::fprintf(s.frames_file, "# t_ms");
+            for (int k = 0; k < kStageFrameCount; ++k) std::fprintf(s.frames_file, " %s", kStageName[k]);
+            std::fprintf(s.frames_file, " uploads upload_bytes\n");
+        }
+    }
     return true;
 }
 
@@ -187,6 +196,11 @@ inline void frame_end(int w, int h) {
     if (s.acc[kFrame]) {   // (the first frame has no interval)
         for (int k = 0; k < kStageFrameCount; ++k) push(k, s.acc[k]);
         ++s.frames;
+        if (s.frames_file) {   // startlag (dev): the frame's stages (ms) and the uploads counted so far this second
+            std::fprintf(s.frames_file, "%.3f", double(t) * 1e-6);
+            for (int k = 0; k < kStageFrameCount; ++k) std::fprintf(s.frames_file, " %.3f", double(s.acc[k]) * 1e-6);
+            std::fprintf(s.frames_file, " %llu %llu\n", static_cast<unsigned long long>(s.counters[kUploads]), static_cast<unsigned long long>(s.counters[kUploadBytes]));
+        }
     }
     for (int k = 0; k < kStageFrameCount; ++k) s.acc[k] = 0;
     if (t - s.sec_start_ns < 1000000000ull) return;

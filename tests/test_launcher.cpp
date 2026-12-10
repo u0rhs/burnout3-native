@@ -110,6 +110,14 @@ TEST(config_ini_round_trip) {
         k.mod_catalogue = false;
         CHECK(config_to_ini(k).find("mod_catalogue = 0") != std::string::npos && config_from_ini(config_to_ini(k)) == k);
         CHECK(config_from_ini("mod_catalogue = 1\n").mod_catalogue && !config_from_ini("mod_catalogue = 0\n").mod_catalogue);
+        // whatsnew: the release last started as (none: no line)
+        CHECK(config_to_ini(k).find("seen_version") == std::string::npos && k.seen_version.empty());
+        k.seen_version = "1.5.1";
+        CHECK(config_to_ini(k).find("seen_version = 1.5.1\n") != std::string::npos && config_from_ini(config_to_ini(k)) == k);
+        // hdpackdl: where Download and install puts the HD pack (none: no line, the default folder)
+        CHECK(config_to_ini(k).find("hd_pack_install") == std::string::npos && k.hd_pack_install.empty());
+        k.hd_pack_install = "/games/hd packs";
+        CHECK(config_to_ini(k).find("hd_pack_install = /games/hd packs\n") != std::string::npos && config_from_ini(config_to_ini(k)) == k);
     }
     // 1.1: the chosen save folder; none: no line (the file as before)
     CHECK(config_to_ini(c).find("saves_dir") == std::string::npos && config_from_ini(config_to_ini(c)).saves_dir.empty());

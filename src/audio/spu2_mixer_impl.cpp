@@ -48,7 +48,9 @@
 #include <cstdlib>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <mutex>
 #include <cstring>
 
 namespace b3audio {
@@ -205,12 +207,12 @@ Spu2MixerImpl::Spu2MixerImpl(size_t output_frames)
 }
 
 void Spu2MixerImpl::advance(uint64_t t) {
-    while (t_ < t) render_one();
+    while (t_ < t && !trip_) render_one();
 }
 
 uint64_t Spu2MixerImpl::run(uint64_t t, uint32_t* irq_cores) {
     *irq_cores = 0;
-    while (pending_ == 0 && t_ < t) render_one();
+    while (pending_ == 0 && t_ < t && !trip_) render_one();
     if (pending_ != 0) {
         *irq_cores = pending_;
         pending_ = 0;
@@ -246,12 +248,15 @@ void Spu2MixerImpl::touch(uint32_t a) {
 
 namespace {
 std::vector<std::pair<uint32_t, uint32_t>> g_stream_rings;   // [base, end) in bytes
+std::mutex g_stream_rings_m;   // spu2thread: marked on the game thread, read by the mixing thread (diagnostics only)
 bool in_stream_ring(uint32_t a) {
+    std::lock_guard<std::mutex> l(g_stream_rings_m);
     for (const auto& r : g_stream_rings) if (a >= r.first && a < r.second) return true;
     return false;
 }
 }  // namespace
 void spu2_mark_stream_ring(uint32_t base, uint32_t len) {
+    std::lock_guard<std::mutex> l(g_stream_rings_m);
     for (const auto& r : g_stream_rings) if (r.first == base && r.second == base + len) return;
     g_stream_rings.emplace_back(base, base + len);
     if (std::getenv("B3_SPU_STALE_LOG")) std::fprintf(stderr, "spu2: stream ring 0x%05X..0x%05X\n", base, base + len);
@@ -259,6 +264,13 @@ void spu2_mark_stream_ring(uint32_t base, uint32_t len) {
 void Spu2MixerImpl::enter_block(Voice& v, uint32_t addr) {
     v.block = floor16(addr);
     touch(v.block);
+    if (mode_ == Mode::Control && dirty_block(v.block)) {
+        trip("a voice entered sound RAM only the full mixer writes");
+        trip_block_ = v.block;
+        for (int c = 0; c < 2; ++c)
+            for (int vi = 0; vi < 24; ++vi)
+                if (&core_[c].v[vi] == &v) trip_voice_ = c * 24 + vi;
+    }
     if (stale_log_) {
         static const struct Tr { uint32_t lo = 0, hi = 0; double from = 0, to = 0; } tr = [] {
             Tr x; const char* e = std::getenv("B3_SPU_TRACE_RING");
@@ -297,12 +309,12 @@ void Spu2MixerImpl::enter_block(Voice& v, uint32_t addr) {
     v.nax = v.block + 2;
 }
 
-void Spu2MixerImpl::decode_next(Core& k, int vi) {
+void Spu2MixerImpl::decode_next(Core& k, int vi, bool samples) {
     Voice& v = k.v[vi];
     const uint32_t blk = v.block;
     touch(v.nax);
     int16_t s4[4] = {0, 0, 0, 0};
-    if (v.env.phase != Adsr::Off) decode_halfword(&ram_[blk], static_cast<int>((v.nax - blk) / 2 - 1), v.h1, v.h2, s4);
+    if (samples && v.env.phase != Adsr::Off) decode_halfword(&ram_[blk], static_cast<int>((v.nax - blk) / 2 - 1), v.h1, v.h2, s4);
     for (int i = 0; i < 4; ++i) v.q[(v.wr + i) & 31] = s4[i];
     v.wr += 4;
     v.nax += 2;
@@ -464,6 +476,7 @@ void Spu2MixerImpl::reverb_step(Core& k, int32_t in_l, int32_t in_r, int32_t& ou
 // One output sample
 
 void Spu2MixerImpl::render_one() {
+    if (mode_ == Mode::Control) return render_one_control();
     const uint32_t pos = static_cast<uint32_t>(t_ & 511), hi = static_cast<uint32_t>(t_ & 63);
     for (int c = 0; c < 2; ++c) {
         Core& k = core_[c];
@@ -586,14 +599,219 @@ void Spu2MixerImpl::render_one() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// spu2thread: the control mode (spu2_mixer_impl.h set_mode; spu2_split.h)
+
+void Spu2MixerImpl::set_mode(Mode m) {
+    mode_ = m;
+    trip_ = nullptr;
+    rev_dirty_.clear();   // (the RAM is the full mixer's from here: only its later reverb writes make an area its own)
+    if (m == Mode::Control) {   // (the diagnostics are the full mixer's)
+        stale_log_ = false;
+        wgen_.clear();
+        pgen_.clear();
+        out_size_ = out_head_ = 0;   // (the output too)
+    }
+}
+
+bool Spu2MixerImpl::control_can_follow() const {
+    for (const Core& k : core_) {
+        if (k.pmon != 0) return false;
+        const uint32_t esa = (k.esa >> 1) & 0xFFFFF, eea = (k.eea >> 1) & 0xFFFFF;
+        for (const Voice& v : k.v) {
+            if (resting(v)) continue;   // (reads nothing until given a pitch: set_param trips then)
+            const uint32_t b = v.block & kMask;
+            if ((b >= 0x800 && b < 0x2800) || (b >= 0x3000 && b < 0x4000)) return false;
+            for (const Core& w : core_) {   // a reverb area the effect writes from the next even sample
+                const uint32_t we = (w.esa >> 1) & 0xFFFFF, wa = (w.eea >> 1) & 0xFFFFF;
+                if (w.fx_enable && wa >= we && b + 16 > we * 2 && b < (wa + 1) * 2) return false;
+            }
+        }
+        (void)esa;
+        (void)eea;
+    }
+    return true;
+}
+
+void Spu2MixerImpl::adopt(const Spu2MixerImpl& full) {
+    const uint32_t pending = pending_;
+    const uint64_t irqs = irq_count_;
+    *this = full;
+    pending_ = pending;   // (the IRQs are this mixer's: the full one's are latched but never reported)
+    irq_count_ = irqs;
+    mode_ = Mode::Full;
+    trip_ = nullptr;
+}
+
+// The areas the full mixer writes every sample [SPU2 2.3, sd::ring_irq_pos]: the voice 1 / 3 output rings, core 1's
+// SIN, MEMOUT -- all but core 0's wet bus (0x2800-0x2FFF), which the control mode writes as well
+bool Spu2MixerImpl::dirty_block(uint32_t b) const {
+    b &= kMask;
+    if ((b >= 0x800 && b < 0x2800) || (b >= 0x3000 && b < 0x4000)) return true;
+    for (const auto& r : rev_dirty_)
+        if (b + 16 > r.first && b < r.second) return true;
+    return false;
+}
+
+void Spu2MixerImpl::mark_reverb_dirty(const Core& k) {
+    const uint32_t esa = (k.esa >> 1) & 0xFFFFF, eea = (k.eea >> 1) & 0xFFFFF;
+    if (eea < esa) return;
+    const uint32_t lo = esa * 2, hi = (eea + 1) * 2;
+    for (const auto& r : rev_dirty_)
+        if (lo >= r.first && hi <= r.second) return;
+    rev_dirty_.emplace_back(lo, hi);
+    for (const Core& c : core_)   // a voice already playing there: its next reads would differ
+        for (const Voice& v : c.v)
+            if (!resting(v) && (v.block & kMask) + 16 > lo && (v.block & kMask) < hi) trip("a reverb work area under a playing voice");
+}
+
+// reverb_step's accesses (the effect enabled), touched for the IRQ in the same addresses, without the data: only when
+// an armed IRQA lies in the work area (else no access can match)
+void Spu2MixerImpl::reverb_touches(Core& k) {
+    const uint32_t esa = (k.esa >> 1) & 0xFFFFF, eea = (k.eea >> 1) & 0xFFFFF;
+    if (eea < esa) return;
+    bool armed = false;
+    for (const Core& c : core_) {
+        const uint32_t w = (c.irqa & kMask) >> 1;
+        armed = armed || (c.irq_enable && !(c.irqa & 1) && w >= esa && w <= eea);
+    }
+    if (!armed) return;
+    const int64_t size = static_cast<int64_t>(eea) - esa + 1;
+    const int32_t size32 = static_cast<int32_t>(size), base = static_cast<int32_t>(static_cast<int64_t>(k.rev_cur) - esa);
+    const auto at = [&](int64_t off) {   // reverb_step's addr, then its touch
+        int32_t r = base + static_cast<int32_t>(off);
+        if (r >= size32) {
+            r -= size32;
+            if (r >= size32) r %= size32;
+        } else if (r < 0) {
+            r += size32;
+            if (r < 0) { r %= size32; if (r < 0) r += size32; }
+        }
+        touch(((esa + static_cast<uint32_t>(r)) * 2) & kMask);
+    };
+    const auto ofs = [&](int i) -> int64_t { return static_cast<int64_t>(k.rv[i]) * 4; };
+    for (const auto& md : {std::pair<int, int>{mLSAME, dLSAME}, {mRSAME, dRSAME}, {mLDIFF, dRDIFF}, {mRDIFF, dLDIFF}}) {
+        at(ofs(md.first) - 1);
+        at(ofs(md.second));
+        at(ofs(md.first));
+    }
+    for (int m : {mLCOMB1, mLCOMB2, mLCOMB3, mLCOMB4, mRCOMB1, mRCOMB2, mRCOMB3, mRCOMB4}) at(ofs(m));
+    for (const auto& md : {std::pair<int, int>{mLAPF1, dAPF1}, {mRAPF1, dAPF1}, {mLAPF2, dAPF2}, {mRAPF2, dAPF2}}) {
+        at(ofs(md.first) - ofs(md.second));
+        at(ofs(md.first));
+    }
+}
+
+// render_one with only what the guest can observe (set_mode): the same voice loop for the control state, the samples
+// of core 0's wet-bus voices and that bus's rings, the reverb's walk and accesses, the ring IRQs
+void Spu2MixerImpl::render_one_control() {
+    const uint32_t pos = static_cast<uint32_t>(t_ & 511);
+    for (int c = 0; c < 2; ++c) {
+        Core& k = core_[c];
+        noise_tick(k);
+        // the voices whose samples reach the guest: core 0's mixed into its wet bus (PMON trips: 0 here)
+        const uint32_t obs = c == 0 ? (k.vmix[2] | k.vmix[3]) & 0xFFFFFF : 0;
+        int32_t wl = 0, wr = 0;
+        for (int vi = 0; vi < 24; ++vi) {
+            Voice& v = k.v[vi];
+            if (v.vol[0].sweeping()) v.vol[0].tick();
+            if (v.vol[1].sweeping()) v.vol[1].tick();
+            // core 0's voices keep their decoded samples (one may join the wet bus at any write); core 1's never reach it
+            if (v.wr - v.rd <= kDecodeAhead) decode_next(k, vi, c == 0);
+            const bool o = (obs >> vi) & 1;
+            if (o) {
+                v.outx = 0;
+                if (v.env.phase != Adsr::Off) {
+                    const int32_t s = (k.non >> vi & 1) ? static_cast<int16_t>(k.noise_level)
+                                                        : gauss((v.counter >> 4) & 0xFF, v.q[v.rd & 31], v.q[(v.rd + 1) & 31],
+                                                                v.q[(v.rd + 2) & 31], v.q[(v.rd + 3) & 31]);
+                    v.env.tick();
+                    v.outx = (s * v.env.level) >> 15;
+                }
+            } else if (v.env.phase != Adsr::Off) {
+                v.env.tick();   // (ENVX; the sample is the full mixer's)
+            }
+            uint32_t step = v.pitch;
+            if (step > 0x3FFF) step = 0x4000;
+            v.counter += step;
+            v.rd += v.counter >> 12;
+            v.counter &= 0xFFF;
+            if (o && v.outx != 0) {
+                const uint32_t bit = 1u << vi;
+                if (k.vmix[2] & bit) wl += (v.outx * v.vol[0].level) >> 15;
+                if (k.vmix[3] & bit) wr += (v.outx * v.vol[1].level) >> 15;
+            }
+        }
+        if (c == 0) {   // core 0's wet bus (MEMOUT wet L / R), as render_one writes it
+            wr16(0x1400 + pos, clamp16(wl));
+            wr16(0x1600 + pos, clamp16(wr));
+        }
+        if ((t_ & 1) == 0) {
+            if (k.fx_enable) {   // (reverb_step writes the work area and touches its accesses only with the effect on)
+                mark_reverb_dirty(k);
+                reverb_touches(k);
+            }
+            const uint32_t esa = (k.esa >> 1) & 0xFFFFF, eea = (k.eea >> 1) & 0xFFFFF;
+            k.rev_cur = (k.rev_cur + 1 > eea || k.rev_cur < esa) ? esa : k.rev_cur + 1;
+        }
+    }
+    for (int c = 0; c < 2; ++c) {
+        Core& k = core_[c];
+        if (k.irq_enable && sd::ring_irq_pos(k.irqa) == static_cast<int>(pos)) {
+            k.irq_enable = false;
+            pending_ |= 1u << c;
+        }
+    }
+    ++t_;
+}
+
+std::string Spu2MixerImpl::compare_observable(const Spu2MixerImpl& f, bool with_ram) const {
+    char b[160];
+    if (t_ != f.t_) { std::snprintf(b, sizeof b, "time %llu / %llu", (unsigned long long)t_, (unsigned long long)f.t_); return b; }
+    for (int c = 0; c < 2; ++c) {
+        const Core &x = core_[c], &y = f.core_[c];
+        for (int vi = 0; vi < 24; ++vi) {
+            const Voice &a = x.v[vi], &e = y.v[vi];
+            const bool same = a.pitch == e.pitch && a.env.adsr1 == e.env.adsr1 && a.env.adsr2 == e.env.adsr2 && a.env.phase == e.env.phase &&
+                              a.env.level == e.env.level && a.env.cnt == e.env.cnt && a.vol[0].reg == e.vol[0].reg &&
+                              a.vol[0].level == e.vol[0].level && a.vol[0].cnt == e.vol[0].cnt && a.vol[1].reg == e.vol[1].reg &&
+                              a.vol[1].level == e.vol[1].level && a.vol[1].cnt == e.vol[1].cnt && a.ssa == e.ssa && a.lsax == e.lsax &&
+                              a.lsax_written == e.lsax_written && a.kon_t == e.kon_t && a.keyed == e.keyed && a.block == e.block &&
+                              a.nax == e.nax && a.rd == e.rd && a.wr == e.wr && a.counter == e.counter &&
+                              (c == 1 || (a.h1 == e.h1 && a.h2 == e.h2 && a.q == e.q));   // (core 1's samples: the full mixer's alone)
+            if (!same) { std::snprintf(b, sizeof b, "core %d voice %d (nax %05X / %05X, envx %d / %d)", c, vi, a.nax, e.nax, a.env.level, e.env.level); return b; }
+        }
+        const bool same = x.vmix[0] == y.vmix[0] && x.vmix[1] == y.vmix[1] && x.vmix[2] == y.vmix[2] && x.vmix[3] == y.vmix[3] &&
+                          x.pmon == y.pmon && x.non == y.non && x.endx == y.endx && x.kon == y.kon && x.koff == y.koff && x.mmix == y.mmix &&
+                          x.evol[0] == y.evol[0] && x.evol[1] == y.evol[1] && x.fx_enable == y.fx_enable && x.irq_enable == y.irq_enable &&
+                          x.mute == y.mute && x.noise_clk == y.noise_clk && x.noise_timer == y.noise_timer && x.noise_level == y.noise_level &&
+                          x.irqa == y.irqa && x.tsa == y.tsa && x.esa == y.esa && x.eea == y.eea && x.rev_cur == y.rev_cur && x.rv == y.rv;
+        if (!same) { std::snprintf(b, sizeof b, "core %d's registers (endx %06X / %06X, irq %d / %d)", c, x.endx, y.endx, x.irq_enable, y.irq_enable); return b; }
+    }
+    if (regs_ != f.regs_) return "the registers kept for read-back";
+    for (uint32_t a = 0; with_ram && a < kRamBytes; a += 16)   // sound RAM but the full mixer's own areas
+        if (!dirty_block(a) && std::memcmp(&ram_[a], &f.ram_[a], 16) != 0) {
+            std::snprintf(b, sizeof b, "sound RAM at 0x%05X", a);
+            return b;
+        }
+    return {};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // libsd-level writes and reads
 
 void Spu2MixerImpl::set_param(uint64_t t, uint16_t entry, uint16_t value) {
     advance(t);
+    if (trip_) return;   // spu2thread: the owner takes the full mixer's state and calls again
     regs_[entry] = value;
     const uint16_t p = entry & 0xFF00;
     if (p <= sd::VP_VOLXR && !(entry & 0x80)) {
         Voice& v = voice(entry);
+        // spu2thread: a voice resting in sound RAM only the full mixer writes (control_can_follow) reads it again
+        if (mode_ == Mode::Control && p == sd::VP_PITCH && value != 0 && resting(v) && dirty_block(v.block)) {
+            trip_block_ = v.block;
+            trip_voice_ = sd::hw_voice(entry);
+            return trip("a voice resting in sound RAM only the full mixer writes given a pitch");
+        }
         switch (p) {
         case sd::VP_VOLL: v.vol[0].write(value); break;
         case sd::VP_VOLR: v.vol[1].write(value); break;
@@ -621,9 +839,11 @@ void Spu2MixerImpl::set_param(uint64_t t, uint16_t entry, uint16_t value) {
 
 void Spu2MixerImpl::set_addr(uint64_t t, uint16_t entry, uint32_t addr) {
     advance(t);
+    if (trip_) return;
     const uint16_t pv = entry & 0xFFC0;
     if (pv == sd::VA_SSA || pv == sd::VA_LSAX || pv == sd::VA_NAX) {
         Voice& v = voice(entry);
+        const uint32_t p0 = pending_;   // spu2thread: a trip in the block entry below leaves the IRQs as before the call
         if (pv == sd::VA_SSA) {
             v.ssa = floor16(addr);
         } else if (pv == sd::VA_LSAX) {
@@ -632,6 +852,7 @@ void Spu2MixerImpl::set_addr(uint64_t t, uint16_t entry, uint32_t addr) {
             v.lsax_written = true;
         } else {
             enter_block(v, addr);   // [L] the decoder continues at the written block
+            if (trip_) pending_ = p0;
         }
         return;
     }
@@ -651,7 +872,13 @@ void Spu2MixerImpl::set_addr(uint64_t t, uint16_t entry, uint32_t addr) {
 
 void Spu2MixerImpl::set_switch(uint64_t t, uint16_t entry, uint32_t value) {
     advance(t);
+    if (trip_) return;
     value &= 0xFFFFFF;
+    // spu2thread: PMON makes a voice's pitch (its block walk, NAX, IRQs) depend on another voice's samples, which the
+    // control mode computes only for core 0's wet bus
+    if (mode_ == Mode::Control && (entry & 0xFF00) == sd::S_PMON && value != 0) return trip("PMON set");
+    const uint32_t p0 = pending_;
+    struct Restore { Spu2MixerImpl& m; uint32_t p0; ~Restore() { if (m.trip_) m.pending_ = p0; } } restore{*this, p0};
     regs_[entry] = value;
     const int c = entry & 1;
     Core& k = core_[c];
@@ -670,6 +897,7 @@ void Spu2MixerImpl::set_switch(uint64_t t, uint16_t entry, uint32_t value) {
 
 void Spu2MixerImpl::set_core_attr(uint64_t t, uint16_t entry, uint16_t value) {
     advance(t);
+    if (trip_) return;
     regs_[static_cast<uint16_t>(0x8000 | entry)] = value;
     Core& k = core_[entry & 1];
     switch (entry & 0x3E) {
@@ -687,7 +915,7 @@ void Spu2MixerImpl::set_core_attr(uint64_t t, uint16_t entry, uint16_t value) {
 namespace {
 std::array<ReverbPreset, 10> g_presets{};
 bool g_presets_loaded = false;
-bool g_presets_warned = false;
+std::atomic<bool> g_presets_warned{false};   // (spu2thread: two mixers, two threads)
 }  // namespace
 
 // LIBSD.IRX: an ELF; .data's section header gives its file offset. The span used is .data 0x4A68..0x4A90 + 10 * 0x44
@@ -743,13 +971,13 @@ bool libsd_reverb_presets_loaded() { return g_presets_loaded; }
 
 void Spu2MixerImpl::set_effect_attr(uint64_t t, int core, const Spu2EffectAttr& a) {
     advance(t);
+    if (trip_) return;
     Core& k = core_[core & 1];
     k.fx = a;
     const uint32_t mode = static_cast<uint32_t>(a.mode) & 0xFF;
     if (mode >= 10) return;
     static const ReverbPreset kSilent{2, {}};   // without libsd's presets: a silent wet path (work area as OFF's)
-    if (!g_presets_loaded && !g_presets_warned) {
-        g_presets_warned = true;
+    if (!g_presets_loaded && !g_presets_warned.exchange(true)) {
         std::fprintf(stderr, "spu2: libsd reverb presets not loaded (load_libsd_reverb_presets); reverb silent\n");
     }
     const ReverbPreset& pr = g_presets_loaded ? g_presets[mode] : kSilent;
@@ -772,6 +1000,7 @@ void Spu2MixerImpl::set_effect_attr(uint64_t t, int core, const Spu2EffectAttr& 
 
 void Spu2MixerImpl::voice_trans(uint64_t t, int, uint32_t spu_addr, const uint8_t* src, uint32_t n) {
     advance(t);
+    if (trip_) return;
     for (uint32_t k = 0; k < n; ++k) ram_[(spu_addr + k) & kMask] = src ? src[k] : 0;
     if (stale_log_ && n) {
         const char* e = std::getenv("B3_SPU_TRACE_RING");
@@ -799,6 +1028,7 @@ void Spu2MixerImpl::voice_trans(uint64_t t, int, uint32_t spu_addr, const uint8_
 
 uint16_t Spu2MixerImpl::get_param(uint64_t t, uint16_t entry) {
     advance(t);
+    if (trip_) return 0;
     const uint16_t p = entry & 0xFF00;
     if (p <= sd::VP_VOLXR && !(entry & 0x80)) {
         const Voice& v = voice(entry);
@@ -826,6 +1056,7 @@ uint16_t Spu2MixerImpl::get_param(uint64_t t, uint16_t entry) {
 
 uint32_t Spu2MixerImpl::get_addr(uint64_t t, uint16_t entry) {
     advance(t);
+    if (trip_) return 0;
     const uint16_t pv = entry & 0xFFC0;
     if (pv == sd::VA_SSA || pv == sd::VA_LSAX || pv == sd::VA_NAX) {
         const Voice& v = voice(entry);
@@ -845,6 +1076,7 @@ uint32_t Spu2MixerImpl::get_addr(uint64_t t, uint16_t entry) {
 
 uint32_t Spu2MixerImpl::get_switch(uint64_t t, uint16_t entry) {
     advance(t);
+    if (trip_) return 0;
     const Core& k = core_[entry & 1];
     switch (entry & 0xFF00) {
     case sd::S_ENDX: return k.endx;

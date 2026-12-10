@@ -71,8 +71,11 @@ What that means for a release:
 5. **Create the GitHub Release** for the tag (the repository's **Releases > Draft a new release**, or
    `gh release create v0.2.0 --title "..." --notes-file notes.md <files>`):
    - Title: a short name. The launcher shows it after the tag ("Update available: v0.2.0 — <title>").
-   - Notes: start with the most important changes. The launcher shows only the first lines (headings and list marks
-     taken off), so put a one-line summary first.
+   - Notes: start with the most important changes. The Play page's banner shows only the first lines (headings and
+     list marks taken off), so put a one-line summary first. The **What's new** page of older launchers shows the
+     whole body as text (headings, lists, bold, `code` and links with their addresses; no HTML or pictures), so use
+     `docs/release/notes-<version>.md`, which the packages also ship as WHATS-NEW.md (the new launcher's own What's new
+     page reads that; relative links in it open on GitHub's docs/release/).
    - Attach the Windows zip, the Linux tarball, the Mac dmg, **SHA256SUMS and SHA256SUMS.sig**.
    - Tick **Set as a pre-release** for anything that is not meant for every player. Leave it unticked for a normal
      release, and make sure it is marked as the latest release.

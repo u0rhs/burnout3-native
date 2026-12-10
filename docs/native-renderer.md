@@ -410,6 +410,17 @@ summary with the track material model. Tags as in the rest of this document.
   `luBrightness = min(255, int(0.5 + 256 * brightness))` with brightness 1.0 by default (`B3GraphicsManager_0019EBF0.cpp:144`)
   -> every channel x255/128, clamped [C matched + nonmatching draft; TEX0 decoded: PSM 1, TFX 0]. Its alpha
   `128 - 96 * field_264` blends with the previous display (motion blur, ALPHA_2 0x44).
+- **The display buffer is 16-bit** (ps2out, issue #24) [C display registers as written: PMODE 0x66 (read circuit 2
+  only: no blend between the circuits, no PMODE softening), SMODE2 1 (interlaced, field mode), DISPLAY2 640 x 448
+  (MAGH 3), DISPFB2 0x51400 (FBP 0, PSMCT16S); BuildPacket's packet: FRAME_2 PSM 0x0A, TEX1_2 1 (point, at texel
+  centres 1:1; else 0x61 bilinear), DTHE 1, DIMX = D_0049B520[lnRotate], lnRotate = (lnRotate + 1) % 4 at each
+  present]: the picture the PS2 shows is 5:5:5 with a 4 x 4 ordered dither whose matrix moves on every frame (matrix 0
+  rows -4 2 -3 3 / 0 -2 1 -1 / -3 3 -4 2 / 1 -1 0 -2). The present's alpha (`128 - 96 * field_264`) stays 128 in the race
+  and crash scenarios (field_264 0 throughout): no motion blur from it. GRAPHICS > IMAGE > OUTPUT PS2 does this in
+  `present.frag`: the 8-bit blit result plus the matrix's entry for the PS2 pixel (the 640 x 448 grid scaled to the
+  output, 4:3 pixels), clamped, its top 5 bits shown with the low 3 bits zero [L: PCSX2's 16-bit expansion], the matrix
+  from the game tick (FrameParams::output_phase). Checked on the race scenario's shots: PS2 - PC per channel -13 .. +4
+  (predicted -12 .. +3, +-1 for the PC path's rounding). Interlacing is not modelled.
 - **Frame order** (`CB3World::Render` 0x276300, `B3WorldPS2_00276300.cpp:117-200` [C]): sky components, sun blob,
   clouds -> track before vehicles -> traffic, race cars -> track after vehicles -> **full-screen specular** -> track
   after specular -> shadows, pre-fog effects -> **fog** (`CB3Fog::Render`, a post pass) -> game data, post-fog
@@ -424,6 +435,24 @@ summary with the track material model. Tags as in the rest of this document.
 GPU equivalent (b3gfx): an RGBA16F "GS frame" at half intensity whose alpha holds As/128; tracks shade into it with the
 GS rules, the specular pass is a full-screen triangle blended `DST_ALPHA, ONE` (alpha untouched), and the present pass
 multiplies by 255/128 and clamps (`src/b3gfx/shaders/present.frag`).
+
+### 11.1a The track's texture LOD (texlod, issue #24) [C]
+
+- **TEX1 per draw** (`CGtTextureCache::AccessTexture` 0x221A70): L, K, LCM and MXL from the raster's sky2 extension
+  (raster +0x48: K in 1/16, 12 bits signed | L << 12; +0x4A: LCM bit 0, MXL << 2); with mips (MXL > 0) K plus the
+  call's float bias (clamped to 12 bits); MMAG / MMIN from the filter mode: mode 2 0x160 (bilinear, trilinear mips),
+  others 0x120 (bilinear, the nearest level).
+- **The track** (`ReallySetMaterial` 0x26B2F0): mode 2 for material type 6, mode 1 for the rest; the bias is the
+  renderer's +0xC8, set by `PrepareRenderStatesForRenderingTrack` 0x26B8E0 to logf(viewport +0x6C / 90) / ln 2, the
+  open viewport's horizontal FOV in degrees (seen: 45 behind the start line, 90 racing).
+- **The GS's level** for the track's STQ = (u, v, 1) / w: LOD = (log2(1 / Q) << L) + K = log2(w) + K (L is 0 everywhere):
+  by depth alone, whatever the resolution, no anisotropy.
+- **The data** (every raster of the disc): tracks L 0, LCM 0, MXL 2-5, K per texture from about -0.1 to -4 (most -2.0 to
+  -3.2: with K -2.81 level 1 from ~7 m, 2 ~14 m, 3 ~28 m); cars MXL 0 (one level: the cars never mip), K -8.5; DATA
+  mostly MXL 0. The levels drawn are the rasters' own (decode_raster keeps the stored mipmaps).
+- **GRAPHICS > IMAGE > DISTANT TEXTURES PS2** (`mesh.frag`, the track model): textureLod at clamp(2^L log2(v_w) + K +
+  bias, 0, MXL), rounded to the nearest level unless trilinear [L the rounding], `v_w` the clip w the fog uses (the
+  programs' w); LCM: K alone. Off: the GPU's own choice (derivatives, anisotropy), as before.
 
 ### 11.2 Track materials: what each program computes [C, checked §11.4]
 

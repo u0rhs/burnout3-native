@@ -169,12 +169,52 @@ TEST(fif_ignores_stalls_and_no_target) {
     CHECK(run(a, 10, 25.0, 20.0, 0.0) == 0 && a.current() == 1);   // no target known
 }
 
+// startlag: the owner's race start (120 Hz, 8.33 ms target): ~8.6 ms frames at 1 (116 fps, within kHolds' 5 %: the old rule
+// kept 1 until a heavier window), two thirds of it GPU waits
+TEST(fif_race_start_judged_quickly) {
+    FramesAuto old;
+    CHECK(run(old, 20, 8.6, 5.7, 8.333) == 0 && old.current() == 1);   // without race_start: 1 for good on this scene
+    FramesAuto a;
+    a.race_start();
+    double at = 0;
+    CHECK(a.quick() == FramesAuto::kQuickWindows);
+    CHECK(run(a, 5, 8.6, 5.7, 8.333, &at) == 2 && at < 1.1);           // two half-second windows: the first judged at ~1 s
+    FramesAuto b;   // a start that holds the target: stays at 1, back to full windows after the quick ones
+    b.race_start();
+    CHECK(run(b, 10, 7.5, 5.0, 8.333) == 0 && b.current() == 1 && b.quick() == 0);
+    FramesAuto c;   // the CPU's own work (few GPU waits): no change, as without race_start
+    c.race_start();
+    CHECK(run(c, 5, 8.6, 1.0, 8.333) == 0 && c.current() == 1);
+    FramesAuto d;   // at 2 already: race_start does nothing
+    d.start_at(2);
+    d.race_start();
+    CHECK(d.quick() == 0 && d.current() == 2);
+}
+
+TEST(fif_remembered_two) {
+    FramesAuto a;
+    a.start_at(2);
+    CHECK(a.current() == 2);
+    // the owner's race at 2 (5.6 ms, room to spare): no CPU-bound verdict against an unmeasured 1; after kRetryFirst windows
+    // of room 1 is tried, misses the target and returns to 2 at once (the next try later)
+    double at = 0;
+    CHECK(run(a, 60, 5.6, 2.0, 8.333, &at) == 1 && at >= FramesAuto::kRetryFirst - 1);
+    CHECK(run(a, 5, 8.9, 6.0, 8.333) == 2 && a.retry_after() == 2 * FramesAuto::kRetryFirst);
+    FramesAuto b;   // a remembered 2 on a scene that is CPU-bound at 2 (no room, misses the target): stays at 2
+    b.start_at(2);
+    CHECK(run(b, 30, 10.0, 1.0, 8.333) == 0 && b.current() == 2);
+}
+
 TEST(warm_cache_round_trip) {
     b3replay::warm::Cache c;
     c.overlay = {0x44, 0x248, 0xFFF};
     c.textures = {"fxskid", "corona01"};
     const auto back = b3replay::warm::from_text(b3replay::warm::to_text(c));
-    CHECK(back.overlay == c.overlay && back.textures == c.textures);
+    CHECK(back.overlay == c.overlay && back.textures == c.textures && back.frames_in_flight == 0);
+    c.frames_in_flight = 2;   // startlag
+    CHECK(b3replay::warm::from_text(b3replay::warm::to_text(c)).frames_in_flight == 2);
+    CHECK(b3replay::warm::from_text("frames_in_flight 3\nframes_in_flight x\n").frames_in_flight == 0);
+    CHECK(b3replay::warm::from_text("frames_in_flight 1\r\n").frames_in_flight == 1);
     const auto bad = b3replay::warm::from_text("overlay 1000\noverlay zz\noverlay 42x\ntexture \ntexture a b\nnoise\r\noverlay 2a\r\ntexture ok\r\n");
     CHECK(bad.overlay.size() == 1 && bad.overlay.count(0x2A) && bad.textures.size() == 1 && bad.textures.count("ok"));
     // at most kMaxEntries of each, read and written

@@ -33,6 +33,7 @@
 #include "b3gfx/scene_depth.h"
 #include "b3gfx/upload_batch.h"   // uploadbatch
 #include "b3gfx/driver_order.h"   // d3d12
+#include "far_bins.h"   // nightdist: the night far tier's screen batches
 #include "shaders_gen.h"
 
 // perf3 (include/b3gfx/perf.h): frame timing capture. The SDL_GPU calls that matter are wrapped here, so a pass, a draw, a
@@ -362,14 +363,16 @@ struct VertexUniforms {
 };
 struct FragmentUniforms { float tint[4]; float light_dir[4]; float params[4]; float gs[4]; float fog[4]; float fog_colour[4];
                          float surf[4], surf_sun[4], surf_eye[4], surf_night[4];   // surface (FrameParams::Surface); night: the moonlit faces
-                         float night_alpha[4]; };   // nightlights6: x its alpha x this at night (0: as by day), y 1: opaque
+                         float night_alpha[4];   // nightlights6: x its alpha x this at night (0: as by day), y 1: opaque
+                         float lod[4]; };   // texlod: x 2^L (0: LCM, the level K alone), y K (+ the FOV bias), z MXL, w 0 off / 1 nearest level / 2 trilinear
 // SUN SHADOWS: mesh.frag's SUN_SHADOW variant reads these after FragmentUniforms (the map's view-projection; side, depth,
 // kernel, strength)
 struct ShadowFragmentUniforms { FragmentUniforms base; float sun_vp[16]; float sun_p[4]; float sun_q[4]; };
 // car.vert / car.frag (std140: mat4 and vec4 members only)
 struct CarVertexUniforms { float view_proj[16], model[16], light[16], sh[16]; float eye[4], view_dir[4], base[4], full[4];
-                           float zone[8][16]; float deform[4]; };
-struct CarFragmentUniforms { float env_colour[4], mode[4], to_sun[4], sun_colour[4], fog[4], fog_colour[4], refl[4], look0[4], look1[4], look2[4], look3[4], paint[4], paint2[4], night[4], moon[4], paint3[4], paint4[4]; };
+                           float zone[8][16]; float deform[4]; float sph_x[4], sph_y[4], sph_z[4]; };   // spheremap: the env basis
+struct CarFragmentUniforms { float env_colour[4], mode[4], to_sun[4], sun_colour[4], fog[4], fog_colour[4], refl[4], look0[4], look1[4], look2[4], look3[4], paint[4], paint2[4], night[4], moon[4], paint3[4], paint4[4];
+                             float sph_x[4], sph_y[4], sph_z[4]; };   // spheremap: the env basis (car.frag)
 // The GS frame: half intensity like the PS2's render buffer, float so the frame alpha (As / 128, read by the
 // full-screen specular pass) is not clamped at 1.
 // bloom2: the SOFT level's share of the game's bloom intensity (before the screen blend)
@@ -505,6 +508,11 @@ public:
         if (sdfix_pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, sdfix_pipe_);   // scenedepth
         if (sdfix_fs_) SDL_ReleaseGPUShader(dev_, sdfix_fs_);
         if (ao_fs_) SDL_ReleaseGPUShader(dev_, ao_fs_);
+        for (auto* p : rr_pipe_) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);   // roadrefl
+        for (auto* p : rr_mask_pipe_) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);
+        for (auto* sh : {rr_fs_, rr_mask_fs_}) if (sh) SDL_ReleaseGPUShader(dev_, sh);
+        for (auto* p : haze_pipe_) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);   // lamphaze
+        if (haze_fs_) SDL_ReleaseGPUShader(dev_, haze_fs_);
         for (auto* p : sh_recv_pipe_) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);   // SUN SHADOWS
         if (sh_pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, sh_pipe_);
         if (sh_prop_pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, sh_prop_pipe_);   // propshadow1
@@ -522,6 +530,7 @@ public:
         if (env_glow_src_) SDL_ReleaseGPUTexture(dev_, env_glow_src_);   // reflect2 G
         env_glow_src_ = nullptr;
         release_sun_shadow_map();
+        release_lamp_shadow_map();   // nightshadow
         if (occ_) SDL_ReleaseGPUTexture(dev_, occ_);
         for (EnvTarget& e : env_) release_env(e);   // reflect-tunnel
         for (auto* p : {spec_pipe_, present_pipe_win_, present_pipe_off_, car_pipe_, line_pipe_, clamp_pipe_}) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);
@@ -537,9 +546,13 @@ public:
 
     bool init(SDL_Window* window, const Options& opt, std::string* err) {
         dither_ = opt.dither;   // perf1
+        ps2_output_ = opt.ps2_output;   // ps2out
+        ps2_texture_lod_ = opt.ps2_texture_lod;   // texlod
+        ps2_reflection_map_ = opt.ps2_reflection_map;   // spheremap
         render_scale_ = std::clamp(opt.render_scale, 0.25f, 2.0f);   // effects2; perf4: above 1 supersampled
         warm_sun_shadows_ = opt.warm_sun_shadows;   // finalfix: warm_pipelines, effective_scale
         warm_ao_ = opt.warm_ambient_occlusion;
+        warm_rr_ = opt.warm_road_refl;   // roadrefl
         upload_batch_opt_ = opt.upload_batch;   // uploadbatch (pc_settings upload_batch)
         sun_shadow_side_opt_ = std::uint32_t(std::clamp(opt.sun_shadow_side, 0, 4096));
         // B3GFX_TRACE=1: each start-up call on stdout (the live window's first test hung inside this function)
@@ -732,6 +745,12 @@ public:
         if (warm_ao_ && dof_ready() && ao_ready()) {
             ao_pipeline(0);
             ao_pipeline(1);   // (2, its debug form, stays on demand)
+        }
+        if (warm_rr_ && rr_ready()) {   // roadrefl (the debug forms stay on demand)
+            for (int k : {0, 1, 3}) rr_pipeline(k);
+            for (int m = 3; m < 6; ++m) effect_pipeline(m);   // sparkrefl: the particles' marking forms
+            rr_mask_pipeline(false);
+            rr_mask_pipeline(true);
         }
         if (window_ && !present_pipe_win_) present_pipe_win_ = fullscreen_pipeline(swap_format_, false);
         if (!present_pipe_off_ && swap_format_ != SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM)
@@ -1373,6 +1392,9 @@ public:
                 "reason and format)", w, h, bc ? "BC" : "RGBA8", bc ? std::to_string(bc).c_str() : "", kWhy[why], texture_refusals_);
     }
     void set_dither(float steps) override { dither_ = steps; }
+    void set_ps2_output(bool on) override { ps2_output_ = on; }   // ps2out
+    void set_ps2_texture_lod(bool on) override { ps2_texture_lod_ = on; }   // texlod
+    void set_ps2_reflection_map(bool on) override { ps2_reflection_map_ = on; }   // spheremap
     void set_sharp_upscale(bool on) override { sharp_upscale_ = on; }   // 1.1
     void screenshot_begin() override {
         shot_seed_ = true;
@@ -1477,6 +1499,10 @@ private:
         // photoblur (FrameParams::Motion): the streaks V and the accumulation A (full size), the tile max and the
         // neighbour max (one texel per MotionTile pixels), the frames A holds and what they were drawn from (motion_sig)
         Buf mv, ma, mt, mn;
+        Buf hz[2];     // lamphaze: the lamps' haze, [0] a quarter of the frame's size (Low), [1] half (High): each kept
+        Buf rm;        // roadrefl: the road mask (RGBA8, the frame's size): reflectivity, sharpness, the normal's x / z
+        Buf rr1[2], rr2[2];  // roadrefl: the trace and its blurs (a share of the frame's size), [0] Low, [1] High (each kept:
+                             // a change of level, or a timing that alternates them, makes no texture again)
         Buf mir;   // gameopts (FrameParams::mirror_x): the 3D picture reversed left to right, what the composite copies
         int ma_frames = 0;
         std::uint64_t ma_sig = 0;
@@ -1575,7 +1601,7 @@ private:
         post_lean_fs_ = shader(post_lean_frag_spv, sizeof post_lean_frag_spv, post_lean_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);   // the one-draw composite: a failure only turns that form off
         light_fs_ = shader(light_frag_spv, sizeof light_frag_spv, light_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);   // night mode's headlight pools: a failure only leaves them out
         emissive_fs_ = shader(emissive_frag_spv, sizeof emissive_frag_spv, emissive_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 5, 1);   // nightlights' fixtures: a failure leaves them as graded
-        beam_fs_ = shader(beam_frag_spv, sizeof beam_frag_spv, beam_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 2);   // nightlights' projected beams: a failure leaves no beams (the pools are the presets' fallback)
+        beam_fs_ = shader(beam_frag_spv, sizeof beam_frag_spv, beam_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 4, 3);   // (nightshadow: + the lamps' atlas, its block)   // nightlights' projected beams: a failure leaves no beams (the pools are the presets' fallback)
         night_fs_ = shader(night_frag_spv, sizeof night_frag_spv, night_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);   // night mode's grade and sky: a failure leaves the frame as the day's
         if (!vs_ || !fs_ || !fsq_vs_ || !spec_fs_ || !present_fs_ || !car_vs_ || !car_fs_ || !sun_vs_ || !sun_fs_ || !blur_fs_ || !post_fs_)
             return fail(err, "SDL_CreateGPUShader");
@@ -1782,6 +1808,8 @@ private:
         u.sky[3] = n.stars;
         u.moon[3] = moon ? n.moon_size : 0.0f;
         u.moon_col[3] = n.halo;
+        u.horizon[3] = n.low_sky[0];   // nightdist: the low sky (0: as before)
+        u.zenith[3] = n.low_sky[1];
         u.eye[3] = sky ? 0.0f : std::clamp(tunnel, 0.0f, 1.0f);
         SDL_BindGPUGraphicsPipeline(pass, p);
         bound = p;
@@ -1947,10 +1975,45 @@ private:
     // inline data is 4 KB: the cones go two lights per vec4. nightlights3: the lamps' lenses and the long lights in a
     // second block, slot 1, a long light's tint x gain in its vectors' w)
     struct BeamUniforms2 { float slu[32][4], slv[32][4], ashape[4], acen[16][4], au[16][4], av[16][4], aface[16][4], fshape[4], fpos[32][4], fcol[32][4]; };
-    static_assert(sizeof(BeamUniforms) <= 4096 && sizeof(BeamUniforms2) <= 4096, "each beam pass uniform block must fit one 4 KB push");
+    // nightshadow (LAMP SHADOWS): the third block, slot 2: per tile its view-projection, (street index, fade, near, far);
+    // lsp: x the tile count, y the tile's side (texels), z the kernel (1 / 2), w the strength; per street lamp its tile + 1
+    // (0: none), four lamps per vec4
+    // headbeam (HEADLIGHT BEAMS Shaped): in the same block, per headlight its right axis (w: 1 Shaped), the pattern
+    // (beam_shape: hb[0] hotspot v, cut-off v, softness, hotspot sigma h; hb[1] hotspot sigma v, spread sigma h / v, hotspot
+    // gain; hb[2] spread gain, d0, stray share above the cut-off, -)
+    struct LampShadowUniforms { float vp[6][16], tile[6][4], lsp[4], slot[8][4], lrt[8][4], hb[3][4]; };
+    static_assert(sizeof(BeamUniforms) <= 4096 && sizeof(BeamUniforms2) <= 4096 && sizeof(LampShadowUniforms) <= 4096,
+                  "each beam pass uniform block must fit one 4 KB push");
+    static void lamp_shadow_uniforms(const FrameParams::Night& n, bool on, LampShadowUniforms& u) {
+        u = LampShadowUniforms{};
+        if (n.beam_style == 1) {   // headbeam
+            const int lamps = std::clamp(n.lamps, 0, int(FrameParams::Night::kMaxLamps));
+            for (int i = 0; i < lamps; ++i) {
+                for (int k = 0; k < 3; ++k) u.lrt[i][k] = n.lamp[i].right[k];
+                u.lrt[i][3] = 1.0f;
+            }
+            for (int k = 0; k < 10; ++k) u.hb[k / 4][k % 4] = n.beam_shape[k];   // (the pattern, the spread's gain, d0)
+            u.hb[2][2] = n.beam_shape[12];                                      // (the stray share; 10-11, the fade: spot_range)
+        }
+        if (!on) return;
+        const int tiles = std::clamp(n.lamp_shadows, 0, int(FrameParams::Night::kMaxLampShadow));
+        u.lsp[0] = float(tiles);
+        u.lsp[1] = float(std::clamp(n.lamp_shadow_side, 128, 2048));
+        u.lsp[2] = float(std::clamp(n.lamp_shadow_kernel, 1, 2));
+        u.lsp[3] = std::clamp(n.lamp_shadow_strength, 0.0f, 1.0f);
+        for (int k = 0; k < tiles; ++k) {
+            const FrameParams::Night::LampShadow& ls = n.lamp_shadow[k];
+            std::memcpy(u.vp[k], ls.view_proj, sizeof u.vp[k]);
+            u.tile[k][0] = float(ls.street);
+            u.tile[k][1] = std::clamp(ls.fade, 0.0f, 1.0f);
+            u.tile[k][2] = ls.range[0];
+            u.tile[k][3] = ls.range[1];
+            if (ls.street >= 0 && ls.street < FrameParams::Night::kMaxStreet) u.slot[ls.street / 4][ls.street % 4] = float(k + 1);
+        }
+    }
     // `moon_shadow`: SUN SHADOWS' map is live this frame and its receiver term is this pass's (night: the track draws took none)
     void draw_night_beams(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, const Targets& t, const FrameParams& fp, SDL_GPUTexture* src,
-                          SDL_GPUGraphicsPipeline*& bound, bool moon_shadow = false) {
+                          SDL_GPUGraphicsPipeline*& bound, bool moon_shadow = false, bool lamp_sh = false) {
         SDL_GPUGraphicsPipeline* p = beam_pipeline();
         const FrameParams::Night& n = fp.night;
         const int lamps = std::clamp(n.lamps, 0, int(FrameParams::Night::kMaxLamps));
@@ -1960,6 +2023,9 @@ private:
         const int areas = std::clamp(n.areas, 0, int(FrameParams::Night::kMaxArea));   // nightlights2: the long lights
         const int fars = std::clamp(n.far_streets, 0, int(FrameParams::Night::kMaxFarStreet));   // nightlights5: the far tier
         if (!p || !src || !depth_src_ || (lamps == 0 && streets == 0 && boards == 0 && areas == 0 && fars == 0 && tun <= 1e-3f && !moon_shadow)) return;
+        // nightdist (§35.11): the far tier draws after this pass, in screen batches (draw_far_batches); this pass only when
+        // it has something of its own
+        const bool main_pass = lamps > 0 || streets > 0 || boards > 0 || areas > 0 || tun > 1e-3f || moon_shadow;
         BeamUniforms u{};
         BeamUniforms2 u2{};
         if (!mat4_invert(fp.view_proj, u.inv)) return;
@@ -2030,17 +2096,9 @@ private:
             static const float kWarm[3] = {1.3f, 1.15f, 0.95f};
             for (int k = 0; k < 3; ++k) u.bcol[i][k] = n.board_lamp[i].colour[0] < 0.0f ? kWarm[k] : n.board_lamp[i].colour[k];
         }
+        u2.fshape[0] = 0.0f;   // nightlights5's far tier: nightdist draws it in batches after this pass
+        u2.fshape[1] = 1e9f;
         // nightlights2: the long lights (strips, rects)
-        u2.fshape[0] = float(fars);   // nightlights5: the far tier (pixels beyond fshape.y m)
-        u2.fshape[1] = n.far_from;
-        for (int i = 0; i < fars; ++i) {
-            for (int k = 0; k < 3; ++k) {
-                u2.fpos[i][k] = n.far_street[i].pos[k];
-                u2.fcol[i][k] = n.far_street[i].colour[k];
-            }
-            u2.fpos[i][3] = std::clamp(n.far_street[i].gain, 0.0f, 1.0f);
-            u2.fcol[i][3] = std::clamp(n.far_street[i].scale, 0.25f, 4.0f);
-        }
         u2.ashape[0] = float(areas);
         for (int i = 0; i < areas; ++i) {
             const FrameParams::Night::Area& a = n.area[i];
@@ -2056,7 +2114,8 @@ private:
             u2.av[i][3] = std::max(a.colour[1], 0.0f) * g;
             u2.aface[i][3] = std::max(a.colour[2], 0.0f) * g;
         }
-        bool full = tun > 1e-3f || u.sun_p[3] > 0.0f || streets > 0 || boards > 0 || areas > 0 || fars > 0;   // the tunnel fade, the moon shadow, street lights, boards: the whole view
+        // (headbeam: the Shaped fan is wider than the round cone the rectangle below bounds: the whole view)
+        bool full = tun > 1e-3f || u.sun_p[3] > 0.0f || streets > 0 || boards > 0 || areas > 0 || n.beam_style == 1;   // the tunnel fade, the moon shadow, street lights, boards: the whole view
         const float wide = n.spot_range[1] * std::sqrt(std::max(0.0f, 1.0f - n.spot_shape[1] * n.spot_shape[1])) / std::max(n.spot_shape[1], 0.05f);
         for (int i = 0; i < lamps; ++i) {
             const FrameParams::Night::Lamp& l = n.lamp[i];
@@ -2090,26 +2149,110 @@ private:
             }
         }
         SDL_Rect r{0, 0, int(t.w), int(t.h)};
-        if (!full) {
+        bool drawn = main_pass;
+        if (main_pass && !full) {
             const int ix0 = std::clamp(int(std::floor(x0)) - 2, 0, int(t.w)), iy0 = std::clamp(int(std::floor(y0)) - 2, 0, int(t.h));
             const int ix1 = std::clamp(int(std::ceil(x1)) + 2, 0, int(t.w)), iy1 = std::clamp(int(std::ceil(y1)) + 2, 0, int(t.h));
-            if (ix1 <= ix0 || iy1 <= iy0) return;
-            r = SDL_Rect{ix0, iy0, ix1 - ix0, iy1 - iy0};
+            if (ix1 <= ix0 || iy1 <= iy0) drawn = false;
+            else r = SDL_Rect{ix0, iy0, ix1 - ix0, iy1 - iy0};
         }
+        SDL_GPUTextureSamplerBinding tsb[4] = {{src, clamp_sampler_}, {depth_src_, clamp_sampler_},
+                                               {moon_shadow && sh_map_ ? sh_map_ : depth_src_, clamp_sampler_},
+                                               {lamp_sh && ls_map_ ? ls_map_ : depth_src_, clamp_sampler_}};   // nightshadow
+        LampShadowUniforms lsu;
+        lamp_shadow_uniforms(n, lamp_sh && ls_map_, lsu);
+        if (drawn) {
+            SDL_BindGPUGraphicsPipeline(pass, p);
+            bound = p;
+            if (!full) SDL_SetGPUScissor(pass, &r);
+            SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+            SDL_PushGPUFragmentUniformData(cmd, 1, &u2, sizeof u2);   // nightlights3: the lenses, the long lights
+            SDL_PushGPUFragmentUniformData(cmd, 2, &lsu, sizeof lsu);   // nightshadow: LAMP SHADOWS
+            SDL_BindGPUFragmentSamplers(pass, 0, tsb, 4);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            ++stats_.draws;
+            if (!full) {
+                const SDL_Rect all{0, 0, int(t.w), int(t.h)};
+                SDL_SetGPUScissor(pass, &all);
+            }
+        }
+        if (fars > 0) draw_far_batches(pass, cmd, t, fp, u, tsb, bound);
+    }
+    // nightdist (§35.11): the far tier's lamps, binned by their pools' screen rectangles (far_bins.h) into batches of the
+    // shader's 32 far slots, each drawn as the full-screen triangle scissored to its region with nothing else lit (no
+    // beams, street lamps, boards, long lights, tunnel fade or moon shadow: the main draw had those), so a pixel tests only
+    // the lamps whose pools reach its region. The batches' regions do not overlap; their blend (the restore's alpha over)
+    // composes as the single pass's 1 - prod(1 - a_i) does.
+    void draw_far_batches(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, const Targets& t, const FrameParams& fp, BeamUniforms u,
+                          const SDL_GPUTextureSamplerBinding* tsb, SDL_GPUGraphicsPipeline*& bound) {
+        const FrameParams::Night& n = fp.night;
+        const int fars = std::clamp(n.far_streets, 0, int(FrameParams::Night::kMaxFarStreet));
+        constexpr int kSlots = 32;   // (beam.frag's fpos / fcol)
+        std::vector<farbins::Rect> rects(static_cast<std::size_t>(fars));
+        const float reach = std::max(n.far_reach, 1.0f);
+        for (int i = 0; i < fars; ++i) {
+            const FrameParams::Night::FarStreet& l = n.far_street[i];
+            if (!(l.gain > 1e-3f)) continue;   // (faded out: no draw)
+            rects[std::size_t(i)] = farbins::pool_rect(l.pos, reach * std::clamp(l.scale, 0.25f, 4.0f), fp.view_proj, int(t.w), int(t.h));
+        }
+        // the cost bound: the nearest lamps whose batches shade at most far_budget screens of pixels; the rest fade out
+        // over the last 15 % of the distance of the first one left out (as the camera moves, no lamp pops)
+        std::vector<farbins::Batch> batches;
+        const double budget = double(std::max(n.far_budget, 0.0f)) * double(t.w) * double(t.h);
+        const int kept = farbins::budget_prefix(rects, int(t.w), int(t.h), kSlots, budget, batches);
+        const auto eye_dist = [&](const FrameParams::Night::FarStreet& l) {
+            const float dx = l.pos[0] - fp.eye[0], dy = l.pos[1] - fp.eye[1], dz = l.pos[2] - fp.eye[2];
+            return std::sqrt(dx * dx + dy * dy + dz * dz);
+        };
+        const float cut = kept < fars ? eye_dist(n.far_street[kept]) : 1e9f;
+        static const bool log = [] { const char* e = std::getenv("B3_NIGHT_CAPLOG"); return e && *e && *e != '0'; }();   // (diagnostics)
+        static int logn = 0;
+        if (log && logn++ % 60 == 0)
+            std::fprintf(stderr, "[b3night] far batches: %d lamps, %d kept (cut %.0f m), %zu draws, %.2f screens shaded\n", fars, kept,
+                         double(cut), batches.size(), farbins::shaded(batches) / std::max(double(t.w) * double(t.h), 1.0));
+        if (batches.empty()) return;
+        // block 0: nothing of its own lit (the shared shape and range stay: far_e reads sshape / srange)
+        u.eye[3] = 0.0f;
+        u.srange[2] = 0.0f;
+        u.bshape[3] = 0.0f;
+        u.tun[0] = 0.0f;
+        u.tun[3] = 0.0f;
+        u.sun_p[3] = 0.0f;
+        SDL_GPUGraphicsPipeline* p = beam_pipeline();
         SDL_BindGPUGraphicsPipeline(pass, p);
         bound = p;
-        if (!full) SDL_SetGPUScissor(pass, &r);
         SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
-        SDL_PushGPUFragmentUniformData(cmd, 1, &u2, sizeof u2);   // nightlights3: the lenses, the long lights
-        SDL_GPUTextureSamplerBinding tsb[3] = {{src, clamp_sampler_}, {depth_src_, clamp_sampler_},
-                                               {moon_shadow && sh_map_ ? sh_map_ : depth_src_, clamp_sampler_}};
-        SDL_BindGPUFragmentSamplers(pass, 0, tsb, 3);
-        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-        ++stats_.draws;
-        if (!full) {
-            const SDL_Rect all{0, 0, int(t.w), int(t.h)};
-            SDL_SetGPUScissor(pass, &all);
+        const LampShadowUniforms lsu{};   // (nightshadow: the far tier's lamps take no shadow; headbeam: no headlights there)
+        SDL_PushGPUFragmentUniformData(cmd, 2, &lsu, sizeof lsu);
+        SDL_BindGPUFragmentSamplers(pass, 0, tsb, 4);
+        BeamUniforms2 u2{};
+        for (const farbins::Batch& b : batches) {
+            const int k = std::min(int(b.ids.size()), kSlots);
+            float from = 1e9f;
+            for (int j = 0; j < k; ++j) {
+                const FrameParams::Night::FarStreet& l = n.far_street[b.ids[std::size_t(j)]];
+                const float sc = std::clamp(l.scale, 0.25f, 4.0f);
+                for (int c = 0; c < 3; ++c) {
+                    u2.fpos[j][c] = l.pos[c];
+                    u2.fcol[j][c] = l.colour[c];
+                }
+                const float d = eye_dist(l);
+                const float x = cut < 1e8f ? std::clamp((d - 0.85f * cut) / (0.15f * cut), 0.0f, 1.0f) : 0.0f;
+                u2.fpos[j][3] = std::clamp(l.gain, 0.0f, 1.0f) * (1.0f - x * x * (3.0f - 2.0f * x));
+                u2.fcol[j][3] = sc;
+                from = std::min(from, d - reach * sc);
+            }
+            u2.ashape[0] = 0.0f;
+            u2.fshape[0] = float(k);
+            u2.fshape[1] = std::max(from, 0.0f);
+            const SDL_Rect r{b.scissor.x0, b.scissor.y0, b.scissor.x1 - b.scissor.x0, b.scissor.y1 - b.scissor.y0};
+            SDL_SetGPUScissor(pass, &r);
+            SDL_PushGPUFragmentUniformData(cmd, 1, &u2, sizeof u2);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            ++stats_.draws;
         }
+        const SDL_Rect all{0, 0, int(t.w), int(t.h)};
+        SDL_SetGPUScissor(pass, &all);
     }
 
     // zwrite: blended draws that write Z (the post-fog stage); slots 6 / 7 (culled)
@@ -2196,8 +2339,13 @@ private:
         if (d == 2) return 2;
         return b == 1 ? 0 : 1;
     }
+    // sparkrefl: modes 3-5 the same as 0-2, and the frame alpha less kParticleMark x As (ROAD REFLECTIONS on: a particle's
+    // mark, negative, which no draw of the game writes; roadrefl.frag's trace takes little of what is marked, its
+    // composite clears the mark to 0 before the 2D stage, whose C = Ad blends read the frame alpha)
+    static constexpr float kParticleMark = 16.0f;
     SDL_GPUGraphicsPipeline* effect_pipeline(int mode) {
         SDL_GPUGraphicsPipeline*& p = effect_pipe_[mode];
+        const bool mark = mode >= 3;
         if (p) return p;
         SDL_GPUVertexBufferDescription vb{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
         SDL_GPUVertexAttribute at[5] = {
@@ -2211,13 +2359,14 @@ private:
         ct.format = kSceneFormat;
         ct.blend_state.enable_blend = true;
         ct.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-        ct.blend_state.dst_color_blendfactor = mode == 0 ? SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
-                                               : mode == 1 ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_ZERO;
+        ct.blend_state.dst_color_blendfactor = mode % 3 == 0 ? SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA
+                                               : mode % 3 == 1 ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_ZERO;
         ct.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
-        ct.blend_state.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        ct.blend_state.src_alpha_blendfactor = mark ? SDL_GPU_BLENDFACTOR_CONSTANT_COLOR : SDL_GPU_BLENDFACTOR_ZERO;
         ct.blend_state.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-        ct.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-        ct.blend_state.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B;
+        ct.blend_state.alpha_blend_op = mark ? SDL_GPU_BLENDOP_REVERSE_SUBTRACT : SDL_GPU_BLENDOP_ADD;
+        ct.blend_state.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B |
+                                          (mark ? SDL_GPU_COLORCOMPONENT_A : SDL_GPUColorComponentFlags(0));
         ct.blend_state.enable_color_write_mask = true;
         SDL_GPUGraphicsPipelineCreateInfo pi{};
         pi.vertex_shader = vs_;
@@ -2673,14 +2822,14 @@ private:
         ti.props = keep;
         return tex;
     }
-    bool ensure_buf(Targets::Buf& b, std::uint32_t w, std::uint32_t h, const char* name = nullptr) {
+    bool ensure_buf(Targets::Buf& b, std::uint32_t w, std::uint32_t h, const char* name = nullptr, SDL_GPUTextureFormat fmt = kSceneFormat) {
         w = std::max<std::uint32_t>(1, w);
         h = std::max<std::uint32_t>(1, h);
         if (b.t && b.w == w && b.h == h) return true;
         if (b.t) SDL_ReleaseGPUTexture(dev_, b.t);
         SDL_GPUTextureCreateInfo ti{};
         ti.type = SDL_GPU_TEXTURETYPE_2D;
-        ti.format = kSceneFormat;
+        ti.format = fmt;   // (roadrefl: the road mask's RGBA8)
         ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
         ti.width = w;
         ti.height = h;
@@ -3125,6 +3274,37 @@ private:
         }
         return true;
     }
+    void release_lamp_shadow_map() {
+        for (SDL_GPUTexture* t : {ls_map_, ls_depth_}) if (t) SDL_ReleaseGPUTexture(dev_, t);
+        ls_map_ = ls_depth_ = nullptr;
+        ls_side_ = 0;
+    }
+    // nightshadow: the atlas for tiles of `side` texels (3 across, 2 down), made when first needed or when the side changes
+    bool ensure_lamp_shadow_map(std::uint32_t side) {
+        if (ls_map_ && ls_side_ == side) return true;
+        release_lamp_shadow_map();
+        SDL_GPUTextureCreateInfo ti{};
+        ti.type = SDL_GPU_TEXTURETYPE_2D;
+        ti.width = 3 * side;
+        ti.height = 2 * side;
+        ti.layer_count_or_depth = 1;
+        ti.num_levels = 1;
+        ti.sample_count = SDL_GPU_SAMPLECOUNT_1;
+        ti.format = SDL_GPU_TEXTUREFORMAT_R32_FLOAT;
+        ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+        ls_map_ = SDL_CreateGPUTexture(dev_, &ti);
+        ti.format = depth_format_;
+        ti.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+        ls_depth_ = SDL_CreateGPUTexture(dev_, &ti);
+        if (!ls_map_ || !ls_depth_) {
+            static bool told = false;
+            if (!told) { SDL_Log("b3gfx: lamp shadow atlas (%u texel tiles) could not be made: %s (no lamp shadows)", unsigned(side), SDL_GetError()); told = true; }
+            release_lamp_shadow_map();
+            return false;
+        }
+        ls_side_ = side;
+        return true;
+    }
     void release_sun_shadow_map() {
         for (SDL_GPUTexture* t : {sh_map_, sh_depth_}) if (t) SDL_ReleaseGPUTexture(dev_, t);
         sh_map_ = sh_depth_ = nullptr;
@@ -3329,6 +3509,95 @@ private:
         }
         return true;
     }
+    // ---- nightshadow: LAMP SHADOWS (FrameParams::Night::lamp_shadow, beam.frag's lamp_shadow) ----
+    // A car's gate for a lamp: the traffic fade-in only (a lamp lights covered roads too: no sky_open gate)
+    static int lamp_gate(const CarParams& c) {
+        if (c.fade > 0.0f && c.fade < 1.0f) return 0;
+        return int(std::floor((c.fade < 0.0f ? -c.fade : 1.0f) * 255.0f + 0.5f));
+    }
+    // The caster pass (before the scene pass, night only): per tile of the atlas its lamp's casters -- the cars within
+    // the tile's radius of the lamp across the ground and below it, and with `props` the marked props whose bounds reach
+    // it -- through the tile's view-projection, as sun_shadow_pass draws them. False: no atlas this frame
+    bool lamp_shadow_pass(SDL_GPUCommandBuffer* cmd, const FrameParams& fp, const std::vector<DrawItem>& items) {
+        const FrameParams::Night& n = fp.night;
+        const int tiles = std::clamp(n.lamp_shadows, 0, int(FrameParams::Night::kMaxLampShadow));
+        const std::uint32_t side = std::uint32_t(std::clamp(n.lamp_shadow_side, 128, 2048));
+        // (the atlas made for 512-texel tiles at least: Low's 256 use its corner tiles, so a change of level makes none again)
+        if (tiles <= 0 || !ensure_lamp_shadow_map(std::max<std::uint32_t>(side, 512)) || !sun_caster_pipeline()) return false;
+        SDL_GPUColorTargetInfo ci{};
+        ci.texture = ls_map_;
+        ci.clear_color = SDL_FColor{1, 0, 0, 0};   // no caster: gate 0, the far side
+        ci.load_op = SDL_GPU_LOADOP_CLEAR;
+        ci.store_op = SDL_GPU_STOREOP_STORE;
+        SDL_GPUDepthStencilTargetInfo di{};
+        di.texture = ls_depth_;
+        di.clear_depth = 1.0f;
+        di.load_op = SDL_GPU_LOADOP_CLEAR;
+        di.store_op = SDL_GPU_STOREOP_DONT_CARE;
+        di.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+        di.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+        SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &ci, 1, &di);
+        BufferId bvb = kNone, bib = kNone;
+        int casters = 0, prop_casters = 0;
+        for (int k = 0; k < tiles; ++k) {
+            const FrameParams::Night::LampShadow& ls = n.lamp_shadow[k];
+            if (ls.street < 0 || !(ls.fade > 0.0f)) continue;
+            const SDL_GPUViewport vp{float((k % 3) * side), float((k / 3) * side), float(side), float(side), 0.0f, 1.0f};
+            SDL_SetGPUViewport(pass, &vp);
+            const SDL_Rect sc{int((k % 3) * side), int((k / 3) * side), int(side), int(side)};
+            SDL_SetGPUScissor(pass, &sc);
+            const float r2 = (ls.radius + 3.0f) * (ls.radius + 3.0f);   // (a car's half length to spare)
+            SDL_BindGPUGraphicsPipeline(pass, sh_pipe_);
+            for (const DrawItem& it : items) {
+                if (it.shading != Shading::kCar || it.overlay || !it.index_count || it.vertices >= buffers_.size() || it.indices >= buffers_.size()) continue;
+                const float dx = it.model[12] - ls.pos[0], dz = it.model[14] - ls.pos[2];
+                if (dx * dx + dz * dz > r2 || it.model[13] > ls.pos[1] - 0.5f) continue;
+                const int gate = lamp_gate(it.car());
+                if (gate < 1) continue;
+                bind_buffers(pass, it, bvb, bib);
+                CarVertexUniforms vu{};
+                car_vertex_uniforms(ls.view_proj, fp.eye, it, vu);
+                SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+                const float g[4] = {float(gate), 0, 0, 0};
+                SDL_PushGPUFragmentUniformData(cmd, 0, g, sizeof g);
+                ++stats_.draws;
+                ++casters;
+                SDL_DrawGPUIndexedPrimitives(pass, it.index_count, 1, it.first_index, 0, 0);
+            }
+            if (n.lamp_shadow_props && sun_prop_pipeline()) {
+                bool bound = false;
+                for (const DrawItem& it : items) {
+                    if (!it.sun_caster || it.shading != Shading::kTrack || it.overlay || it.effect || is_line(it) || !it.index_count ||
+                        it.vertices >= buffers_.size() || it.indices >= buffers_.size())
+                        continue;
+                    const float dx = it.model[12] - ls.pos[0], dz = it.model[14] - ls.pos[2], rr = ls.radius + it.sun_radius;
+                    if (dx * dx + dz * dz > rr * rr) continue;
+                    if (!bound) { SDL_BindGPUGraphicsPipeline(pass, sh_prop_pipe_); bound = true; }
+                    bind_buffers(pass, it, bvb, bib);
+                    const SDL_GPUTextureSamplerBinding tsb{tex_of(it.texture), sampler_};
+                    SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
+                    VertexUniforms vu{};
+                    std::memcpy(vu.view_proj, ls.view_proj, sizeof vu.view_proj);
+                    std::memcpy(vu.model, it.model, sizeof vu.model);
+                    vu.inst[3] = -1.0f;
+                    SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
+                    const float g[4] = {255.0f, it.blend == Blend::kOpaque ? 0.0f : 1.0f, 0, 0};
+                    SDL_PushGPUFragmentUniformData(cmd, 0, g, sizeof g);
+                    ++stats_.draws;
+                    ++prop_casters;
+                    SDL_DrawGPUIndexedPrimitives(pass, it.index_count, 1, it.first_index, 0, 0);
+                }
+            }
+        }
+        SDL_EndGPURenderPass(pass);
+        static bool told = false;
+        if (!told) {
+            told = true;
+            SDL_Log("b3gfx: lamp shadows: %d tiles of %u texels, kernel %s, %d car and %d prop caster draws in the first frame", tiles,
+                    unsigned(side), n.lamp_shadow_kernel >= 2 ? "5x5" : "3x3", casters, prop_casters);
+        }
+        return true;
+    }
     // The receivers' pipelines: pipeline()'s track variants with mesh.frag's SUN_SHADOW variant (blend 0..2, x 2 culled)
     SDL_GPUGraphicsPipeline* recv_pipeline(Blend blend, bool cull) {
         SDL_GPUGraphicsPipeline*& p = sh_recv_pipe_[int(blend) + (cull ? 3 : 0)];
@@ -3415,6 +3684,313 @@ private:
         SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
         SDL_GPUTextureSamplerBinding tsb[2] = {{depth_src_, clamp_sampler_}, {t.ao2.t, clamp_sampler_}};
         SDL_BindGPUFragmentSamplers(pass, 0, tsb, 2);
+        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    }
+    // ---- lamphaze: LAMP HAZE (FrameParams::Night::haze_*, shaders/haze.frag) ----
+    struct HazeUniforms { float inv[16], eye[4], p[4], k[4], lpos[32][4], lcol[32][4], ldir[32][4]; };
+    bool haze_ready() {
+        if (haze_failed_) return false;
+        if (haze_fs_) return true;
+        using namespace shaders;
+        haze_fs_ = shader(haze_frag_spv, sizeof haze_frag_spv, haze_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+        if (!haze_fs_) {
+            SDL_Log("b3gfx: lamp haze unavailable: %s", SDL_GetError());
+            haze_failed_ = true;
+        }
+        return haze_fs_ != nullptr;
+    }
+    // [0] the scattering (no blend, single-sampled), [1] the composite into the scene pass (ONE / ONE on RGB, alpha kept)
+    SDL_GPUGraphicsPipeline* haze_pipeline(int k) {
+        SDL_GPUGraphicsPipeline*& p = haze_pipe_[k];
+        if (p) return p;
+        SDL_GPUColorTargetDescription ct{};
+        ct.format = kSceneFormat;
+        if (k > 0) {
+            auto& bs = ct.blend_state;
+            bs.enable_blend = true;
+            bs.src_color_blendfactor = bs.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+            bs.color_blend_op = SDL_GPU_BLENDOP_ADD;
+            bs.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+            bs.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+            bs.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+            bs.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B;
+            bs.enable_color_write_mask = true;
+        }
+        SDL_GPUGraphicsPipelineCreateInfo pi{};
+        pi.vertex_shader = fsq_vs_;
+        pi.fragment_shader = haze_fs_;
+        pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+        pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+        pi.multisample_state.sample_count = k > 0 ? sample_count(msaa_) : SDL_GPU_SAMPLECOUNT_1;
+        pi.target_info.color_target_descriptions = &ct;
+        pi.target_info.num_color_targets = 1;
+        if (k > 0) {
+            pi.target_info.depth_stencil_format = depth_format_;
+            pi.target_info.has_depth_stencil_target = true;
+        }
+        p = SDL_CreateGPUGraphicsPipeline(dev_, &pi);
+        if (!p) SDL_Log("b3gfx: lamp haze pipeline: %s", SDL_GetError());
+        return p;
+    }
+    bool haze_uniforms(const FrameParams& fp, int mode, HazeUniforms& u) const {
+        if (!mat4_invert(fp.view_proj, u.inv)) return false;
+        const FrameParams::Night& n = fp.night;
+        const int lamps = std::clamp(std::min(n.haze_lamps, n.streets), 0, 32);
+        for (int k = 0; k < 3; ++k) u.eye[k] = fp.eye[k];
+        u.eye[3] = float(lamps);
+        u.p[0] = float(mode);
+        u.p[1] = 150.0f;   // (the sky's ray: past every lamp's reach)
+        u.p[2] = 0.6f;
+        u.p[3] = std::max(n.haze_cap, 0.0f);
+        u.k[0] = std::max(n.haze_density, 0.0f) * std::max(n.haze_gain, 0.0f);
+        u.k[1] = n.street_shape[0];
+        u.k[2] = n.street_shape[1];
+        u.k[3] = 12.0f;   // (nightfix: a lamp's scale is its height over a 12 m reference)
+        for (int i = 0; i < lamps; ++i) {
+            const FrameParams::Night::Street& s = n.street[i];
+            for (int c = 0; c < 3; ++c) {
+                u.lpos[i][c] = s.pos[c];
+                u.lcol[i][c] = s.colour[c];
+                u.ldir[i][c] = s.dir[c];
+            }
+            u.lpos[i][3] = std::clamp(s.gain, 0.0f, 1.0f);
+            u.lcol[i][3] = std::clamp(s.scale, 0.25f, 4.0f);
+        }
+        return true;
+    }
+    // the scattering into t.hz (at the night pass's break, the depth resolved)
+    static int haze_slot(const FrameParams& fp) { return fp.night.haze_div >= 4 ? 0 : 1; }
+    bool haze_pass(SDL_GPUCommandBuffer* cmd, Targets& t, const FrameParams& fp) {
+        SDL_GPUGraphicsPipeline* p = haze_pipeline(0);
+        HazeUniforms u{};
+        if (!p || !haze_pipeline(1) || !haze_uniforms(fp, 0, u)) return false;
+        SDL_GPUColorTargetInfo ci{};
+        ci.texture = t.hz[haze_slot(fp)].t;
+        ci.load_op = SDL_GPU_LOADOP_DONT_CARE;
+        ci.store_op = SDL_GPU_STOREOP_STORE;
+        SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ci, 1, nullptr);
+        SDL_BindGPUGraphicsPipeline(rp, p);
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+        const SDL_GPUTextureSamplerBinding tsb{depth_src_, clamp_sampler_};
+        SDL_BindGPUFragmentSamplers(rp, 0, &tsb, 1);
+        SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(rp);
+        return true;
+    }
+    void draw_haze(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, Targets& t, const FrameParams& fp, SDL_GPUGraphicsPipeline*& bound) {
+        SDL_GPUGraphicsPipeline* p = haze_pipeline(1);
+        HazeUniforms u{};
+        if (!p || !haze_uniforms(fp, 1, u)) return;
+        SDL_BindGPUGraphicsPipeline(pass, p);
+        bound = p;
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+        const SDL_GPUTextureSamplerBinding tsb{t.hz[haze_slot(fp)].t, effect_sampler_};
+        SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
+        SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    }
+
+    // ---- roadrefl: ROAD REFLECTIONS (FrameParams::RoadRefl, shaders/roadrefl.frag, mesh.frag's ROAD_MASK) ----
+    struct RoadReflUniforms { float inv[16], vp[16], a[4], b[4], eye[4], sky[4], lim[4], hl[4]; };
+    bool rr_ready() {
+        if (rr_failed_) return false;
+        if (rr_fs_ && rr_mask_fs_) return true;
+        using namespace shaders;
+        const bool fmt = SDL_GPUTextureSupportsFormat(dev_, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, SDL_GPU_TEXTURETYPE_2D,
+                                                      SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        if (fmt) {
+            rr_fs_ = shader(roadrefl_frag_spv, sizeof roadrefl_frag_spv, roadrefl_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 3, 1);
+            rr_mask_fs_ = shader(mesh_rmask_frag_spv, sizeof mesh_rmask_frag_spv, mesh_rmask_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
+        }
+        if (!rr_fs_ || !rr_mask_fs_) {
+            SDL_Log("b3gfx: road reflections unavailable: %s", fmt ? SDL_GetError() : "no RGBA8 colour target");
+            rr_failed_ = true;
+            return false;
+        }
+        return true;
+    }
+    // The mask's redraw: mesh.vert + the ROAD_MASK form into the single-sample RGBA8 mask, no depth target (the shader
+    // compares with the frame's depth), unblended
+    SDL_GPUGraphicsPipeline* rr_mask_pipeline(bool cull) {
+        SDL_GPUGraphicsPipeline*& p = rr_mask_pipe_[cull ? 1 : 0];
+        if (p) return p;
+        SDL_GPUVertexBufferDescription vb{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
+        SDL_GPUVertexAttribute at[5] = {
+            {0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0},
+            {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 12},
+            {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 24},
+            {3, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, 32},
+            {4, 0, SDL_GPU_VERTEXELEMENTFORMAT_USHORT2, 36},
+        };
+        SDL_GPUColorTargetDescription ct{};
+        ct.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+        SDL_GPUGraphicsPipelineCreateInfo pi{};
+        pi.vertex_shader = vs_;
+        pi.fragment_shader = rr_mask_fs_;
+        pi.vertex_input_state.vertex_buffer_descriptions = &vb;
+        pi.vertex_input_state.num_vertex_buffers = 1;
+        pi.vertex_input_state.vertex_attributes = at;
+        pi.vertex_input_state.num_vertex_attributes = 5;
+        pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+        pi.rasterizer_state.cull_mode = cull ? SDL_GPU_CULLMODE_BACK : SDL_GPU_CULLMODE_NONE;
+        pi.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+        pi.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
+        pi.target_info.color_target_descriptions = &ct;
+        pi.target_info.num_color_targets = 1;
+        p = SDL_CreateGPUGraphicsPipeline(dev_, &pi);
+        if (!p) SDL_Log("b3gfx: road reflections mask pipeline: %s", SDL_GetError());
+        return p;
+    }
+    // [0] the passes at a share of the frame (no blend), [1] the composite into the scene pass (ONE / ONE on RGB, alpha
+    // kept), [2] its debug form (written as is), [3] / [4] the same into a single-sample picture without depth
+    SDL_GPUGraphicsPipeline* rr_pipeline(int k) {
+        const bool scene = k == 1 || k == 2;
+        SDL_GPUGraphicsPipeline*& p = rr_pipe_[k];
+        if (p) return p;
+        SDL_GPUColorTargetDescription ct{};
+        ct.format = kSceneFormat;
+        if (k > 0) {
+            auto& bs = ct.blend_state;
+            bs.enable_blend = true;
+            bs.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+            bs.dst_color_blendfactor = k == 1 || k == 3 ? SDL_GPU_BLENDFACTOR_ONE : SDL_GPU_BLENDFACTOR_ZERO;
+            bs.color_blend_op = SDL_GPU_BLENDOP_ADD;
+            bs.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+            bs.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+            // sparkrefl: the composites (1, 3) take MAX(0, the frame alpha): the particles' marks cleared, the rest kept
+            const bool clear = k == 1 || k == 3;
+            bs.alpha_blend_op = clear ? SDL_GPU_BLENDOP_MAX : SDL_GPU_BLENDOP_ADD;
+            if (!clear) bs.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+            bs.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B |
+                                  (clear ? SDL_GPU_COLORCOMPONENT_A : SDL_GPUColorComponentFlags(0));
+            bs.enable_color_write_mask = true;
+        }
+        SDL_GPUGraphicsPipelineCreateInfo pi{};
+        pi.vertex_shader = fsq_vs_;
+        pi.fragment_shader = rr_fs_;
+        pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+        pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+        pi.multisample_state.sample_count = scene ? sample_count(msaa_) : SDL_GPU_SAMPLECOUNT_1;
+        pi.target_info.color_target_descriptions = &ct;
+        pi.target_info.num_color_targets = 1;
+        if (scene) {
+            pi.target_info.depth_stencil_format = depth_format_;
+            pi.target_info.has_depth_stencil_target = true;
+        }
+        p = SDL_CreateGPUGraphicsPipeline(dev_, &pi);
+        if (!p) SDL_Log("b3gfx: road reflections pipeline: %s", SDL_GetError());
+        return p;
+    }
+    // the trace's share of the frame: High half, Low a quarter
+    static std::uint32_t rr_div(const FrameParams& fp) { return fp.road_refl.level >= 2 ? 2u : 4u; }
+    static int rr_l(const FrameParams& fp) { return fp.road_refl.level >= 2 ? 1 : 0; }
+    bool rr_buffers(Targets& t, const FrameParams& fp) {
+        const std::uint32_t d = rr_div(fp);
+        return ensure_buf(t.rm, t.w, t.h, "t.rm", SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM) && ensure_buf(t.rr1[rr_l(fp)], (t.w + d - 1) / d, (t.h + d - 1) / d, "t.rr1[rr_l(fp)]") &&
+               ensure_buf(t.rr2[rr_l(fp)], (t.w + d - 1) / d, (t.h + d - 1) / d, "t.rr2[rr_l(fp)]");
+    }
+    bool rr_uniforms(const Targets& t, const FrameParams& fp, int mode, RoadReflUniforms& u) const {
+        if (!mat4_invert(fp.view_proj, u.inv)) return false;
+        std::memcpy(u.vp, fp.view_proj, sizeof u.vp);
+        const FrameParams::RoadRefl& r = fp.road_refl;
+        const bool hi = r.level >= 2;
+        u.a[0] = float(mode); u.a[1] = hi ? 28.0f : 14.0f; u.a[2] = 0.25f; u.a[3] = r.time;
+        u.b[0] = 1.0f / float(t.w); u.b[1] = 1.0f / float(t.h);
+        u.b[2] = 1.0f / float(std::max<std::uint32_t>(1, t.rr1[rr_l(fp)].w)); u.b[3] = 1.0f / float(std::max<std::uint32_t>(1, t.rr1[rr_l(fp)].h));
+        for (int k = 0; k < 3; ++k) u.eye[k] = fp.eye[k];
+        u.eye[3] = std::clamp(fp.surface.wet, 0.0f, 1.0f);
+        // the fallback sky: by day the fog's colour (the horizon), at night the night sky's horizon
+        for (int k = 0; k < 3; ++k) u.sky[k] = fp.night.on ? fp.night.horizon[k] : (fp.fog_colour[3] > 0.5f ? fp.fog_colour[k] : 0.5f);
+        u.sky[3] = 14.0f * float(t.rr1[rr_l(fp)].h) / 360.0f;   // the blur's half length (source pixels; 14 at 720p's half)
+        u.hl[0] = fp.night.on ? r.boost_night : r.boost_day;
+        u.hl[1] = 0.22f;
+        u.hl[2] = 0.5f;
+        u.hl[3] = 1.2f;
+        u.lim[0] = 0.3f;   // glarefix: the composite adds at most this (frame units: 0.5 is the display's white)
+        return true;
+    }
+    // The mask's redraw (the ground draws, single-sampled, against the frame's depth), the trace and its two blurs, reading
+    // the 3D picture `src` (resolved); false: nothing to composite
+    bool rr_chain(SDL_GPUCommandBuffer* cmd, Targets& t, const FrameParams& fp, const std::vector<DrawItem>& items, SDL_GPUTexture* src) {
+        B3PERF_SCOPE(kCmdPost);
+        SDL_GPUGraphicsPipeline* p = rr_pipeline(0);
+        RoadReflUniforms u{};
+        if (!p || !rr_pipeline(fp.road_refl.debug ? 2 : 1) || !rr_uniforms(t, fp, 0, u)) return false;
+        {
+            SDL_GPUColorTargetInfo ci{};
+            ci.texture = t.rm.t;
+            ci.clear_color = SDL_FColor{0, 0, 0, 0};
+            ci.load_op = SDL_GPU_LOADOP_CLEAR;
+            ci.store_op = SDL_GPU_STOREOP_STORE;
+            SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ci, 1, nullptr);
+            const float ld[3] = {0, 1, 0};
+            SDL_GPUGraphicsPipeline* bound = nullptr;
+            BufferId bvb = kNone, bib = kNone;
+            int n = 0;
+            for (const DrawItem& it : items) {
+                if (!it.ground || it.shading != Shading::kTrack || it.blend == Blend::kAlpha || it.effect || it.overlay || it.post_fog ||
+                    is_line(it) || it.track_type == 2)
+                    continue;
+                draw_item(rp, cmd, fp, it, ld, bound, bvb, bib, false, false, false, true);
+                ++n;
+            }
+            SDL_EndGPURenderPass(rp);
+            static bool told = false;
+            if (!told) {
+                told = true;
+                SDL_Log("b3gfx: road reflections: level %d, %d ground draws in the mask, trace %ux%u", fp.road_refl.level, n, unsigned(t.rr1[rr_l(fp)].w), unsigned(t.rr1[rr_l(fp)].h));
+            }
+        }
+        const auto pass3 = [&](SDL_GPUTexture* dst, SDL_GPUTexture* a, SDL_GPUTexture* b, SDL_GPUTexture* c) {
+            SDL_GPUColorTargetInfo ci{};
+            ci.texture = dst;
+            ci.load_op = SDL_GPU_LOADOP_DONT_CARE;
+            ci.store_op = SDL_GPU_STOREOP_STORE;
+            SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ci, 1, nullptr);
+            SDL_BindGPUGraphicsPipeline(rp, p);
+            SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+            SDL_GPUTextureSamplerBinding tsb[3] = {{a, a == depth_src_ ? clamp_sampler_ : effect_sampler_}, {b, clamp_sampler_}, {c, effect_sampler_}};
+            SDL_BindGPUFragmentSamplers(rp, 0, tsb, 3);
+            SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+            SDL_EndGPURenderPass(rp);
+        };
+        pass3(t.rr1[rr_l(fp)].t, depth_src_, t.rm.t, src);
+        u.a[0] = 1;
+        pass3(t.rr2[rr_l(fp)].t, t.rr1[rr_l(fp)].t, t.rm.t, src);
+        u.a[0] = 2;
+        pass3(t.rr1[rr_l(fp)].t, t.rr2[rr_l(fp)].t, t.rm.t, src);
+        return true;
+    }
+    // the reflections added to the single-sample picture `dst` (the resolve the bloom reads; without MSAA the frame
+    // itself, the scene pass then resumes over it)
+    bool rr_composite_into(SDL_GPUCommandBuffer* cmd, Targets& t, const FrameParams& fp, SDL_GPUTexture* dst) {
+        SDL_GPUGraphicsPipeline* p = rr_pipeline(fp.road_refl.debug ? 4 : 3);
+        RoadReflUniforms u{};
+        if (!p || !rr_uniforms(t, fp, fp.road_refl.debug ? 3 + fp.road_refl.debug : 3, u)) return false;
+        SDL_GPUColorTargetInfo ci{};
+        ci.texture = dst;
+        ci.load_op = SDL_GPU_LOADOP_LOAD;
+        ci.store_op = SDL_GPU_STOREOP_STORE;
+        SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ci, 1, nullptr);
+        SDL_BindGPUGraphicsPipeline(rp, p);
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+        SDL_GPUTextureSamplerBinding tsb[3] = {{t.rr1[rr_l(fp)].t, effect_sampler_}, {t.rm.t, clamp_sampler_}, {t.rr1[rr_l(fp)].t, effect_sampler_}};
+        SDL_BindGPUFragmentSamplers(rp, 0, tsb, 3);
+        SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(rp);
+        return true;
+    }
+    void draw_rr(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, Targets& t, const FrameParams& fp, SDL_GPUGraphicsPipeline*& bound) {
+        SDL_GPUGraphicsPipeline* p = rr_pipeline(fp.road_refl.debug ? 2 : 1);
+        RoadReflUniforms u{};
+        if (!p || !rr_uniforms(t, fp, fp.road_refl.debug ? 3 + fp.road_refl.debug : 3, u)) return;
+        SDL_BindGPUGraphicsPipeline(pass, p);
+        bound = p;
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+        SDL_GPUTextureSamplerBinding tsb[3] = {{t.rr1[rr_l(fp)].t, effect_sampler_}, {t.rm.t, clamp_sampler_}, {t.rr1[rr_l(fp)].t, effect_sampler_}};
+        SDL_BindGPUFragmentSamplers(pass, 0, tsb, 3);
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
     }
     // Prep (the frame -> W) and gather (W -> G); returns G (nullptr: nothing)
@@ -3585,7 +4161,7 @@ private:
             mixv(fp.present_scale); mixv(fp.line_far); mixa(fp.fog); mixa(fp.fog_colour); mixa(fp.sun_colour); mixv(fp.post_game);
             const FrameParams::Night& n = fp.night;
             mixv(n.on); mixa(n.world); mixv(n.sat); mixv(n.gamma); mixv(n.pivot); mixa(n.sky); mixa(n.zenith); mixa(n.horizon);
-            mixv(n.cloud); mixv(n.stars); mixa(n.moon_dir); mixa(n.moon_colour); mixv(n.moon_size); mixv(n.halo); mixa(n.moon_light);
+            mixv(n.cloud); mixa(n.low_sky); mixv(n.stars); mixa(n.moon_dir); mixa(n.moon_colour); mixv(n.moon_size); mixv(n.halo); mixa(n.moon_light);
             mixa(n.car); mixv(n.facing); mixv(n.lit);   // (weather: the rain's day grade)
             mixv(n.spot); mixv(n.lamps);   // nightlights: the beams, the tunnels, the fixtures' glow
             for (int k = 0; k < std::clamp(n.lamps, 0, FrameParams::Night::kMaxLamps); ++k) {
@@ -3715,7 +4291,7 @@ private:
 
     void release_targets(Targets& t) {
         for (auto* x : {t.scene, t.scene_resolve, t.bloom_src, t.depth, t.resolve, t.dof_depth, t.dof_colour, t.sd, t.sd_res, t.sd_fix}) if (x) SDL_ReleaseGPUTexture(dev_, x);
-        for (auto* b : {&t.zb[0], &t.zb[1], &t.bh, &t.bq[0], &t.bq[1], &t.bp[0], &t.bp[1], &t.dw, &t.dg, &t.ao, &t.ao2, &t.nc, &t.mv, &t.ma, &t.mt, &t.mn, &t.mir}) if (b->t) SDL_ReleaseGPUTexture(dev_, b->t);
+        for (auto* b : {&t.zb[0], &t.zb[1], &t.bh, &t.bq[0], &t.bq[1], &t.bp[0], &t.bp[1], &t.dw, &t.dg, &t.ao, &t.ao2, &t.hz[0], &t.hz[1], &t.rm, &t.rr1[0], &t.rr2[0], &t.rr1[1], &t.rr2[1], &t.nc, &t.mv, &t.ma, &t.mt, &t.mn, &t.mir}) if (b->t) SDL_ReleaseGPUTexture(dev_, b->t);
         t = Targets{};
     }
 
@@ -3760,33 +4336,40 @@ private:
     // dof (photo2): the depth of field's pre-pass: depth only (dof_depth_pipeline), cars through their own shaders
     void draw_item(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, const FrameParams& fp, const DrawItem& it,
                    const float ld[3], SDL_GPUGraphicsPipeline*& bound, BufferId& bound_vb, BufferId& bound_ib, bool occ = false,
-                   bool dof = false, bool cover = false) {
+                   bool dof = false, bool cover = false, bool rmask = false) {
         if (!it.index_count || it.vertices >= buffers_.size() || it.indices >= buffers_.size()) return;
         if (it.shading == Shading::kCar && !occ) { draw_car(pass, cmd, fp, it, bound, bound_vb, bound_ib, dof); return; }
         const Shading shading = it.shading == Shading::kCar ? Shading::kSimple : it.shading;
         const bool game = shading != Shading::kSimple;
         // SUN SHADOWS: the track draws of the scene pass take the map (not the sky, lines, reflection texgen, effects,
         // the post-fog stage, the 2D, the env map or the pre-passes)
-        const bool recv = sh_live_ && !occ && !dof && !cover && !env_face_ && shading == Shading::kTrack && !it.effect && !it.overlay &&
+        // sparkrefl: a particle marks the frame alpha for the road's reflection (ROAD REFLECTIONS on only)
+        const bool mark = it.particle && it.effect && !it.overlay && fp.road_refl.level > 0 && !occ && !dof && !cover && !rmask && !env_face_;
+        const bool recv = sh_live_ && !occ && !dof && !cover && !rmask && !env_face_ && shading == Shading::kTrack && !it.effect && !it.overlay &&
                           !it.post_fog && !is_line(it) && it.track_type != 2;
-        SDL_GPUGraphicsPipeline* p = cover ? pipeline(kSceneFormat, Blend::kAlpha, game && it.cull, false, false, nullptr, false, true)
+        SDL_GPUGraphicsPipeline* p = rmask ? rr_mask_pipeline(game && it.cull)   // roadrefl: the road mask's redraw
+                                   : cover ? pipeline(kSceneFormat, Blend::kAlpha, game && it.cull, false, false, nullptr, false, true)
                                    : dof ? dof_depth_pipeline(game && it.cull ? 1 : 0)
                                    : recv ? recv_pipeline(it.blend, it.cull)
                                    : occ ? occ_pipeline(game && it.cull)
                                    : it.overlay ? overlay_pipeline(it.gs_alpha | (it.alpha_only ? 0x100 : 0) | (it.overlay_blend ? 0 : 0x200) |
                                                                    (it.overlay_ztest ? 0x400 : 0) | (it.overlay_zwrite ? 0x800 : 0))
-                                   : it.effect ? effect_pipeline(effect_mode(it.gs_alpha))
+                                   : it.effect ? effect_pipeline(effect_mode(it.gs_alpha) + (mark ? 3 : 0))
                                    : is_line(it) ? line_pipeline() : pipeline(kSceneFormat, it.blend, game && it.cull, false, it.post_fog, nullptr, keeps_frame_alpha(it));
         if (!p) return;
         // scenedepth: the draws the scene depth is made of, as the depth pre-pass draws them (dof_depth_pass): not the 2D,
         // the effects, the sky, or a blended track draw (other than the post-fog stage's, or night_solid's)
-        const bool sdw = sd_.scene && !occ && !dof && !env_face_ && !(it.overlay || it.effect || it.shading == Shading::kSky) &&
+        const bool sdw = sd_.scene && !occ && !dof && !rmask && !env_face_ && !(it.overlay || it.effect || it.shading == Shading::kSky) &&
                          !(it.blend == Blend::kAlpha && it.shading != Shading::kCar && !it.post_fog && !night_solid(fp, it));
-        if (sd_.scene && !cover) {
+        if (sd_.scene && !cover && !rmask) {
             if (sdw != sd_.bound_mask) bound = nullptr;   // (another form of the same pipeline)
             sd_.mask_on = sd_.bound_mask = sdw;
         }
-        if (p != bound) { SDL_BindGPUGraphicsPipeline(pass, p); bound = p; }
+        if (p != bound) {
+            SDL_BindGPUGraphicsPipeline(pass, p);
+            bound = p;
+            if (mark) SDL_SetGPUBlendConstants(pass, SDL_FColor{kParticleMark, kParticleMark, kParticleMark, kParticleMark});   // sparkrefl
+        }
         if (it.vertices != bound_vb) {
             SDL_GPUBufferBinding b{buffers_[it.vertices], 0};
             SDL_BindGPUVertexBuffers(pass, 0, &b, 1);
@@ -3804,6 +4387,9 @@ private:
                                          : it.effect && it.clamp_uv ? effect_sampler_ : sampler_};
         if (recv) {
             const SDL_GPUTextureSamplerBinding two[2] = {tsb, {sh_map_, clamp_sampler_}};
+            SDL_BindGPUFragmentSamplers(pass, 0, two, 2);
+        } else if (rmask) {   // roadrefl: the frame's depth beside the texture
+            const SDL_GPUTextureSamplerBinding two[2] = {tsb, {depth_src_, clamp_sampler_}};
             SDL_BindGPUFragmentSamplers(pass, 0, two, 2);
         } else {
             SDL_BindGPUFragmentSamplers(pass, 0, &tsb, 1);
@@ -3837,7 +4423,13 @@ private:
                              it.overlay && it.sharp_alpha ? it.sharp_level : 0.0f},
                             {fp.fog[0], fp.fog[1], fp.fog[2], fp.fog[3]},
                             {fp.fog_colour[0], fp.fog_colour[1], fp.fog_colour[2], it.post_fog || it.overlay ? 0.0f : fp.fog_colour[3]},
-                            {}, {}, {}, {}, {}};
+                            {}, {}, {}, {}, {}, {}};
+        if (ps2_texture_lod_ && it.lod_on && shading == Shading::kTrack && it.textured && !env_face_) {   // texlod
+            fu.lod[0] = it.lod_lcm ? 0.0f : float(1 << it.lod_l);
+            fu.lod[1] = it.lod_k + (it.lod_mxl > 0 ? fp.lod_bias : 0.0f);   // (AccessTexture adds its bias only with mips)
+            fu.lod[2] = float(it.lod_mxl);
+            fu.lod[3] = it.lod_trilinear ? 2.0f : 1.0f;
+        }
         if (fp.night.on && it.night_alpha) {   // nightlights6: the texture's opacity at night (the lights file's night_alpha)
             fu.night_alpha[0] = it.night_alpha == 255 ? 0.0f : float(it.night_alpha) / 32.0f;
             fu.night_alpha[1] = it.night_alpha == 255 ? 1.0f : 0.0f;
@@ -3858,6 +4450,14 @@ private:
             }
         }
         fu.surf_night[3] = it.overcast;   // weather (§38): the rain's grey sky (sky dome, backdrops)
+        if (fp.road_refl.level > 0) fu.night_alpha[2] = 1.0f;   // roadrefl: the wet road's sky mirror is the pass's
+        if (rmask) {   // roadrefl: the mask's inputs (mesh.frag ROAD_MASK)
+            fu.surf[0] = fp.road_refl.dry;
+            fu.surf[1] = fp.road_refl.wet;
+            fu.surf[2] = fp.road_refl.dry_max;
+            for (int k = 0; k < 3; ++k) fu.surf_eye[k] = fp.eye[k];
+            fu.surf_night[2] = std::clamp(fp.surface.wet, 0.0f, 1.0f) * (1.0f - std::clamp(it.dry, 0.0f, 1.0f));
+        }
         // night (nightfix): every track draw of the main view flattens its baked daylight (mesh.frag, surf_night.y)
         if (fp.night.on && fp.night.flat > 0 && shading == Shading::kTrack && !it.effect && !it.overlay && !it.post_fog && !occ && !dof &&
             !env_face_ && !is_line(it))
@@ -3932,8 +4532,31 @@ private:
         SDL_BindGPUFragmentSamplers(pass, 0, tsb, 4);
         CarVertexUniforms vu{};
         car_vertex_uniforms(fp.view_proj, fp.eye, it, vu);
+        // spheremap (issue #24): the env pass through the game's sphere map in the part's view basis [C car-shading.md §2:
+        // Z = normalise(camera - part), X = normalise(up x Z), Y = Z x X; up: the world's, the port's camera has no roll]
+        float sph[3][4] = {};
+        if (ps2_reflection_map_ && c.env_mode != 0) {
+            float z[3] = {fp.eye[0] - it.model[12], fp.eye[1] - it.model[13], fp.eye[2] - it.model[14]};
+            const float zl = std::sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]);
+            float x[3] = {z[2], 0.0f, -z[0]};   // (0, 1, 0) x z
+            const float xl = std::sqrt(x[0] * x[0] + x[2] * x[2]);
+            if (zl > 1e-6f && xl > 1e-6f) {
+                for (float& v : z) v /= zl;
+                x[0] /= xl;
+                x[2] /= xl;
+                const float y[3] = {z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]};
+                for (int k = 0; k < 3; ++k) { sph[0][k] = x[k]; sph[1][k] = y[k]; sph[2][k] = z[k]; }
+                sph[2][3] = 1.0f;
+            }
+        }
+        std::memcpy(vu.sph_x, sph[0], sizeof vu.sph_x);
+        std::memcpy(vu.sph_y, sph[1], sizeof vu.sph_y);
+        std::memcpy(vu.sph_z, sph[2], sizeof vu.sph_z);
         SDL_PushGPUVertexUniformData(cmd, 0, &vu, sizeof vu);
         CarFragmentUniforms fu{};
+        std::memcpy(fu.sph_x, sph[0], sizeof fu.sph_x);
+        std::memcpy(fu.sph_y, sph[1], sizeof fu.sph_y);
+        std::memcpy(fu.sph_z, sph[2], sizeof fu.sph_z);
         std::memcpy(fu.env_colour, c.env_colour, sizeof fu.env_colour);
         fu.mode[0] = c.alpha_as ? 1.0f : 0.0f;
         fu.mode[1] = c.fix / 128.0f;
@@ -4451,8 +5074,10 @@ private:
                                (fp.sun_shadow.on && fp.sun_shadow.strength > 0));
         // (the AO's break needs R32F's MAX blend: without it, a frame with the AO takes the pre-pass for all its readers)
         // (nightdepth: in the default mode only night's frames: scene_depth_frame)
-        const bool sdepth = scene_depth_on_ && scene_depth_frame(scene_depth_mode_, sd_night) && !sd_.broken &&
-                            (fp.dof.on || fp.surface.ao > 0 || fp.motion.on || sd_night) &&
+        // (roadrefl: ROAD REFLECTIONS' frames as night's: measured on an RTX 4080 SUPER at 3440 x 1440 by day, the scene
+        // depth made the frame cheaper with the pass and without it than the pre-pass)
+        const bool sdepth = scene_depth_on_ && scene_depth_frame(scene_depth_mode_, sd_night || fp.road_refl.level > 0) && !sd_.broken &&
+                            (fp.dof.on || fp.surface.ao > 0 || fp.motion.on || sd_night || fp.road_refl.level > 0) &&
                             (fp.surface.ao <= 0 || sd_.blend) && dof_ready() && ensure_scene_depth(t);
         depth_src_ = sdepth ? (msaa_ > 1 ? (scene_depth_edge() > 0 ? t.sd_fix : t.sd_res) : t.sd) : t.dof_depth;
         const auto depth_fix = [&]() { if (sdepth) scene_depth_fix(cmd, t); };   // (after an end of the scene pass, before a reader)
@@ -4477,6 +5102,9 @@ private:
         // scenedepth: the AO's passes read the opaque scene's depth: the scene pass ends after its opaque draws (colour and
         // depth stored), runs them and resumes
         const bool ao_split = ao && sdepth;
+        // roadrefl: ROAD REFLECTIONS (the depth as the AO's: the scene's own or the pre-pass; their passes at the 2D stage's
+        // first break, the bloom's when there is one); off: none of it runs
+        const bool rr = fp.road_refl.level > 0 && dof_ready() && rr_ready() && rr_buffers(t, fp) && depth_pass();
         // photoblur: photo mode's motion blur (the same depth pre-pass; its passes at the start of the 2D stage's phase)
         const std::uint32_t mtw = (t.w + kMotionTile - 1) / kMotionTile, mth = (t.h + kMotionTile - 1) / kMotionTile;
         // (converged in the window: A is the picture, no pre-pass or streaks needed)
@@ -4502,7 +5130,7 @@ private:
         // (218 fps against 238 in the same race replay), so the split is the default; $B3_BLOOM_LEAN=1 opts into the lean form.
         static const bool lean_env = std::getenv("B3_BLOOM_LEAN") != nullptr;
         const bool lean_on = bloom_lean_ >= 0 ? bloom_lean_ != 0 : lean_env;   // fifauto: B3_PERF_BISECT's step
-        const bool lean = bloom && msaa_ > 1 && !fp.post_game && lean_on && !motion && post_lean_fs_ && ensure_bloom_src(t);
+        const bool lean = bloom && msaa_ > 1 && !fp.post_game && lean_on && !motion && !rr && post_lean_fs_ && ensure_bloom_src(t);
         // night mode (§17): the scene pass ends before the grade (its samples kept, resolved for the grade to read) and
         // resumes with its depth (the grade's sky / world split, the headlight pools, the coronas' depth test)
         const bool night = fp.night.on && night_fs_ && ensure_buf(t.nc, t.w, t.h, "t.nc");
@@ -4520,9 +5148,16 @@ private:
         // the shadow); the track draws take none, so the pre-grade copy is unshadowed. Without it (LOW, PS2 ORIGINAL) the
         // shadow stays in mesh.frag as by day.
         const bool moon_shadow = sun_shadow && night_spot;
+        // LAMP HAZE (lamphaze): the lamps' scattering at the night break (the spot pass's depth), added after the night's
+        // lights; off: none of it runs
+        const std::uint32_t hdiv = fp.night.haze_div >= 4 ? 4u : 2u;   // (haze_slot's two sizes)
+        const bool haze = night_spot && fp.night.haze_lamps > 0 && fp.night.streets > 0 && fp.night.haze_density > 0 && haze_ready() &&
+                          ensure_buf(t.hz[haze_slot(fp)], (t.w + hdiv - 1) / hdiv, (t.h + hdiv - 1) / hdiv, "t.hz");
+        // LAMP SHADOWS (nightshadow): the lamps' caster pass, read by the spot pass; off: none of it runs
+        const bool lamp_sh = night_spot && fp.night.lamp_shadows > 0 && sun_shadow_ready() && lamp_shadow_pass(cmd, fp, items);
         SDL_GPUTexture* const resolve_to = lean ? t.bloom_src : t.scene_resolve;
         if (msaa_ > 1) {
-            ci.store_op = (!lean && (blur || bloom || dof || motion)) || night || ao_split ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_RESOLVE;
+            ci.store_op = (!lean && (blur || bloom || dof || motion || rr)) || night || ao_split ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_RESOLVE;
             ci.resolve_texture = night ? t.nc.t : resolve_to;   // night: the part before the grade resolves into its copy
         } else {
             ci.store_op = SDL_GPU_STOREOP_STORE;
@@ -4546,7 +5181,7 @@ private:
         sd_.begun = false;
         sd_.mask_on = sd_.bound_mask = false;
         // the last pass that reads it: the target is not stored at that break and is left out after it
-        const int sd_last = dof || motion ? 6 : night_spot ? 5 : ao_split ? 2 : -1;
+        const int sd_last = dof || motion || rr ? 6 : night_spot ? 5 : ao_split ? 2 : -1;
         sd_.keep = !(sd_last == 2 || (sd_last == 5 && !ao_split));
         SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &ci, 1, &di);
         sh_live_ = sun_shadow && !moon_shadow;   // the track draws below take the map (draw_item); at night the spot pass does
@@ -4564,8 +5199,37 @@ private:
             bound_vb = bound_ib = kNone;
         };
         bool neg = false;   // a line mesh (Cd - Cs) drawn since the last clamp_frame
+        bool bloom_done = false;   // roadrefl: the bloom's chain ran at the reflections' break
+        // the bloom's composite over the resumed pass (its chain's result `pb`)
+        const auto bloom_composite = [&](SDL_GPUTexture* pb) {
+            if (SDL_GPUGraphicsPipeline* cp = pb ? post_pipeline(true, fp.bloom.soft) : nullptr) {
+                SDL_BindGPUGraphicsPipeline(pass, cp);
+                bound = cp;
+                const PostUniforms u{{4, 0, fp.post_game ? 0.0f : 1.0f, 0}, {fp.bloom.soft ? fp.bloom.intensity * kBloomSoft : fp.bloom.intensity, 0, 0, 0},
+                                     {0, 0, 1.0f / float(t.bp[t.bp_cur].w), 1.0f / float(t.bp[t.bp_cur].h)}};
+                SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+                SDL_GPUTextureSamplerBinding tsb[2] = {{pb, effect_sampler_}, {pb, effect_sampler_}};
+                SDL_BindGPUFragmentSamplers(pass, 0, tsb, 2);
+                SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            }
+        };
         for (int phase = 0; phase < 7; ++phase) {
             if (neg && phase >= 2) { clamp_frame(pass, cmd, bound); neg = false; }   // the specular and on read the frame
+            if (phase == 6 && rr) {   // roadrefl: after the night's grade and lights, before the motion blur and the bloom
+                // (with the bloom: one end of the pass for both, its chain on the same resolve)
+                const bool share = bloom && !lean && !motion;
+                SDL_EndGPURenderPass(pass);
+                depth_fix();
+                SDL_GPUTexture* src = msaa_ > 1 ? t.scene_resolve : t.scene;
+                // the reflections into the resolved picture first (the bloom's chain sees them; without MSAA that is the
+                // frame itself), then (MSAA) into the scene pass's samples
+                const bool ok = rr_chain(cmd, t, fp, items, src) && rr_composite_into(cmd, t, fp, src);
+                SDL_GPUTexture* pb = share ? bloom_chain(cmd, t, fp, src) : nullptr;
+                if (sd_last == 6 && !dof && !motion) sd_.scene = nullptr;   // scenedepth: no later reader
+                resume();
+                if (ok && msaa_ > 1) draw_rr(pass, cmd, t, fp, bound);
+                if (share) { bloom_composite(pb); bloom_done = true; }
+            }
             if (phase == 6 && motion) {   // photoblur: after the night grade and its pools, before the bloom and the rest
                 SDL_EndGPURenderPass(pass);
                 depth_fix();
@@ -4605,20 +5269,11 @@ private:
                     SDL_BindGPUFragmentSamplers(pass, 0, tsb, 2);
                     SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
                 }
-            } else if (phase == 6 && bloom) {   // post1: CB3Bloom::Render, before the sun corona
+            } else if (phase == 6 && bloom && !bloom_done) {   // post1: CB3Bloom::Render, before the sun corona
                 SDL_EndGPURenderPass(pass);
                 SDL_GPUTexture* pb = bloom_chain(cmd, t, fp, msaa_ > 1 ? t.scene_resolve : t.scene);
                 resume();
-                if (SDL_GPUGraphicsPipeline* cp = pb ? post_pipeline(true, fp.bloom.soft) : nullptr) {
-                    SDL_BindGPUGraphicsPipeline(pass, cp);
-                    bound = cp;
-                    const PostUniforms u{{4, 0, fp.post_game ? 0.0f : 1.0f, 0}, {fp.bloom.soft ? fp.bloom.intensity * kBloomSoft : fp.bloom.intensity, 0, 0, 0},
-                                         {0, 0, 1.0f / float(t.bp[t.bp_cur].w), 1.0f / float(t.bp[t.bp_cur].h)}};
-                    SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
-                    SDL_GPUTextureSamplerBinding tsb[2] = {{pb, effect_sampler_}, {pb, effect_sampler_}};
-                    SDL_BindGPUFragmentSamplers(pass, 0, tsb, 2);
-                    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-                }
+                bloom_composite(pb);
             }
             if (phase == 6) draw_sun(pass, cmd, fp, occ_ok, bound);   // water1: after the 3D, before the 2D stage
             if (phase == 6 && blur) {   // water1 / post1: the zoom blur (directional or radial), after the sun corona
@@ -4713,6 +5368,7 @@ private:
                     if (!it.overlay && it.post_fog && !it.night_light && !night_additive(it)) draw_item(pass, cmd, fp, it, ld, bound, bound_vb, bound_ib);
                 SDL_EndGPURenderPass(pass);
                 if (night_spot) depth_fix();
+                const bool haze_ok = haze && haze_pass(cmd, t, fp);   // lamphaze (the depth resolved at this break)
                 if (sd_last == 5) sd_.scene = nullptr;   // scenedepth: no later reader
                 SDL_GPUTexture* src = t.nc.t;   // MSAA: the pass resolved into it; else copied here
                 if (msaa_ > 1) {
@@ -4741,11 +5397,12 @@ private:
                 // the world's grade; nightlights: then the projected beams and the tunnel's fade (or, on the presets
                 // without them, the ground pools and the tunnel's fade over the whole world)
                 draw_night_grade(pass, cmd, fp, src, false, bound, night_spot ? 0.0f : fp.night.tunnel[0] * fp.night.enclosed);
-                if (night_spot) draw_night_beams(pass, cmd, t, fp, src, bound, moon_shadow);
+                if (night_spot) draw_night_beams(pass, cmd, t, fp, src, bound, moon_shadow, lamp_sh);
                 else draw_night_lights(pass, cmd, fp, items, src, bound, bound_vb, bound_ib);
                 draw_night_grade(pass, cmd, fp, src, true, bound);   // after the pools: none of their light on the sky
                 if (fp.night.lit) draw_night_emissive(pass, cmd, fp, items, src, bound, bound_vb, bound_ib);   // nightlights: the tunnels' fixtures
                 else if (fp.day_glow > 0) draw_night_emissive(pass, cmd, fp, items, white_, bound, bound_vb, bound_ib, true);   // weather: rain by day
+                if (haze_ok) draw_haze(pass, cmd, t, fp, bound);   // lamphaze: before the coronas and the bloom
                 for (const DrawItem& it : items)
                     if (!it.overlay && it.post_fog && !it.night_light && night_additive(it)) draw_item(pass, cmd, fp, it, ld, bound, bound_vb, bound_ib);
                 continue;
@@ -4812,7 +5469,10 @@ private:
             SDL_BindGPUGraphicsPipeline(pp, present);
             SDL_GPUTextureSamplerBinding tsb{msaa_ > 1 ? t.scene_resolve : t.scene, clamp_sampler_};
             SDL_BindGPUFragmentSamplers(pp, 0, &tsb, 1);
-            const float sc[4] = {fp.present_scale, dither_, 0, 0};   // perf1: y = the ordered dither (output steps)
+            // perf1: y = the ordered dither (output steps); ps2out: z on, w the DIMX matrix; then the output's size
+            const int phase = fp.output_phase >= 0 ? fp.output_phase : int(present_count_);
+            ++present_count_;
+            const float sc[8] = {fp.present_scale, dither_, ps2_output_ ? 1.0f : 0.0f, float(phase & 3), float(t.w), float(t.h), 0, 0};   // (the target's size: the PS2 grid scaled with it)
             SDL_PushGPUFragmentUniformData(cmd, 0, sc, sizeof sc);
             SDL_DrawGPUPrimitives(pp, 3, 1, 0, 0);
         }
@@ -5172,6 +5832,17 @@ private:
     SDL_GPUShader* ao_fs_ = nullptr;   // surface: shaders/ao.frag, made on first use
     bool ao_failed_ = false;
     SDL_GPUGraphicsPipeline* ao_pipe_[3] = {};
+    // roadrefl: shaders/roadrefl.frag and mesh.frag's ROAD_MASK form, made on first use; [0] the passes at a share of
+    // the frame (RGBA16F), [1] the composite into the scene pass, [2] its debug form, [3] / [4] the same into a
+    // single-sample picture; the mask's redraw (RGBA8), x culled
+    SDL_GPUShader *rr_fs_ = nullptr, *rr_mask_fs_ = nullptr;
+    bool rr_failed_ = false;
+    SDL_GPUGraphicsPipeline* rr_pipe_[5] = {};
+    SDL_GPUGraphicsPipeline* rr_mask_pipe_[2] = {};
+    // lamphaze: shaders/haze.frag, made on first use; [0] the scattering at a share of the frame, [1] its composite
+    SDL_GPUShader* haze_fs_ = nullptr;
+    bool haze_failed_ = false;
+    SDL_GPUGraphicsPipeline* haze_pipe_[2] = {};
     bool dof_debug_ = SDL_getenv("B3GFX_DOF_DEBUG") != nullptr;   // the circles in false colour (diagnostics)
     SDL_GPUGraphicsPipeline* dof_pipe_[2] = {};
     SDL_GPUGraphicsPipeline* dof_depth_pipe_[3] = {};
@@ -5207,6 +5878,9 @@ private:
     SDL_GPUGraphicsPipeline* sh_recv_pipe_[6] = {};
     SDL_GPUTexture *sh_map_ = nullptr, *sh_depth_ = nullptr;
     std::uint32_t sh_side_ = 0;
+    // nightshadow (LAMP SHADOWS): the lamps' atlas (R32F, 3 x 2 tiles of ls_side_) and its depth target
+    SDL_GPUTexture *ls_map_ = nullptr, *ls_depth_ = nullptr;
+    std::uint32_t ls_side_ = 0;
     bool sh_live_ = false;
     SDL_GPUGraphicsPipeline *spec_pipe_ = nullptr, *present_pipe_win_ = nullptr, *present_pipe_off_ = nullptr, *car_pipe_ = nullptr;
     SDL_GPUGraphicsPipeline* line_pipe_ = nullptr;   // lines1: the track's line meshes (line_pipeline)
@@ -5215,7 +5889,7 @@ private:
     SDL_GPUSampler* sampler_ = nullptr;
     SDL_GPUSampler* clamp_sampler_ = nullptr;
     SDL_GPUSampler* effect_sampler_ = nullptr;
-    SDL_GPUGraphicsPipeline* effect_pipe_[3] = {};
+    SDL_GPUGraphicsPipeline* effect_pipe_[6] = {};   // (sparkrefl: 3-5 the particles' marking forms)
     std::map<int, SDL_GPUGraphicsPipeline*> overlay_pipe_;   // the 2D stage, by GS ALPHA byte | flags (hud1)
     SDL_GPUSampler* overlay_sampler_ = nullptr;
     SDL_GPUSampler* overlay_wrap_[8] = {};
@@ -5239,8 +5913,12 @@ private:
     unsigned upload_retries_ = 0;     // gh32: of them, for a failed staging buffer (the first 4 logged)
     unsigned texture_refusals_ = 0, refusals_logged_ = 0;   // texture_refused
     float dither_ = 0.0f;   // perf1: Options::dither
+    bool ps2_output_ = false;          // ps2out: Options::ps2_output
+    bool ps2_texture_lod_ = false;     // texlod: Options::ps2_texture_lod
+    bool ps2_reflection_map_ = false;  // spheremap: Options::ps2_reflection_map
+    std::uint64_t present_count_ = 0;  // ... the matrix when the frame gives none
     float render_scale_ = 1.0f;   // effects2: Options::render_scale
-    bool warm_sun_shadows_ = false, warm_ao_ = false;   // finalfix: Options::warm_sun_shadows / warm_ambient_occlusion
+    bool warm_sun_shadows_ = false, warm_ao_ = false, warm_rr_ = false;   // finalfix: Options::warm_sun_shadows / warm_ambient_occlusion
     std::uint32_t sun_shadow_side_opt_ = 0;             // finalfix: Options::sun_shadow_side
     std::pair<std::uint32_t, std::uint32_t> ss_logged_{};   // perf4: effective_scale
     double ss_budget_mb_ = -1;   // perf4: the supersampled sets' budget (MB; < 0: not read yet)

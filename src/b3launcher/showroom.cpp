@@ -150,7 +150,7 @@ std::vector<SeriesEntry> group_series(const std::vector<CarEntry>& cars, const s
     // the disc's, the traffic series, then CUSTOM's pages and BETA's (extra_series_order's order)
     std::vector<int> order = {0, 1, 2, 3, 4, kSeriesSpecial, kSeriesHeavy, kSeriesTraffic, kSeriesTrafficSpecial};
     for (int kind : {b3native::kCustomSeries, b3native::kBetaSeries})
-        for (int page = 0; page <= b3native::kExtraPagesMax; ++page) order.push_back(b3native::extra_page_series(kind, page));
+        for (int page = 0; page < b3native::extra_pages_max(kind); ++page) order.push_back(b3native::extra_page_series(kind, page));
     std::vector<SeriesEntry> out;
     for (int id : order) {
         SeriesEntry e;
@@ -259,6 +259,8 @@ std::vector<CarEntry> list_more_cars(const fs::path& game_dir, const fs::path& c
             out.push_back(std::move(c));
         }
     const b3native::ExtraScan x = b3native::extra_scan_all(custom, beta);
+    std::vector<std::string> cars;   // the game's car names (DATA/GLOBALUS.BIN), read once (carlist: not once per car)
+    bool cars_read = false;
     for (const b3native::ExtraCar& e : x.cars) {
         CarEntry c;
         c.folder = e.cls();
@@ -268,10 +270,12 @@ std::vector<CarEntry> list_more_cars(const fs::path& game_dir, const fs::path& c
         std::string nm = e.name;
         if (nm.empty()) {   // as the game names it: its donor's name with MOD
             const int k = name_index(e.donor_cls, std::atoi(e.donor_car.c_str() + 3));
-            std::vector<std::uint8_t> bin;
-            const fs::path strings = disc::resolve_ci(game_dir, "DATA/GLOBALUS.BIN");
-            std::vector<std::string> cars;
-            if (!strings.empty() && disc::read_file(strings, bin)) cars = car_names(read_strings(bin));
+            if (!cars_read) {
+                cars_read = true;
+                std::vector<std::uint8_t> bin;
+                const fs::path strings = disc::resolve_ci(game_dir, "DATA/GLOBALUS.BIN");
+                if (!strings.empty() && disc::read_file(strings, bin)) cars = car_names(read_strings(bin));
+            }
             nm = (k >= 0 && std::size_t(k) < cars.size() ? cars[std::size_t(k)] : e.donor_cls + "/" + e.donor_car) + " MOD";
         }
         c.name = nm;

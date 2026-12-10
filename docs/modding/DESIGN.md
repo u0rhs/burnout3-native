@@ -174,7 +174,11 @@ rule, the launcher's Mods page (Add mod, conflicts, requirements) and its art (`
   ZIP64 and split archives, sizes (2 GB per entry, 16 GB in all, 100,000 entries; data longer than its header says is
   caught while inflating), the CRC, names that differ only in case, a name that is a file and a folder, a missing or
   broken mod.ini. An installed id is refused with `exists` set; the page then asks "Replace?" (the old folder is
-  moved aside, the new one renamed in, the old one removed; mods.ini keeps its place and switch). The reader is our
+  moved aside, the new one renamed in, the old one removed; mods.ini keeps its place and switch). **Uninstall**
+  (the Mods and Get Mods pages, asked first; `b3mod::uninstall`) removes only a folder right inside the mods folder
+  (no `..`, not a dot folder, its parent resolved is the mods folder), by its name in the resolved mods folder; a link
+  there is removed as the link. The folder is renamed to a hidden `.uninstall-<name>` first (a file in use leaves the
+  mod whole), then removed without following links; its mods.ini line goes. Refused while the game plays. The reader is our
   own (central directory from the end record; zlib's raw inflate); a zip read in place without unpacking is not done.
 - **File conflicts shown.** `b3mod::conflicts(overlay)` lists every path more than one active mod has, its winner
   and the hidden ones; `conflicts_of` gives one mod's side. The page builds the next start's set as native_play does
@@ -798,8 +802,8 @@ Blender's add-ons must be) on the formats b3modtool round-trips (§3, Phase 3c):
 
 The add-on is `tools/blender/b3_car_tools` (not `tools/modding/blender/b3_blender` as planned above), MIT like the rest
 of the port's tools (GPL-compatible), Blender 4.2 LTS and newer, installable as an extension (`blender_manifest.toml`)
-or a legacy add-on (`bl_info`) from one zip (`make blender-addon`: `build/b3_car_tools.zip`; the Windows and Linux
-packages carry it beside b3modtool). It is a **front end on b3modtool**: no file format is read or written in Python.
+or a legacy add-on (`bl_info`) from one zip (`make blender-addon`: `build/b3_car_tools.zip`; the packages carry it
+in a `Blender add-on` folder with a README, not to be unzipped; on a Mac in Contents/Resources). It is a **front end on b3modtool**: no file format is read or written in Python.
 
 - **Import** (File > Import > Burnout 3 Car): `b3modtool car list` for the names, `car export` into a fresh folder of
   the work folder (never over an earlier export: its paint PNGs may hold edits), Blender's own glTF importer into a

@@ -47,6 +47,16 @@ struct Options {
     // perf1 (docs/native-renderer.md §33.8): an ordered dither of +-dither/2 output steps at the present pass, against the
     // visible 8-bit steps of shallow gradients (the sky); 0 = off (the default: output byte-identical)
     float dither = 0.0f;
+    // ps2out (issue #24; docs/native-renderer.md §11.1): the PS2's output, 15-bit colour with the game's rotating ordered
+    // dither (the present blit into the PSMCT16S display buffer, DTHE with the four DIMX matrices); off: the output as
+    // before (byte-identical)
+    bool ps2_output = false;
+    // texlod (issue #24): the track's textures at the GS's mip levels (DrawItem::lod_*: by depth, K and MXL as the game
+    // sets them, whatever the resolution); off: the GPU's own (the default, byte-identical)
+    bool ps2_texture_lod = false;
+    // spheremap (issue #24): the cars' env pass through the game's 256 x 256 sphere map at its per-vertex s / t (car.vert /
+    // car.frag); off: the reflected ray looks the env map up per pixel (the default, byte-identical)
+    bool ps2_reflection_map = false;
     // effects2: the 3D picture (scene, effects and the full-screen passes) drawn at this share of the output's size, then scaled
     // up into it; the 2D stage stays at the output's size. 1 = the picture as before (the default: output byte-identical).
     // perf4 (supersampling): above 1 (up to 2) drawn larger and brought down with an area (box) filter
@@ -55,6 +65,7 @@ struct Options {
     // fixed set (warm_pipelines), not at their first draw in the first race. sun_shadow_side: the map's side (texels) the
     // supersampling budget keeps aside for it (0: none). Drawing does not depend on these: the frame's FrameParams decide.
     bool warm_sun_shadows = false, warm_ambient_occlusion = false;
+    bool warm_road_refl = false;   // roadrefl: ROAD REFLECTIONS on at start: its pipelines made with the rest
     int sun_shadow_side = 0;
     // uploadbatch: the route's uploads batched (Device::upload_batch, where it applies: Vulkan with a window, SDL 3.4.2);
     // false: one submit per upload (pc_settings upload_batch = 0; $B3_UPLOAD_BATCH wins)
@@ -129,6 +140,12 @@ struct CarParams {
 
 struct DrawItem {
     BufferId vertices = kNone, indices = kNone;  // index buffer of u32
+    // texlod (issue #24): the GS's mipmap choice for a track draw, as AccessTexture 0x221A70 sets TEX1: LOD = (log2(w) << L)
+    // + K (+ the frame's FOV bias when the texture has mips), MXL the last level, trilinear for material type 6 (else the
+    // nearest level); lod_on false: the GPU's own choice (the default; also every draw that is not a track draw)
+    bool lod_on = false, lod_lcm = false, lod_trilinear = false;
+    std::int8_t lod_l = 0, lod_mxl = 0;
+    float lod_k = 0;   // K (units of one level)
     std::uint32_t first_index = 0, index_count = 0;
     TextureId texture = kNone;                   // kNone = white
     Blend blend = Blend::kOpaque;
@@ -149,6 +166,13 @@ struct DrawItem {
     float instance[4] = {0, 0, 0, -1};           // instances: rgb = colour in GS bytes / 128, w = alpha in GS bytes; w < 0: none
     std::uint32_t gs_test = 0;                   // GS TEST_1 of the material (alpha test)
     bool textured = true;                        // false: the GS takes the vertex colour as is
+    // roadrefl (FrameParams::RoadRefl): an opaque track draw with ground in it (faces turned up), set at the load; only these
+    // are drawn again into the road mask
+    bool ground = false;
+    // sparkrefl: a short-lived additive particle (sparks, crash sparks, fire): with ROAD REFLECTIONS on it also marks the
+    // frame alpha where it lands, and the reflection's trace takes little of it (a scrape's shower of sparks mirrored in a
+    // wet road read as a glare patch)
+    bool particle = false;   // (with `ground`, after `textured`: the struct's padding, so DrawItem stays within 320 bytes)
     float blend_fix = -1.0f;                     // >= 0: blend by this constant (GS ALPHA with C = FIX), not by As
     // lampleak (the owner's AS/C2 car park: its columns, a blended texture, lit through by the lamps inside): a blended
     // track draw whose texture is nearly opaque (kSolidBlendShare of its texels 0.75 alpha or more, the draw's tint not
@@ -325,6 +349,8 @@ struct FrameParams {
     bool no_specular = false;                    // RenderMesh's last argument: type-1/2 specular off
     float specular[3] = {0, 0, 0};               // full-screen specular colour in frame units (GS bytes / 255); 0 = off
     float present_scale = 1.0f;                  // 255/128: the game's present blit; 1 for kSimple-only scenes
+    int output_phase = -1;                       // ps2out: the present's DIMX matrix (the game's tick & 3); -1: the device counts
+    float lod_bias = 0;                          // texlod: log2(the game camera's horizontal FOV / 90), added to K of mipmapped textures
     // lines1: the camera's far plane for the line meshes' own fog (program 0x476130's F, docs/native-renderer.md §11.8).
     // Line meshes are kTrack draws of track_type 3: quads widened on the GPU to max(1, output rows / 448) pixels.
     float line_far = 10000.0f;
@@ -439,6 +465,9 @@ struct FrameParams {
         float sky[3] = {1, 1, 1};
         float zenith[3] = {0, 0, 0}, horizon[3] = {0, 0, 0};
         float cloud = 0, stars = 0;
+        // nightdist (§35.11): the night sky near the horizon: x the elevation (sin) by which the moonlit clouds and the
+        // original sky's share are full (from none and low_sky[1] at the horizon); 0: as before (both full everywhere)
+        float low_sky[2] = {0, 1};
         float moon_dir[3] = {0, 1, 0};           // towards the moon (normalised)
         float moon_colour[3] = {0, 0, 0};        // the disc, frame units (0: no moon)
         float moon_size = 0.03f;                 // the disc's angular radius (rad)
@@ -455,7 +484,21 @@ struct FrameParams {
         // point at (road, walls, cars, props) by bringing the pre-grade colour back (tinted `lamp`) with the alpha
         // 1 - prod(1 - a_i); false: the ground quads (DrawItem::night_light, light.frag) with the same blend. A lamp:
         // `pos` (its world position), `dir` (the beam's axis, normalised), `gain` (0..1: the traffic fade).
-        struct Lamp { float pos[3] = {0, 0, 0}, dir[3] = {0, 0, 1}, gain = 0; };
+        struct Lamp { float pos[3] = {0, 0, 0}, dir[3] = {0, 0, 1}, gain = 0, right[3] = {1, 0, 0}; };   // (headbeam: right, the car's)
+        // headbeam (HEADLIGHT BEAMS, remaster-features §53): 0 Classic (the round cone above), 1 Shaped: a low beam's
+        // pattern in each lamp's frame (dir the car's level axis, right its side): a soft horizontal cut-off, a hotspot
+        // just below it and a wide spread (beam_shape: hotspot v, cut-off v and softness, hotspot sigma h / v, spread sigma
+        // h / v (degrees), hotspot / spread gain, falloff d0, fade start / end (m), the stray share above the cut-off)
+        int beam_style = 0;
+        // lamphaze (LAMP HAZE, remaster-features §54): the light the air scatters round the street lamps (shaders/haze.frag):
+        // per pixel, for each of the first `haze_lamps` street lamps (street[]), the single scattering along the view ray to
+        // the surface the depth holds, in closed form, weighted by the lamp's downward cone and a forward-scatter phase, x
+        // `haze_density` (the rain's ~1, the dry night's ~0.2; less inside a tunnel) x `haze_gain`, softly held at
+        // `haze_cap` per pixel; at `haze_div` of the frame's size (2: half, 4: a quarter). 0 lamps or density: none
+        int haze_lamps = 0;
+        int haze_div = 2;
+        float haze_density = 0, haze_gain = 1.5f, haze_cap = 0.3f;
+        float beam_shape[13] = {};
         static constexpr int kMaxLamps = 8;
         bool spot = false;
         int lamps = 0;
@@ -512,10 +555,17 @@ struct FrameParams {
         static constexpr int kMaxArea = 16;   // (nightlights3: 8 -> 16, in the beam pass' second uniform block)
         // nightlights5: the far tier -- lamps past the pools' reach (their fade-in where the pools fade out, `far_from`
         // m from the eye on), lit as the pools are (no lens, straight down) on pixels beyond far_from only
-        static constexpr int kMaxFarStreet = 32;
+        // nightdist (§35.11): every such lamp in view out to the far tier's reach (up to kMaxFarStreet, nearest first),
+        // drawn in screen-space batches of the shader's 32 slots (src/b3gfx/far_bins.h), each scissored to its lamps' pools
+        struct FarStreet { float pos[3] = {0, 0, 0}, colour[3] = {1, 1, 1}, gain = 0, scale = 1; };
+        static constexpr int kMaxFarStreet = 384;
         int far_streets = 0;
         float far_from = 1e9f;
-        Street far_street[kMaxFarStreet];
+        float far_reach = 24.0f;   // the pools' fade end (m from the lamp, x its scale): street_range[1] (the batches' boxes)
+        // the cost bound: the nearest far lamps whose batches shade at most this many screens of pixels (far_bins.h
+        // budget_prefix), the rest faded out by distance
+        float far_budget = 2.0f;
+        FarStreet far_street[kMaxFarStreet];
         // nightlights4: the windows set by hand (the lights files' cells lines): a hash table of the windows' keys and
         // their states, RGBA8 textures `win_width` wide (b3night::window_key; emissive.frag), win_slots its size (0: none)
         TextureId win_keys = kNone, win_vals = kNone;
@@ -529,6 +579,27 @@ struct FrameParams {
         Area area[kMaxArea];
         // Hook for SUN SHADOWS (brief B): at night the shadow's receiver term belongs in the spot pass (it has the
         // position): graded x shadow, scaled by (1 - a), so a beam fills the moon's shadow. Not implemented here.
+        // LAMP SHADOWS (nightshadow, remaster-features §51; off by default): a few of the street lamps above (`street`)
+        // cast the cars' shadows (and with `props` the roadside props') into their pools. Before the scene pass each
+        // tile of one R32F atlas (`side` texels square, `cols` per row) takes the casters within `radius` m of the lamp
+        // through `view_proj` (a downward perspective from the lamp, depth 0 at `range[0]`, 1 at `range[1]` m), as the
+        // sun shadow's caster pass draws them (light depth + 2 x the gate); in the spot pass (shaders/beam.frag) that
+        // lamp's pool on ground faces is x (1 - strength x the shadow x fade). tiles 0: none (nothing of it runs)
+        struct LampShadow {
+            int street = -1;                     // the lamp: an index into street[]
+            float view_proj[16] = {};            // world -> the tile's clip space (column-major)
+            float range[2] = {0.3f, 40.0f};      // the projection's near / far (m)
+            float pos[3] = {0, 0, 0};            // the lamp (the casters' test)
+            float radius = 0;                    // the casters within this many metres of the lamp, across the ground
+            float fade = 1;                      // 0..1: a lamp entering or leaving the set fades its shadow
+        };
+        static constexpr int kMaxLampShadow = 6;
+        int lamp_shadows = 0;
+        LampShadow lamp_shadow[kMaxLampShadow];
+        int lamp_shadow_side = 512;              // texels per tile
+        int lamp_shadow_kernel = 1;              // 1: 3 x 3, 2: 5 x 5
+        float lamp_shadow_strength = 0.85f;      // the pool's share a full shadow takes away
+        bool lamp_shadow_props = false;          // the props and instances cast too (PROP SHADOWS' marks)
     } night;
     // The scene's key light, for passes that cast shadows or light from one direction (a car shadow map): `dir` towards
     // the light (normalised): the ENVIRO sun by day, the moon at night (Night::moon_dir); `colour` its colour in frame
@@ -577,6 +648,21 @@ struct FrameParams {
         float wet = 0;
         bool debug = false;                      // false colour: the relief factor (red), the sheen (blue), the AO alone
     } surface;
+    // ROAD REFLECTIONS (roadrefl; off by default, presentation only): the road mirrors the scene. A redraw of the opaque
+    // ground draws (DrawItem::ground) marks the visible road pixels with their reflectivity (a Fresnel term x a material
+    // guess from the texel: grey, upward ground; the rain's wetness and puddles), a screen-space ray march over the
+    // frame's depth finds what each reflects in the finished 3D picture (after the night's grade and lights, before the
+    // bloom), a blur stretches it along the screen's vertical (the long streaks of lights on a wet street) and it is
+    // added over the road. With level 0 nothing of it runs and the frame is unchanged.
+    struct RoadRefl {
+        int level = 0;                           // 0 off, 1 Low (quarter-size trace, fewer steps), 2 High (half size)
+        float dry = 1.0f;                        // the dry road's reflectivity (x Fresnel)
+        float dry_max = 0.12f;                   // and its cap (a rough road's sheen at grazing angles is never a mirror)
+        float wet = 1.0f;                        // the wet road's (x Fresnel; Surface::wet says how wet)
+        float time = 0;                          // s: the rain's ripples
+        float boost_day = 1.0f, boost_night = 6.0f;   // the reflected light's bright part x (1 + this): lamps, lit signs
+        int debug = 0;                           // 1 false colour: the mask (red), the hits (green); 2 the reflection alone
+    } road_refl;
 };
 
 // SUN SHADOWS: a caster's gate from its sky share (CarParams::sky_open): nothing below 0.18 (a tunnel reads ~0.2), all from
@@ -731,6 +817,12 @@ public:
     // submitted before the frame that samples it; returns the value for CarParams::env_world (kNone: not drawn)
     virtual std::uint32_t render_env(int slot, const EnvPass& e) { (void)slot; (void)e; return kNone; }
     virtual void set_dither(float steps) { (void)steps; }
+    // ps2out: Options::ps2_output, changed at any time (the PC settings' OUTPUT row)
+    virtual void set_ps2_output(bool on) { (void)on; }
+    // texlod: Options::ps2_texture_lod, changed at any time (the PC settings' DISTANT TEXTURES row)
+    virtual void set_ps2_texture_lod(bool on) { (void)on; }
+    // spheremap: Options::ps2_reflection_map, changed at any time (the PC settings' REFLECTION MAP row)
+    virtual void set_ps2_reflection_map(bool on) { (void)on; }
     // effects2: Options::render_scale, changed at any time (the PC settings' RENDER SCALE row)
     virtual void set_render_scale(float scale) { (void)scale; }
     // 1.1 UPSCALING: RENDER SCALE's picture brought up to the window bilinear (false) or by the sharp upscale (true)

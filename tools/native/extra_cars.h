@@ -3,7 +3,9 @@
 //
 // Ours (port-layer wrappers, installed only when the folder has a usable car; each one is the game's call otherwise):
 // - the vehicle list: one entry per extra car appended once the game has loaded PVEH/VLIST.BIN (CB3Game +0x2C660 set):
-//   its GtID (XCUS/CARn), driveable, its donor's boost bar size;
+//   its GtID (XCUS/CARn), driveable, its donor's boost bar size and other values; carlist: when the game's own
+//   list leaves too little room (a pack's VLIST.BIN), the entries the moment cannot need are left out for as long as
+//   the extra cars are joined (extra_series.h vlist_leave_out), and the game's list is put back whole after;
 // - GetClassFromID 0x251CB0: an extra car's class is its series (10); GetCarCount / GetCarID: series 10 lists the extra
 //   cars (offered: SINGLE EVENT's SELECT CAR, as traffic_cars.h), class 9 none (as the disc's list has);
 // - SELECT CAR's steps, arrows and "can go right": CUSTOM after the last series to its left (the traffic series' last, or
@@ -115,6 +117,7 @@ private:
     static void rivals(const b3host::CallArgs& a, b3host::CallResult& r);
     static void records(const b3host::CallArgs& a, b3host::CallResult& r);
     static void profile_counts(const b3host::CallArgs& a, b3host::CallResult& r);
+    static void page_release(const b3host::CallArgs& a, b3host::CallResult& r);
     bool offered() const;
     // wtextra: World Tour's SELECT CAR listing the extra cars in their donors' classes (the option on, game type 0, the
     // page up or being prepared)
@@ -140,7 +143,7 @@ private:
     Entry add_vector_ = nullptr, car_picture_ = nullptr, car_count_ = nullptr, car_id_ = nullptr, car_thumbnail_ = nullptr;
     Entry row_image_ = nullptr, class_string_ = nullptr, can_right_ = nullptr, step_right_ = nullptr, step_left_ = nullptr;
     Entry arrows_ = nullptr, page_prepare_ = nullptr, carousel_prepare_ = nullptr, race_index_ = nullptr, car_name_ = nullptr;
-    Entry lookup_ = nullptr, rivals_ = nullptr, records_ = nullptr, profile_counts_ = nullptr;
+    Entry lookup_ = nullptr, rivals_ = nullptr, records_ = nullptr, profile_counts_ = nullptr, release_ = nullptr;
     std::function<bool()> series_on_, wt_on_;
     bool wt_select_ = false;                   // wtextra: World Tour's SELECT CAR prepared with the option on
     bool wt_counted_ = false;                  // said once: an extra car's race counted for the profile (World Tour, SINGLE EVENT)
@@ -151,8 +154,11 @@ private:
     // car): the list one entry longer costs every GetCarCount / GetCarID walk EE time, so a player who never opens the
     // series plays on the disc's list, byte for byte and cycle for cycle (Fable's review, the golden-style RAM check)
     // carpacks: the cars joined to the list (indices into cars_): a page's (SELECT CAR on it) or a race's; the same set
-    // again changes nothing, another one puts the disc's list back first
-    void list_set(const std::vector<int>& cars);
+    // again changes nothing, another one puts the disc's list back first. carlist: `page` -- SELECT CAR's page (else a
+    // race's or a menu's): which of the game's entries may be left out when the list has no room (vlist_leave_out);
+    // `tail`: how many of `cars` at its end are the remembered ones (listed before the page's last cars when even that
+    // room is short)
+    void list_set(const std::vector<int>& cars, bool page = false, std::size_t tail = 0);
     // Fable's review: the player's remembered car (the choices' slot: an extra car chosen before) stays in the list with
     // whatever is joined -- SELECT CAR on another page, stepped out of the series -- so nothing that shows it (the
     // following menus, SELECT CAR opening on it) ever looks up an id the list lacks (GetVehicleIndexFromID: 0, the first
@@ -160,15 +166,32 @@ private:
     std::vector<int> remembered() const;       // the remembered extra cars (kRemembered), each once
     void demote();                             // outside SINGLE EVENT: the slots' extra cars their donors (the player's kept)
     std::uint64_t kept_id_ = 0, kept_donor_ = 0;   // the player's extra car while another mode races its donor
-    std::vector<int> with_player(const std::vector<int>& set) const;
+    std::vector<int> with_player(const std::vector<int>& set, std::size_t* tail = nullptr) const;
     // The list's cars: `set` (a page, the race's cars, none) and the remembered ones (with_player); kept as the base the
     // list is rebuilt from when a remembered car changes (tick: a save restored, a choice confirmed)
-    void list_base(std::vector<int> set) { base_ = std::move(set); list_set(with_player(base_)); }
-    void list_page(int series) { list_base(extra_series_cars(cars_, series)); }
+    void list_base(std::vector<int> set, bool page = false) {
+        base_ = std::move(set);
+        base_page_ = page;
+        std::size_t tail = 0;
+        const std::vector<int> all = with_player(base_, &tail);
+        list_set(all, page, tail);
+    }
+    void list_page(int series) { list_base(extra_series_cars(cars_, series), true); }
+    // carlist: SELECT CAR's page left (Release, Confirm's rivals, a race's request): a page's list that left out race
+    // cars of the game's becomes a race's (the game's race cars all there)
+    void page_off(const char* why);
     void list_off(bool check = true);   // (check: list_check's log; not between list_set's restore and its join)
     void list_check(const char* what);         // B3_EXTRA_CHECK=1: the game's own lookups of the joined set, logged
-    std::vector<int> joined_;
+    std::vector<int> joined_;                  // the cars listed now (want_: those asked for)
+    std::vector<int> want_;
+    bool want_page_ = false, base_page_ = false;
     std::vector<int> base_;
+    // carlist: how many of the game's entries are left out now, and whether by a page's plan (race cars too); the program's
+    // race cars and traffic vehicles (read once the list is loaded); World Tour's SELECT CAR's class
+    int left_out_ = 0;
+    bool page_left_ = false;
+    std::vector<std::uint64_t> race_ids_, traffic_ids_;
+    int wt_class_ = -1;
     std::vector<int> remembered_seen_;
     std::uint64_t seed_at_ = 0;                // B3_EXTRA_TEST_SEED (tests): "<VBlank>:<GtID name>:<slot mask>"
     std::string seed_car_;
@@ -177,7 +200,7 @@ private:
     std::string race_entry_;
     bool ready_ = false;                       // the game has its list (CB3Game +0x2C660); disc_count_ its entries
     std::int32_t disc_count_ = 0;
-    std::vector<std::uint8_t> saved_;          // the slots' bytes before list_set (driveable, boost bar, GtID)
+    std::vector<std::uint8_t> saved_;          // carlist: the list's block before list_set (kVlistBytes)
     bool listed_ = false, in_page_prepare_ = false, car_select_ = false, in_thumbnail_ = false;
     int name_index_ = -1;
     std::map<std::uint32_t, b3host::gaddr> texts_;   // string id -> its UTF-16 text in guest RAM
@@ -199,6 +222,9 @@ constexpr b3host::gaddr kWorldTourTag = 0x0051B928u;      // wtextra: the one-pl
 constexpr b3host::gaddr kMenuPage = 0x01E90430u;         // the menu's current page (fast_load.h kMenuCurrentPage)
 constexpr b3host::gaddr kStrings = 0x0051BA44u;          // the game's string table (func_00271A00's a0)
 constexpr b3host::gaddr kRaceIndex = 0x003EB060u, kRaceName = 0x003EAE40u, kLookup = 0x00271A00u;
+// carlist: CB3HardCodedVehicleList's race cars [C GetRaceVehicleGtID 0x3EB020: D_004CCF80, u64[0x43]]
+constexpr b3host::gaddr kRaceVehicleTable = 0x004CCF80u;
+constexpr int kRaceVehicleIds = 0x43;
 inline std::uint64_t u64_of(const u_long128& q) { return q.w[0] | std::uint64_t(q.w[1]) << 32; }
 inline u_long128 reg(std::uint64_t v) { u_long128 q{}; q.w[0] = std::uint32_t(v); q.w[1] = std::uint32_t(v >> 32); return q; }
 inline void ret(b3host::CallResult& r, std::uint64_t v) { r.v0 = reg(v); }
@@ -371,6 +397,13 @@ inline bool ExtraCars::install(HookTable& hooks) {
         std::fprintf(stderr, "extra_cars: %s: no extra cars\n", error.c_str());
         return false;
     }
+    // carlist: SELECT CAR's page's Release (CB3CarSelectPage's vtable 0x4DE3F0, slot 3): a page's plan ends with the page
+    // (optional: without it a race's request and Confirm's rivals end it)
+    const std::vector<Hook> release = {{0x00318A30u, HookLayer::kPort, &page_release, &release_}};
+    if (!hooks.has_row(release[0].address) || !hooks.install("port:extra_cars_page", release, &error)) {
+        std::printf("extra_cars: SELECT CAR's Release (00318A30) not hooked%s%s\n", error.empty() ? "" : ": ", error.c_str());
+        release_ = nullptr;
+    }
     instance() = this;
     platform::disc::set_alias(&alias);
     TrafficCars::set_extra_donors(&donor_of);   // tsdonor: the Crashbreaker and the AI catch-up series by the donor
@@ -416,65 +449,146 @@ inline void ExtraCars::tick() {
         // with it (the same set: nothing written)
         if (std::vector<int> now = remembered(); now != remembered_seen_) {
             remembered_seen_ = std::move(now);
-            list_base(base_);
+            list_base(base_, base_page_);
         }
         return;
     }
     if (!b3host::load<std::uint8_t>(kListLoaded)) return;
     const std::int32_t n = b3host::load<std::int32_t>(kVehicleList + 4u);
-    if (n <= 0 || n >= kVehicleListMax) return;
+    if (n <= 0 || n > kVehicleListMax) return;   // (carlist: a full list too: its entries can make room)
     ready_ = true;
     disc_count_ = n;
+    for (unsigned i = 0; i < unsigned(kRaceVehicleIds); ++i) race_ids_.push_back(b3host::load<std::uint64_t>(kRaceVehicleTable + 8u * i));
+    for (unsigned i = 0; i < unsigned(kTrafficVehicles); ++i) traffic_ids_.push_back(b3host::load<std::uint64_t>(kTrafficIds + 8u * i));
     std::printf("extra_cars: the game's vehicle list: %d entries (the extra cars join it while SELECT CAR shows their series or "
                 "a race has one)\n", n);
+    if (n > kDiscVehicleCount)   // carlist: a pack's VLIST.BIN
+        std::printf("extra_cars: the game's files have %d more vehicles than the disc's %d (%d of the list's %d entries used): while "
+                    "the extra cars are joined, the entries the moment cannot need are left out (each logged)\n",
+                    n - kDiscVehicleCount, kDiscVehicleCount, n, kVehicleListMax);
     std::fflush(stdout);
 }
-// The cars `set` joined after the disc's entries: GtID, driveable, the donor's boost bar size (the slots' bytes kept)
-inline void ExtraCars::list_set(const std::vector<int>& set) {
+// The cars `set` joined after the game's entries: each its donor's values (boost bar size, crash value, ...), driveable,
+// its own GtID (the list's block kept). carlist: when the game's list leaves less room than `set` needs, entries of the
+// game's are left out (vlist_leave_out: the plan by `page`) and the others moved down, each whole; when even that is not
+// enough, the page's last cars are not listed (the remembered `tail` kept)
+inline void ExtraCars::list_set(const std::vector<int>& set, bool page, std::size_t tail) {
     using namespace extra_cars_detail;
     if (!ready_) return;
-    if (listed_ && set == joined_) return;
+    if (listed_ && set == want_ && page == want_page_) return;
     list_off(set.empty());
     if (set.empty()) return;
     const std::int32_t n = disc_count_;
-    saved_.clear();
-    for (std::int32_t i = n; i < kVehicleListMax; ++i)
-        for (b3host::gaddr a : {kVehicleList + 8u + 4u * unsigned(i), kVehicleList + 0x208u + 4u * unsigned(i)})
-            for (unsigned k = 0; k < 4; ++k) saved_.push_back(b3host::load<std::uint8_t>(a + k));
-    for (std::int32_t i = n; i < kVehicleListMax; ++i)
-        for (unsigned k = 0; k < 8; ++k) saved_.push_back(b3host::load<std::uint8_t>(kVehicleList + 0x408u + 8u * unsigned(i) + k));
-    int at = n;
-    for (int k : set) {
+    saved_.resize(kVlistBytes);
+    for (std::uint32_t i = 0; i < kVlistBytes; ++i) saved_[i] = b3host::load<std::uint8_t>(kVehicleList + i);
+    auto saved_u64 = [&](std::uint32_t at) {
+        std::uint64_t v = 0;
+        for (int k = 7; k >= 0; --k) v = v << 8 | saved_[at + unsigned(k)];
+        return v;
+    };
+    auto saved_id = [&](int i) { return saved_u64(0x408u + 8u * unsigned(i)); };
+    // the cars that can join (a donor in the game's list), the remembered ones marked
+    std::vector<int> cars, donors;
+    std::vector<bool> kept_car;
+    for (std::size_t j = 0; j < set.size(); ++j) {
+        const int k = set[j];
         if (k < 0 || std::size_t(k) >= cars_.size()) continue;
         const ExtraCar& c = cars_[std::size_t(k)];
-        if (at >= kVehicleListMax) {
-            note("the vehicle list is full: " + c.cls() + "/" + c.car() + " not listed");
-            break;
-        }
-        std::int32_t donor = -1;
+        int donor = -1;
         for (std::int32_t i = 0; i < n; ++i)
-            if (b3host::load<std::uint64_t>(kVehicleList + 0x408u + 8u * unsigned(i)) == c.donor_id()) donor = i;
+            if (saved_id(i) == c.donor_id()) donor = i;
         if (donor < 0) {
             note(c.cls() + "/" + c.car() + ": its donor " + c.donor_name() + " is not in the game's vehicle list: not listed");
             continue;
         }
-        b3host::store<std::int32_t>(kVehicleList + 8u + 4u * unsigned(at), 1);
-        b3host::store<std::int32_t>(kVehicleList + 0x208u + 4u * unsigned(at), b3host::load<std::int32_t>(kVehicleList + 0x208u + 4u * unsigned(donor)));
-        b3host::store<std::uint64_t>(kVehicleList + 0x408u + 8u * unsigned(at), c.id());
-        ++at;
+        cars.push_back(k);
+        donors.push_back(donor);
+        kept_car.push_back(j + tail >= set.size());
     }
-    b3host::store<std::int32_t>(kVehicleList + 4u, at);
+    // carlist: room for them, the game's entries a moment cannot need left out
+    std::vector<int> out;
+    const int short_by = int(cars.size()) - (kVehicleListMax - n);
+    if (short_by > 0) {
+        std::vector<VlistEntry> game(static_cast<std::size_t>(n));
+        for (std::int32_t i = 0; i < n; ++i) {
+            VlistEntry& e = game[std::size_t(i)];
+            e.id = saved_id(i);
+            e.driveable = (saved_[8u + 4u * unsigned(i)] | saved_[9u + 4u * unsigned(i)] | saved_[10u + 4u * unsigned(i)] |
+                           saved_[11u + 4u * unsigned(i)]) != 0;
+            e.race_car = std::find(race_ids_.begin(), race_ids_.end(), e.id) != race_ids_.end();
+            e.traffic = std::find(traffic_ids_.begin(), traffic_ids_.end(), e.id) != traffic_ids_.end();
+            e.cls = vlist_class_of(e.id);
+        }
+        std::vector<std::uint64_t> needed;   // every car a menu or the race has chosen
+        for (unsigned i = 0; i < 8; ++i) needed.push_back(b3host::load<std::uint64_t>(kChoices + 0x80u + 8u * i));
+        needed.push_back(b3host::load<std::uint64_t>(kSelectCarChosen));
+        std::vector<int> keep;   // SELECT CAR's series on screen, the one it came from, the one left of CUSTOM
+        if (page) {
+            for (const b3host::gaddr at : {kCarousel + 0x254u, kCarousel + 0x258u}) keep.push_back(b3host::load<std::int32_t>(at));
+            keep.push_back(end_series());
+            if (wt_select_ && wt_class_ >= 0) keep.push_back(wt_class_);
+            if (std::find(keep.begin(), keep.end(), 9) != keep.end())   // (World Tour's "any class": every one kept)
+                for (int c = 0; c < 9; ++c) keep.push_back(c);
+        }
+        out = vlist_leave_out(game, short_by, needed, keep, page);
+    }
+    const int room = kVehicleListMax - n + int(out.size());
+    if (int(cars.size()) > room) {   // not enough: the page's last cars go (the remembered ones stay)
+        std::string gone;
+        for (int drop = int(cars.size()) - room; drop > 0;) {
+            int j = int(cars.size()) - 1;
+            while (j >= 0 && kept_car[std::size_t(j)]) --j;
+            if (j < 0) j = int(cars.size()) - 1;
+            const ExtraCar& c = cars_[std::size_t(cars[std::size_t(j)])];
+            gone = c.cls() + "/" + c.car() + (gone.empty() ? "" : ", ") + gone;
+            cars.erase(cars.begin() + j), donors.erase(donors.begin() + j), kept_car.erase(kept_car.begin() + j);
+            --drop;
+        }
+        note("the vehicle list is full (the game's " + std::to_string(n) + " entries, " + std::to_string(out.size()) +
+             " of them left out): " + gone + " not listed");
+    }
+    // the new block: the game's entries kept (in their order), then the cars, each entry's values moved whole
+    std::vector<std::uint8_t> now(saved_);
+    auto put_entry = [&](int to, int from) {
+        for (const VlistArray& a : kVlistArrays)
+            for (unsigned q = 0; q < a.size; ++q) now[a.at + a.size * unsigned(to) + q] = saved_[a.at + a.size * unsigned(from) + q];
+    };
+    int at = 0;
+    for (std::int32_t i = 0; i < n; ++i)
+        if (!std::binary_search(out.begin(), out.end(), int(i))) put_entry(at++, i);
+    const int first_car = at;
+    for (std::size_t j = 0; j < cars.size(); ++j, ++at) {
+        put_entry(at, donors[j]);
+        for (unsigned q = 0; q < 4; ++q) now[8u + 4u * unsigned(at) + q] = q == 0 ? 1 : 0;
+        const std::uint64_t id = cars_[std::size_t(cars[j])].id();
+        for (unsigned q = 0; q < 8; ++q) now[0x408u + 8u * unsigned(at) + q] = std::uint8_t(id >> (8 * q));
+    }
+    for (unsigned q = 0; q < 4; ++q) now[4u + q] = std::uint8_t(std::uint32_t(at) >> (8 * q));
+    for (std::uint32_t i = 4; i < kVlistBytes; ++i)
+        if (now[i] != saved_[i]) b3host::store<std::uint8_t>(kVehicleList + i, now[i]);
     listed_ = true;
-    joined_ = set;
+    want_ = set;
+    want_page_ = page;
+    joined_ = cars;
+    left_out_ = int(out.size());
+    page_left_ = page && std::any_of(out.begin(), out.end(), [&](int i) {
+        return std::find(race_ids_.begin(), race_ids_.end(), saved_id(i)) != race_ids_.end();
+    });
     ++counts_.listed;
-    std::printf("extra_cars: the vehicle list: %d entries (the disc's %d and %d extra: %s/%s .. %s/%s)\n", at, n, at - n,
-                cars_[std::size_t(set.front())].cls().c_str(), cars_[std::size_t(set.front())].car().c_str(),
-                cars_[std::size_t(set.back())].cls().c_str(), cars_[std::size_t(set.back())].car().c_str());
+    if (cars.empty()) std::printf("extra_cars: the vehicle list: %d entries (the disc's %d and no extra)\n", at, n);
+    else
+        std::printf("extra_cars: the vehicle list: %d entries (the disc's %d and %d extra: %s/%s .. %s/%s)\n", at, n - left_out_, at - first_car,
+                    cars_[std::size_t(cars.front())].cls().c_str(), cars_[std::size_t(cars.front())].car().c_str(),
+                    cars_[std::size_t(cars.back())].cls().c_str(), cars_[std::size_t(cars.back())].car().c_str());
+    if (left_out_) {
+        std::string names;
+        for (int i : out) names += (names.empty() ? "" : " ") + gtid_text(saved_id(i));
+        std::printf("extra_cars: %d of the game's %d entries left out while they are joined (%s; %s)\n", left_out_, n,
+                    page ? "SELECT CAR's page: none it shows or needs" : "none a race can have", names.c_str());
+    }
     std::fflush(stdout);
     list_check("joined");
 }
-// B3_EXTRA_CHECK=1 (checks only; the calls cost EE time): the game's own list lookups -- DoesVehicleExist 0x252000 and
-// GetVehicleIndexFromID 0x251E60 -- for every extra car: the joined ones found at their entries, the others absent
 inline std::vector<int> ExtraCars::remembered() const {
     using namespace extra_cars_detail;
     std::vector<int> out;
@@ -483,16 +597,19 @@ inline std::vector<int> ExtraCars::remembered() const {
             out.push_back(k);
     return out;
 }
-// `set` and the remembered cars not in it: those first in room (at most 3: a page of 19 and the player's two always fit;
-// a third, player 2's, takes a page's last car only when all three are different extra cars off the page)
-inline std::vector<int> ExtraCars::with_player(const std::vector<int>& set) const {
-    std::vector<int> extra;
+// `set` and the remembered cars not in it, after it (`tail`: how many). carlist: list_set makes the room (before: at most
+// kExtraListRoom, the page's last cars cut here)
+inline std::vector<int> ExtraCars::with_player(const std::vector<int>& set, std::size_t* tail) const {
+    std::vector<int> out(set);
+    std::size_t n = 0;
     for (int k : remembered())
-        if (std::find(set.begin(), set.end(), k) == set.end()) extra.push_back(k);
-    std::vector<int> out(set.begin(), set.begin() + std::ptrdiff_t(std::min<std::size_t>(set.size(), std::size_t(kExtraListRoom) - extra.size())));
-    out.insert(out.end(), extra.begin(), extra.end());
+        if (std::find(set.begin(), set.end(), k) == set.end()) out.push_back(k), ++n;
+    if (tail) *tail = n;
     return out;
 }
+// B3_EXTRA_CHECK=1 (checks only; the calls cost EE time): the game's own list lookups -- DoesVehicleExist 0x252000 and
+// GetVehicleIndexFromID 0x251E60 -- for every extra car: the joined ones found at their entries, the others absent;
+// carlist: and every one of the game's entries found at an entry holding it (absent: one left out)
 inline void ExtraCars::list_check(const char* what) {
     using namespace extra_cars_detail;
     static const bool on = [] { const char* e = std::getenv("B3_EXTRA_CHECK"); return e && e[0] == '1'; }();
@@ -503,36 +620,62 @@ inline void ExtraCars::list_check(const char* what) {
         const std::uint64_t id = cars_[k].id();
         const int exists = b3host::call_guest<std::int32_t>(0x00252000u, kVehicleList, id);
         const int index = b3host::call_guest<std::int32_t>(0x00251E60u, kVehicleList, id);
-        const bool ok = in ? exists == 1 && index >= disc_count_ && b3host::load<std::uint64_t>(kVehicleList + 0x408u + 8u * unsigned(index)) == id
+        const bool ok = in ? exists == 1 && index >= disc_count_ - left_out_ && b3host::load<std::uint64_t>(kVehicleList + 0x408u + 8u * unsigned(index)) == id
                            : exists == 0;
         (ok ? (in ? found : absent) : wrong) += 1;
     }
+    int game_found = 0, game_out = 0, game_wrong = 0;   // the game's entries (from the block before the join)
+    if (saved_.size() == kVlistBytes)
+        for (std::int32_t i = 0; i < disc_count_; ++i) {
+            std::uint64_t id = 0;
+            for (int q = 7; q >= 0; --q) id = id << 8 | saved_[0x408u + 8u * unsigned(i) + unsigned(q)];
+            const int exists = b3host::call_guest<std::int32_t>(0x00252000u, kVehicleList, id);
+            const int index = b3host::call_guest<std::int32_t>(0x00251E60u, kVehicleList, id);
+            if (!exists) { ++game_out; continue; }
+            bool same = b3host::load<std::uint64_t>(kVehicleList + 0x408u + 8u * unsigned(index)) == id;
+            for (const VlistArray& a : kVlistArrays)
+                for (unsigned q = 0; q < a.size; ++q)
+                    same = same && b3host::load<std::uint8_t>(kVehicleList + a.at + a.size * unsigned(index) + q) == saved_[a.at + a.size * unsigned(i) + q];
+            (same ? game_found : game_wrong) += 1;
+        }
     std::string mine;   // the remembered cars: SELECT CAR's own, the choices' players 1 and 2
     for (const b3host::gaddr at : kRemembered) {
         const int k = extra_index(cars_, b3host::load<std::uint64_t>(at));
         mine += mine.empty() ? "" : ", ";
         mine += k < 0 ? "a game car" : std::find(joined_.begin(), joined_.end(), k) != joined_.end() && listed_ ? "listed" : "NOT listed";
     }
-    std::printf("extra_cars: check (%s): %d joined found at their entries, %d others absent, %d wrong; the remembered cars %s\n", what, found,
-                absent, wrong, mine.c_str());
+    std::printf("extra_cars: check (%s): %d joined found at their entries, %d others absent, %d wrong; the game's entries: %d found whole, "
+                "%d left out, %d wrong; the remembered cars %s\n", what, found, absent, wrong, game_found, game_out, game_wrong, mine.c_str());
     std::fflush(stdout);
 }
-// The disc's list again, byte for byte
+// The game's list again, byte for byte
 inline void ExtraCars::list_off(bool check) {
     using namespace extra_cars_detail;
     if (!listed_) return;
-    std::size_t k = 0;
-    for (std::int32_t i = disc_count_; i < kVehicleListMax; ++i)
-        for (b3host::gaddr a : {kVehicleList + 8u + 4u * unsigned(i), kVehicleList + 0x208u + 4u * unsigned(i)})
-            for (unsigned q = 0; q < 4; ++q) b3host::store<std::uint8_t>(a + q, saved_[k++]);
-    for (std::int32_t i = disc_count_; i < kVehicleListMax; ++i)
-        for (unsigned q = 0; q < 8; ++q) b3host::store<std::uint8_t>(kVehicleList + 0x408u + 8u * unsigned(i) + q, saved_[k++]);
-    b3host::store<std::int32_t>(kVehicleList + 4u, disc_count_);
+    for (std::uint32_t i = 4; i < kVlistBytes; ++i)
+        if (b3host::load<std::uint8_t>(kVehicleList + i) != saved_[i]) b3host::store<std::uint8_t>(kVehicleList + i, saved_[i]);
     listed_ = false;
     joined_.clear();
-    std::printf("extra_cars: the vehicle list: the disc's %d entries again\n", disc_count_);
+    want_.clear();
+    const bool was_left = left_out_ > 0;
+    left_out_ = 0;
+    page_left_ = false;
+    std::printf("extra_cars: the vehicle list: the disc's %d entries again%s\n", disc_count_, was_left ? " (all of the game's)" : "");
     std::fflush(stdout);
     if (check) list_check("the disc's");
+}
+// carlist: a page's plan (race cars of the game's left out) ends: the race's plan with the same cars (only the entries no
+// race can have left out; the page's last cars then perhaps not listed)
+inline void ExtraCars::page_off(const char* why) {
+    if (!listed_ || !page_left_) return;
+    std::printf("extra_cars: %s: the game's race cars back in the vehicle list\n", why);
+    list_base({}, false);
+}
+// SELECT CAR's page Release: its page's plan ends with it
+inline void ExtraCars::page_release(const b3host::CallArgs& a, b3host::CallResult& r) {
+    ExtraCars* p = instance();
+    p->release_(a, r);
+    p->page_off("SELECT CAR left");
 }
 
 // ---- the disc
@@ -720,7 +863,19 @@ inline void ExtraCars::request(const b3host::CallArgs& a, b3host::CallResult& r)
         if (const int k = extra_index(p->cars_, b3host::load<std::uint64_t>(kChoices + 0x80u + 8u * i)); k >= 0 &&
             std::find(any.begin(), any.end(), k) == any.end())
             any.push_back(k);
-    p->list_set(any);
+    p->list_set(any);   // (carlist: a race's plan: the game's race cars all there for the rivals' picks)
+    // carlist: a car the list has no room for (the game's files fill it, and none of their entries is one a race can do
+    // without) races as its donor, said in the log, never as another car
+    for (int k : any) {
+        if (std::find(p->joined_.begin(), p->joined_.end(), k) != p->joined_.end()) continue;
+        const ExtraCar& c = p->cars_[std::size_t(k)];
+        for (unsigned i = 0; i < 8; ++i)
+            if (b3host::load<std::uint64_t>(kChoices + 0x80u + 8u * i) == c.id()) b3host::store<std::uint64_t>(kChoices + 0x80u + 8u * i, c.donor_id());
+        std::printf("extra_cars: the vehicle list has no room for %s/%s (%s): the game's files use %d of its %d entries, none of them one "
+                    "a race can do without: it races as its donor %s\n", c.cls().c_str(), c.car().c_str(), c.source.c_str(), p->disc_count_,
+                    kVehicleListMax, c.donor_name().c_str());
+        std::fflush(stdout);
+    }
     p->request_(a, r);   // (RIVALS' CARS writes its picks in here: the cars read after it)
     // the slots the race uses: the player's and its AI cars' (the stage record's count, as the request made it); a slot
     // past them may keep an earlier race's car (an extra car after "Same as yours", the attract demo's)
@@ -803,6 +958,7 @@ inline void ExtraCars::car_picture(const b3host::CallArgs& a, b3host::CallResult
 inline void ExtraCars::rivals(const b3host::CallArgs& a, b3host::CallResult& r) {
     using namespace extra_cars_detail;
     ExtraCars* p = instance();
+    p->page_off("SELECT CAR's Confirm");   // carlist: the rivals' picks walk the game's race cars
     if (RaceOptions::explicit_rival_pick() || !extra_series(int(a.gpr[1].w[0]))) {
         p->rivals_(a, r);
         return;
@@ -889,13 +1045,15 @@ inline void ExtraCars::page_prepare(const b3host::CallArgs& a, b3host::CallResul
 inline void ExtraCars::carousel_prepare(const b3host::CallArgs& a, b3host::CallResult& r) {
     using namespace extra_cars_detail;
     ExtraCars* p = instance();
+    p->page_off("the carousel prepared");   // carlist: (a page's plan from before, its Release not hooked)
     p->car_select_ = p->in_page_prepare_;
     p->wt_select_ = false;
     if (p->in_page_prepare_ && b3host::load<std::int32_t>(kChoices + 4u) == 0) {   // wtextra: World Tour's SELECT CAR
         const int cls = int(a.gpr[1].w[0]);   // (the event's class; 9: any)
         if (p->wt_on()) {   // the class's extra cars joined; the game opens it (on a remembered extra car of the class too)
             p->wt_select_ = true;
-            p->list_base(p->wt_pool(cls));
+            p->wt_class_ = cls;
+            p->list_base(p->wt_pool(cls), true);
             p->carousel_prepare_(a, r);
             return;
         }

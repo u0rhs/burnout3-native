@@ -3,6 +3,7 @@
 #include "test.h"
 #include "night_lights.h"
 #include "lights_file.h"
+#include "far_bins.h"
 
 #include <cmath>
 #include <cstring>
@@ -1273,6 +1274,144 @@ TEST(head_cells_as_the_map_gave) {
     add_head_cells(one, t);
     add_head_cells(one, t);
     CHECK(t.slots == 256 && t.dropped == 0 && t.keys == heads_by_map(one, heads_by_map(one, WindowTable{})).keys);
+}
+
+// nightdist (§35.11): the far tier's screen batches -- at most 32 lamps a draw, scissors that never overlap, every
+// pixel of a lamp's pool rectangle lit by that lamp exactly once and no pixel twice
+TEST(far_batches_cover_each_pool_once) {
+    using namespace b3gfx::farbins;
+    unsigned seed = 7;
+    const auto rnd = [&](int n) { seed = seed * 1103515245u + 12345u; return int((seed >> 8) % unsigned(n)); };
+    for (int round = 0; round < 6; ++round) {
+        const int W = 320, H = 180, n = round == 0 ? 5 : 60 * round;
+        std::vector<Rect> rects;
+        for (int i = 0; i < n; ++i) {
+            // most near a vanishing point (a long street's lamps), some anywhere, a few empty (off the view)
+            const bool vp_cluster = rnd(3) != 0;
+            const int cx = vp_cluster ? 150 + rnd(20) : rnd(W), cy = vp_cluster ? 80 + rnd(10) : rnd(H);
+            const int hw = 1 + rnd(vp_cluster ? 6 : 40), hh = 1 + rnd(vp_cluster ? 3 : 20);
+            rects.push_back(i % 17 == 3 ? Rect{} : cut(Rect{cx - hw, cy - hh, cx + hw, cy + hh}, Rect{0, 0, W, H}));
+        }
+        const std::vector<Batch> b = bin(rects, W, H, 32);
+        for (const Batch& x : b) CHECK(!x.ids.empty() && x.ids.size() <= 32u && !empty(x.scissor));
+        for (std::size_t i = 0; i < b.size(); ++i)
+            for (std::size_t j = i + 1; j < b.size(); ++j)
+                if (!(b[i].scissor.x0 == b[j].scissor.x0 && b[i].scissor.y0 == b[j].scissor.y0 && b[i].scissor.x1 == b[j].scissor.x1 &&
+                      b[i].scissor.y1 == b[j].scissor.y1))   // (one region cut into several draws: the same scissor, other lamps)
+                    CHECK(empty(cut(b[i].scissor, b[j].scissor)));
+        int bad = 0;
+        for (int y = 0; y < H; y += 3)
+            for (int x = 0; x < W; x += 3)
+                for (int i = 0; i < n; ++i) {
+                    const Rect& r = rects[std::size_t(i)];
+                    const bool in = x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
+                    int times = 0;
+                    for (const Batch& q : b)
+                        if (x >= q.scissor.x0 && x < q.scissor.x1 && y >= q.scissor.y0 && y < q.scissor.y1)
+                            times += int(std::count(q.ids.begin(), q.ids.end(), i));
+                    bad += in ? times != 1 : times > 1;   // (outside its rectangle a batch may hold it: its pool gives 0 there)
+                }
+        CHECK(bad == 0);
+        if (round == 0) CHECK(b.size() == 1u);   // (few lamps: one draw)
+    }
+    // a pool around the eye: the whole target; one off to the side: none
+    const float vp[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0};   // (x, y over z; w = z)
+    const float behind[3] = {0, 0, 5}, aside[3] = {500, 0, 100}, ahead[3] = {0, 0, 200};
+    const Rect a = pool_rect(behind, 24, vp, 640, 360), c = pool_rect(aside, 24, vp, 640, 360), d = pool_rect(ahead, 24, vp, 640, 360);
+    CHECK(a.x0 == 0 && a.y0 == 0 && a.x1 == 640 && a.y1 == 360);
+    // a pool across the eye's plane but off to the side (its part in front lies right of the view): none, not the
+    // whole target; one half in front ahead-right: a part of the view only
+    const float beside[3] = {60, 0, 0}, half[3] = {30, 0, 10};
+    CHECK(empty(pool_rect(beside, 24, vp, 640, 360)));
+    const Rect hr = pool_rect(half, 24, vp, 640, 360);
+    CHECK(!empty(hr) && hr.x0 > 320 && hr.x1 == 640);
+    CHECK(empty(c));
+    CHECK(!empty(d) && d.x0 > 200 && d.x1 < 440 && d.y0 >= 0 && d.y1 > 180);
+}
+
+// nightdist: the cost bound -- the nearest lamps whose batches shade at most the budget; all of them when they fit
+TEST(far_budget_keeps_the_nearest) {
+    using namespace b3gfx::farbins;
+    const int W = 320, H = 180;
+    std::vector<Rect> rects;
+    for (int i = 0; i < 100; ++i) rects.push_back(i < 70 ? Rect{0, 0, W, H} : Rect{150, 80, 160, 90});   // (big pools, then small far ones)
+    std::vector<Batch> b;
+    const double screen = double(W) * double(H);
+    const int k = budget_prefix(rects, W, H, 32, 2.0 * screen + 2.0 * kDrawPx, b);
+    CHECK(k == 64 && cost(b) <= 2.0 * screen + 2.0 * kDrawPx);   // (two full-screen draws of 32)
+    int most = -1;
+    for (const Batch& x : b)
+        for (int id : x.ids) most = std::max(most, id);
+    CHECK(most == k - 1);
+    CHECK(budget_prefix(rects, W, H, 32, 64.0 * screen + 64.0 * kDrawPx, b) == 100 && shaded(b) <= 4.0 * screen);
+    CHECK(budget_prefix(rects, W, H, 32, 0.5 * screen, b) == 0 && b.empty());
+    // a draw count that stays small: lamps spread over the view take a few draws, not one per tiny region
+    std::vector<Rect> spread;
+    for (int i = 0; i < 300; ++i) spread.push_back(Rect{(i * 37) % 300, (i * 11) % 160, (i * 37) % 300 + 20, (i * 11) % 160 + 20});
+    CHECK(bin(spread, W, H, 32).size() <= 40u);
+}
+
+// nightdist: the far tier reaches 700 m (fading from 450 m), a lamp's pool follows its unit's glow, and at the cap the
+// last lamps are already faded (no pop as the camera moves)
+TEST(far_tier_reach_and_fades) {
+    const float vp[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
+    std::vector<NightStreet> lamps;
+    for (int i = 0; i < 100; ++i) {
+        NightStreet l{};
+        l.pos[0] = (i & 1) ? 8.0f : -8.0f;
+        l.pos[1] = 10.0f;
+        l.pos[2] = 50.0f + 10.0f * float(i);   // 50 .. 1040 m ahead
+        l.colour[0] = 1; l.colour[1] = 0.6f; l.colour[2] = 0.3f;
+        l.height = 10.0f;
+        l.unit = i < 90 ? 0 : 1;
+        lamps.push_back(l);
+    }
+    std::vector<b3gfx::FrameParams::Night::FarStreet> out(384);
+    const float eye[3] = {0, 2, 0};
+    float from = 0;
+    const int k = select_far_lamps(lamps, eye, vp, 24.0f, 12.0f, 120.0f, 1.0f, 384, out.data(), &from);
+    float g300 = -1, g690 = -1, gmax_far = 0;
+    for (int i = 0; i < k; ++i) {
+        const float z = out[std::size_t(i)].pos[2];
+        if (std::fabs(z - 300.0f) < 1.0f) g300 = out[std::size_t(i)].gain;
+        if (std::fabs(z - 690.0f) < 1.0f) g690 = out[std::size_t(i)].gain;
+        if (z > 600.0f) gmax_far = std::max(gmax_far, out[std::size_t(i)].gain);
+        CHECK(z >= 96.0f - 1e-3f && z <= 700.0f + 1e-3f);
+    }
+    CHECK(k > 55 && g300 > 0.6f && g690 >= 0.0f && g690 < 0.05f && gmax_far > 0.1f);
+    CHECK(from > 50.0f && from < 120.0f);
+    // the unit gate: lamps of a unit not drawn get none, half faded in: half
+    std::vector<float> ua = {1.0f, 0.0f};
+    FarReach far;
+    far.reach = 1100.0f;
+    far.fade = 1000.0f;
+    const int k2 = select_far_lamps(lamps, eye, vp, 24.0f, 12.0f, 120.0f, 1.0f, 384, out.data(), &from, far, &ua);
+    for (int i = 0; i < k2; ++i) CHECK(out[std::size_t(i)].pos[2] < 950.0f);
+    // the cap: the last lamp kept is at 0, and a small move changes no lamp's gain by much
+    std::vector<b3gfx::FrameParams::Night::FarStreet> o1(16), o2(16);
+    const int c1 = select_far_lamps(lamps, eye, vp, 24.0f, 12.0f, 120.0f, 1.0f, 16, o1.data(), &from);
+    const float eye2[3] = {0, 2, 1.0f};
+    const int c2 = select_far_lamps(lamps, eye2, vp, 24.0f, 12.0f, 120.0f, 1.0f, 16, o2.data(), &from);
+    CHECK(c1 == 16 && c2 == 16 && o1[15].gain < 1e-3f);
+    std::map<float, float> g1;
+    for (int i = 0; i < c1; ++i) g1[o1[std::size_t(i)].pos[2]] = o1[std::size_t(i)].gain;
+    float worst = 0;
+    for (int i = 0; i < c2; ++i) {
+        const auto it = g1.find(o2[std::size_t(i)].pos[2]);
+        worst = std::max(worst, std::fabs(o2[std::size_t(i)].gain - (it == g1.end() ? 0.0f : it->second)));
+    }
+    CHECK(worst < 0.5f);
+}
+
+// nightdist: the other cars' beams fade by distance (full to 175 m, none at 250 m) and at the cap (none at the first
+// car left out, full by 80 % of its distance): continuous, so no beam pops
+TEST(beam_fades_by_distance_and_cap) {
+    CHECK(beam_fade(10.0f, 1e9f) == 1.0f && beam_fade(170.0f, 1e9f) == 1.0f);
+    CHECK(beam_fade(250.0f, 1e9f) < 1e-6f && beam_fade(212.0f, 1e9f) > 0.3f && beam_fade(212.0f, 1e9f) < 0.7f);
+    CHECK(beam_fade(60.0f, 60.0f) < 1e-6f && beam_fade(48.0f, 60.0f) == 1.0f);
+    float worst = 0;
+    for (float d = 0; d < 260.0f; d += 0.5f) worst = std::max(worst, std::fabs(beam_fade(d + 0.5f, 1e9f) - beam_fade(d, 1e9f)));
+    CHECK(worst < 0.02f);
 }
 
 }  // namespace

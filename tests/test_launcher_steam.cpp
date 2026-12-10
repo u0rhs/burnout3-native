@@ -511,6 +511,16 @@ TEST(every_string_translated) {
         "Updated {}.", "It is off: turn it on on the Mods page.", "Cancel", "Install", "Last change",
         "Stops the download.", "{} was not installed; nothing was written.",
         "Changes gameplay: times and replays made with it are kept apart.",
+        // moduninst: Uninstall (the Mods and Get Mods pages)
+        "Uninstall", "Deletes this mod's folder from the mods folder.", "Asks first.", "Uninstall this mod?", "Uninstall {}?",
+        "Its folder is deleted from the mods folder.", "To use it again, install it again.", "Mod not uninstalled",
+        "{} was not uninstalled.", "Uninstalled {}.", "The game is running and may be using its files.",
+        "Quit the game first, then try again.", "Close the game or any program using its files, then try again.",
+        // whatsnew: the What's new page
+        "What's new", "What changed in this version of the port, and in a newer one when it is out.", "Coming in {}",
+        "From the release's page on GitHub, shown as text.", "Links show their address.", "New in {}", "not opened",
+        "The release notes of version {} are not in this folder.", "Release notes on GitHub", "Opens {} in your browser.",
+        "Every release's notes are also on the port's GitHub page, under Releases.",
         // settingsui: the launcher's tidy-up (the prompt bar, the Play page, the LAUNCHER and TEST tabs, the lines made of pieces)
         "Go back", "Bug report...", "Make a bug report?", "Make report", "With my save", "Click a row twice to open it", "LAUNCHER",
         "TEST", "Left stick", "built {}", "Burnout 3 native port, a test build", "{} preset", "fullscreen", "window", "no MSAA",
@@ -558,6 +568,9 @@ TEST(every_string_translated) {
         "it cannot be moved into a folder of its own",
         "its folder has a car.ini already",
         "its car.ini cannot be written",
+        // carlist: Game Data > Custom cars with a pack's vehicle list
+        "Your game files have extra cars installed: {} of 128 used.",
+        "The custom cars make room for themselves while they are shown or raced.",
     };
     for (const b3settings::i18n::Table& t : b3settings::i18n::kTables) {
         for (const char* w : kWords) {

@@ -518,7 +518,9 @@ fi
 #   customseries  customseries (tools/native/extra_cars.h): trafficseries' path on to CUSTOM (CUSTOM_RIGHTS=9 from the first
 #                 series: TRAFFIC, TRAFFIC SPECIAL, CUSTOM), CUSTOM_CAR_DOWNS (default 1: the second car), B3_CUSTOM_CARS (the
 #                 cars folder, needed: e.g. COMP/CAR2.BGV). The log must show SELECT CAR on CUSTOM and an extra car's race
-#                 (records kept apart, its tuning its donor's). SCENARIO=soundguard (above) is this tour with car files
+#                 (records kept apart, its tuning its donor's); CUSTOM_VLIST=<file>: that PVEH/VLIST.BIN as the game's list
+#                 (carlist: a pack's, through a mod in $OUT); CUSTOM_RIGHTS past 11 (a far page) moves the later keys and
+#                 shots on. SCENARIO=soundguard (above) is this tour with car files
 #                 whose engine sound models name waves their banks lack (made from the disc folder's own files)
 #   heavyseries   heavyseries (tools/native/heavy_race.h): SINGLE EVENT > RACE (HEAVY_MODE=timeattack / roadrage / eliminator:
 #                 one / two / three Downs on SELECT MODE) with Right x7 on SELECT CAR (to the last series, HEAVYWEIGHTS: the 100 % card
@@ -731,6 +733,15 @@ if [ -n "$FE" ]; then
     if [ "$FE" = customseries ]; then
       [ -n "${B3_CUSTOM_CARS:-}" ] || { echo "race_check: FAIL SCENARIO=customseries needs B3_CUSTOM_CARS (a cars folder)"; exit 1; }
       FE=trafficseries; CUSTOM=1; TRAFFIC_RIGHTS=${CUSTOM_RIGHTS:-9}; TRAFFIC_CAR_DOWNS=${CUSTOM_CAR_DOWNS:-1}
+      # carlist: CUSTOM_VLIST=<a PVEH/VLIST.BIN> (e.g. a car pack's, with more vehicles than the disc's 107) as the game's
+      # list, through a mod in $OUT (the game folder untouched)
+      if [ -n "${CUSTOM_VLIST:-}" ]; then
+        [ -f "$CUSTOM_VLIST" ] && [ -z "${MODS:-}" ] || { echo "race_check: FAIL CUSTOM_VLIST needs a file and no MODS"; exit 1; }
+        mkdir -p "$OUT/vlmods/vlist/data/PVEH"
+        cp "$CUSTOM_VLIST" "$OUT/vlmods/vlist/data/PVEH/VLIST.BIN"
+        printf '[mod]\nid = vlist\nname = a vehicle list (CUSTOM_VLIST)\nversion = 1\napi = 1\n' > "$OUT/vlmods/vlist/mod.ini"
+        MODS=vlist; MODS_DIR=$OUT/vlmods
+      fi
       # extrarivals (1.4.1): the race finished by the test (B3_RACEOPTS_TEST_FINISH) and Crosses through the results to the
       # front end's autosave (the profile update counts the race now; the card is scanned for the car below)
       export B3_RACEOPTS_TEST_FINISH=${B3_RACEOPTS_TEST_FINISH:-400} B3_TEST_FINISH_ANY=1; HEAVY_WEAVE_END=${HEAVY_WEAVE_END:-25600}
@@ -744,13 +755,20 @@ if [ -n "$FE" ]; then
     [ "${HEAVY_MODE:-race}" = eliminator ] && MD="18800:$DN 18900:$DN 19000:$DN"
     [ "${HEAVY_MODE:-race}" = crash ] && MD="18760:$DN 18840:$DN 18920:$DN 19000:$DN"   # (tallcam: the game's own heavyweights in a Crash junction)
     CD=""; for k in $(seq 1 "${HEAVY_CAR_DOWNS:-10}"); do CD="$CD $((CDB + ${CUSTOM_DOWN_GAP:-60} * k)):$DN"; done   # (carpacks: CUSTOM_DOWN_GAP, down a page of 20)
+    # carlist: a far CUSTOM page (CUSTOM_RIGHTS past 11: 2000 cars are 106 pages) moves everything after the car's Downs
+    # later by SH VBlanks (0 for the usual paths: their keys as before)
+    SH=0
+    if [ "${CUSTOM:-0}" = 1 ]; then
+      SH=$((CDB + ${CUSTOM_DOWN_GAP:-60} * ${HEAVY_CAR_DOWNS:-10} + 100 - 23700)); [ "$SH" -gt 0 ] || SH=0
+      [ "$SH" = 0 ] || { VBL=$((VBL + SH)); HEAVY_WEAVE_END=$((HEAVY_WEAVE_END + SH)); }
+    fi
     # HEAVY_OPTS_KEYS: SELECT OPTIONS keys before its Continue at 19900 (raceopts' rows), e.g. TRAFFIC Off:
     # "19500:81 19550:81 19600:81 19650:80 19700:80"
     fe_keys 17900:$DN 18300:$X $MD 19100:$X ${HEAVY_OPTS_KEYS:-} 19900:$X $RTS \
-      $CD 23700:$X 24500:$X 24600:$X:1 25200:225:1
-    for v in $(seq 25400 300 $((${HEAVY_WEAVE_END:-$VBL} - 300))); do K="$K,$v:80:1,$((v+40)):80:0,$((v+150)):79:1,$((v+190)):79:0"; done
-    if [ "${CUSTOM:-0}" = 1 ]; then for v in $(seq 26000 400 26800); do K="$K,$v:$X:1,$((v+10)):$X:0"; done; fi   # (extrarivals)
-    FE_SHOTS=${FE_SHOTS:-11000,11250,11800,13000,14000}
+      $CD $((23700 + SH)):$X $((24500 + SH)):$X $((24600 + SH)):$X:1 $((25200 + SH)):225:1
+    for v in $(seq $((25400 + SH)) 300 $((${HEAVY_WEAVE_END:-$VBL} - 300))); do K="$K,$v:80:1,$((v+40)):80:0,$((v+150)):79:1,$((v+190)):79:0"; done
+    if [ "${CUSTOM:-0}" = 1 ]; then for v in $(seq $((26000 + SH)) 400 $((26800 + SH))); do K="$K,$v:$X:1,$((v+10)):$X:0"; done; fi   # (extrarivals)
+    FE_SHOTS=${FE_SHOTS:-$((11000 + SH / 2)),$((11250 + SH / 2)),$((11800 + SH / 2)),$((13000 + SH / 2)),$((14000 + SH / 2))}
     ;;
   paintsel)   # paintsel: P = CAR PAINT PANEL (scancode 19); Backspace closes the panel (Back); V = Square (the game's colour)
     VBL=${VBLANKS:-34000}

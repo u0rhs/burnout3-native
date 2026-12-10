@@ -25,6 +25,7 @@ namespace b3launcher::update {
 
 inline constexpr const char* kLatestUrl = "https://api.github.com/repos/u0rhs/burnout3-native/releases/latest";
 inline constexpr const char* kReleasesPage = "https://github.com/u0rhs/burnout3-native/releases";
+inline constexpr std::size_t kBodyMax = 48 * 1024;   // whatsnew: a release body kept (Release::body)
 inline constexpr std::int64_t kInterval = 5 * 60;   // 1.2.1: each launcher start checks, unless the last check was under 5 minutes ago
 // "b3port-launcher/0.1.0-test+1a2b3c4d": the request's User-Agent (GitHub's API refuses a request without one)
 std::string user_agent(std::string_view version);
@@ -70,6 +71,9 @@ struct Release {
     std::string published;    // published_at: "2026-12-01T18:00:00Z"
     bool prerelease = false;
     std::vector<std::string> notes;   // the body's first lines (Markdown marks taken off)
+    // whatsnew: the whole body (Markdown, not ours: the WHAT'S NEW page shows it as text, notes.h), CR and control
+    // characters but newlines and tabs taken off, at most kBodyMax bytes (cut at a line); launcher.ini update_body
+    std::string body;
     // 1.1 one-click updates: the release's files (assets: name, browser_download_url, size); only downloads from this
     // repository's releases on github.com are kept. Not remembered in launcher.ini (the install asks again).
     struct Asset {

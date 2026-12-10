@@ -3,8 +3,9 @@
 #   build/release/burnout3-native-<version>-linux-x86_64.tar.gz ($REL, default build/release) holding
 #     burnout3-native-<version>-linux-x86_64/
 #       b3launcher  native_play  libb3render.so  libSDL3.so.0  b3-icon.png  mod-catalogue.ini  icons/hicolor/  b3modtool
-#       b3_car_tools.zip  (the Blender add-on for car mods, a front end on b3modtool: tools/blender/make_addon_zip.py)
-#       burnout3-native.desktop  add-to-menu.sh  README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt
+#       Blender add-on/  b3_car_tools.zip (the Blender add-on for car mods, a front end on b3modtool:
+#                        tools/blender/make_addon_zip.py; not to be unzipped) and README.txt (README-blender-addon.txt)
+#       burnout3-native.desktop  add-to-menu.sh  README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt  WHATS-NEW.md  WHATS-NEW/
 #       LICENSES/  (THIRD-PARTY-NOTICES.txt and the license texts: SDL3, stb_truetype, dr_libs, minimp3, stb_vorbis, Lua,
 #                   libchdr with LZMA SDK / miniz / zstd, the GCC runtime exception)
 #   No developer tools, no game data, no saves.
@@ -136,8 +137,9 @@ cp "$PORT/mods/catalogue.ini" "$ST/mod-catalogue.ini"; chmod 644 "$ST/mod-catalo
 python3 -I "$PORT/tools/release/make_icons.py" --check > /dev/null || die "the icon files are out of date: run tools/release/make_icons.py"
 mkdir -p "$ST/icons" && cp -r "$PORT/assets/icon/hicolor" "$ST/icons/"   # the hicolor tree; add-to-menu.sh installs it
 find "$ST/icons" -type d -exec chmod 755 {} + && find "$ST/icons" -type f -exec chmod 644 {} +
-python3 -I "$PORT/tools/blender/make_addon_zip.py" "$ST/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"   # blender1
-chmod 644 "$ST/b3_car_tools.zip"
+mkdir -p "$ST/Blender add-on"   # (in a folder with its README: players unzipped the zip beside the game)
+python3 -I "$PORT/tools/blender/make_addon_zip.py" "$ST/Blender add-on/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"   # blender1
+chmod 644 "$ST/Blender add-on/b3_car_tools.zip"
 cp -r "$PORT/lights" "$ST/lights"   # nightlights2: the port's night lights files (<region>/<place>.lights, docs/modding/night-lights.md)
 find "$ST/lights" -type d -exec chmod 755 {} + && find "$ST/lights" -type f -exec chmod 644 {} +
 install -m 644 "$HERE/linux/burnout3-native.desktop" "$ST/burnout3-native.desktop"
@@ -149,6 +151,18 @@ SDLV=$(sed -n 's/^Version: *//p' "$SDL3_DIR"/lib/pkgconfig/sdl3.pc "$SDL3_DIR"/l
 text() { sed -e "s/@VERSION@/$VER/g" -e "s/@SDL_VERSION@/${SDLV:-3}/g" "$1" > "$2"; }
 text "$HERE/README-TESTERS-linux.txt" "$ST/README-TESTERS.txt"
 text "$HERE/KNOWN-ISSUES.txt" "$ST/KNOWN-ISSUES.txt"
+text "$HERE/README-blender-addon.txt" "$ST/Blender add-on/README.txt"
+# whatsnew: this version's release notes, read by the launcher's WHAT'S NEW page (none: it links GitHub's releases)
+if [ -f "$PORT/docs/release/notes-$BASE.md" ]; then cp "$PORT/docs/release/notes-$BASE.md" "$ST/WHATS-NEW.md"; chmod 644 "$ST/WHATS-NEW.md"
+else echo "package_linux: WARNING: no docs/release/notes-$BASE.md: the package has no WHATS-NEW.md" >&2; fi
+# whatsnew2: the earlier releases' notes (every docs/release/notes-<version>.md before this version), shown below this
+# version's on WHAT'S NEW, newest first
+mkdir -p "$ST/WHATS-NEW"
+for n in "$PORT"/docs/release/notes-*.md; do
+    v=$(basename "$n" .md); v=${v#notes-}
+    [ "$v" != "$BASE" ] && [ "$(printf '%s\n%s\n' "$v" "$BASE" | sort -V | head -1)" = "$v" ] || continue
+    cp "$n" "$ST/WHATS-NEW/"; chmod 644 "$ST/WHATS-NEW/$(basename "$n")"
+done
 grep -q '^- Mac and Linux builds (Windows only for now)\.$' "$ST/KNOWN-ISSUES.txt" \
     || die "KNOWN-ISSUES.txt: its 'Not in this build' platform line changed: update package_linux.sh"
 sed -i 's/^- Mac and Linux builds (Windows only for now)\.$/- A Mac build (Windows and Linux for now)./' "$ST/KNOWN-ISSUES.txt"

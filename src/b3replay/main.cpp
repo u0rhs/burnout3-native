@@ -116,6 +116,9 @@ struct Args {
     double margin_ms = 1.0, lead = 0.0;     // --margin MS, --lead T (lat1)
     double blend_ms = 0.0;                  // --blend MS (perf1; 0 = off, the default)
     float dither = 0.0f;                    // --dither (perf1 §33.8: 1 output step; 0 = off, the default)
+    bool ps2_output = false;                // --ps2-output (ps2out, issue #24: the PS2's 15-bit output with the game's dither)
+    bool ps2_texture_lod = false;           // --ps2-texture-lod (texlod, issue #24: the track's textures at the GS's mip levels)
+    bool ps2_reflection_map = false;        // --ps2-reflection-map (spheremap, issue #24: the env pass through the sphere map)
     int frames_in_flight = -1;              // --frames-in-flight N (lat1); -1: Auto (perf4, include/b3gfx/frames_auto.h)
     bool inproc = false;      // --inproc (inproc1, §23): live mode on the in-process feed (b3render.dll inside the game)
     std::string car_look;        // --car-look <ini> (reflect2)
@@ -243,6 +246,9 @@ bool parse(int argc, char** argv, Args& a) {
         else if (s == "--margin") a.margin_ms = std::atof(next());   // lat1
         else if (s == "--lead") a.lead = std::clamp(std::atof(next()), 0.0, 1.0);   // lat1
         else if (s == "--dither") a.dither = 1.0f;   // perf1
+        else if (s == "--ps2-output") a.ps2_output = true;   // ps2out (issue #24): OUTPUT PS2
+        else if (s == "--ps2-texture-lod") a.ps2_texture_lod = true;   // texlod (issue #24): DISTANT TEXTURES PS2
+        else if (s == "--ps2-reflection-map") a.ps2_reflection_map = true;   // spheremap (issue #24): REFLECTION MAP PS2
         else if (s == "--blend") a.blend_ms = std::clamp(std::atof(next()), 0.0, 200.0);   // perf1
         else if (s == "--frames-in-flight") a.frames_in_flight = std::atoi(next());   // lat1
         else if (s == "--inproc") { a.inproc = true; if (a.live.empty()) a.live = "inproc"; }   // inproc1: b3render.dll's feed
@@ -1899,6 +1905,9 @@ int run_offscreen(Replay& r) {
     opt.driver = r.args.driver;
     if (r.args.pc) { b3replay::filter_options(r.args.pc->filter, opt); b3replay::scale_options(*r.args.pc, opt); }   // settings1
     if (r.args.pc && r.args.pc->dither) opt.dither = 1.0f;   // perf1: DITHER
+    opt.ps2_output = r.args.ps2_output || (r.args.pc && r.args.pc->ps2_output);   // ps2out: OUTPUT PS2
+    opt.ps2_texture_lod = r.args.ps2_texture_lod || (r.args.pc && r.args.pc->ps2_texture_lod);   // texlod: DISTANT TEXTURES PS2
+    opt.ps2_reflection_map = r.args.ps2_reflection_map || (r.args.pc && r.args.pc->ps2_reflection_map);   // spheremap
     std::string err;
     SDL_Window* hidden = nullptr;
     const char* how = "";
@@ -2147,6 +2156,9 @@ int run_profile(Replay& r) {
     opt.driver = r.args.driver;
     if (r.args.pc) { b3replay::filter_options(r.args.pc->filter, opt); b3replay::scale_options(*r.args.pc, opt); }
     if (r.args.pc && r.args.pc->dither) opt.dither = 1.0f;   // perf1: DITHER
+    opt.ps2_output = r.args.ps2_output || (r.args.pc && r.args.pc->ps2_output);   // ps2out: OUTPUT PS2
+    opt.ps2_texture_lod = r.args.ps2_texture_lod || (r.args.pc && r.args.pc->ps2_texture_lod);   // texlod: DISTANT TEXTURES PS2
+    opt.ps2_reflection_map = r.args.ps2_reflection_map || (r.args.pc && r.args.pc->ps2_reflection_map);   // spheremap
     std::string err;
     SDL_Window* hidden = nullptr;
     const char* how = "";
@@ -2396,6 +2408,9 @@ int run_window(Replay& r) {
     opt.driver = r.args.driver;
     if (r.args.pc) { b3replay::filter_options(r.args.pc->filter, opt); b3replay::scale_options(*r.args.pc, opt); }   // settings1
     if (r.args.pc && r.args.pc->dither) opt.dither = 1.0f;   // perf1: DITHER
+    opt.ps2_output = r.args.ps2_output || (r.args.pc && r.args.pc->ps2_output);   // ps2out: OUTPUT PS2
+    opt.ps2_texture_lod = r.args.ps2_texture_lod || (r.args.pc && r.args.pc->ps2_texture_lod);   // texlod: DISTANT TEXTURES PS2
+    opt.ps2_reflection_map = r.args.ps2_reflection_map || (r.args.pc && r.args.pc->ps2_reflection_map);   // spheremap
     opt.present = r.args.vsync ? b3gfx::PresentMode::kVsync : b3gfx::PresentMode::kUncapped;
     std::string err;
     auto dev = b3gfx::Device::create(win, opt, &err);

@@ -61,6 +61,9 @@ struct Texture {
     std::vector<Image> original;   // hdkey: `levels` are an HD replacement of these (DecodedRaster::original)
     bool hd = false;               // texpack: `levels` are an HD pack's replacement (DecodedRaster::hd; any pack, a mod's too)
     float solid_share = 0;         // lampleak: DecodedRaster::solid_share (the original's, not an HD pack's)
+    // texlod (issue #24): the raster's TEX1 mipmap parts (RasterHeader::lod_*): K in 1/16, L, MXL, LCM
+    int lod_k = 0, lod_l = 0, lod_mxl = 0;
+    bool lod_lcm = false;
 };
 
 struct Model {

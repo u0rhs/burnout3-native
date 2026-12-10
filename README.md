@@ -66,7 +66,7 @@ layer and a renderer of our own. Nothing pretends to be a PS2 and no PS2 code ru
 | **Loading** | The PS2's load times | Fast loading (on by default) |
 | **Online** | Gone with EA's servers | Coming in a future release |
 
-> **Version 1.5.1.** Found a problem? Please [report it](#reporting-a-bug).
+> **Version 1.5.2.** Found a problem? Please [report it](#reporting-a-bug).
 
 ## Screenshots
 
@@ -221,13 +221,13 @@ the game sees are marked ⚙️ in the feature list and start off.
 | Where | What you can do |
 |:--|:--|
 | **DISPLAY** | Fullscreen, vsync, frame rate limit, battery saver, HUD and menu layout for wide screens, split-screen layout, field of view 60 to 120, camera distance and height, interpolation |
-| **GRAPHICS / EFFECTS** | Quality preset (PS2 original to Ultra), anti-aliasing up to 8x, texture filtering up to 16x, render scale, draw distance, shadows, night, bloom, motion blur |
+| **GRAPHICS / EFFECTS** | Quality preset (PS2 original to Ultra), anti-aliasing up to 8x, texture filtering up to 16x, render scale, draw distance, traffic distance, shadows, road reflections, night, bloom, motion blur |
 | **CAR** | Custom paint and finish for both players, car detail, car reflections, garage camera |
 | **CONTROLS** | Rumble, adaptive triggers, analog triggers, boost toggle, instant restart, remapping per player, gyro |
 | **AUDIO** | Your music folder and playlist |
 | **GAME** | Button prompts, FPS counter, language, speed units, ghosts, speedrun timer, replays, accessibility (reduced flashes, colour-blind filters, HUD size), fast loading |
 | **EXTRAS** | What the port adds to the game itself, each with its own switch: Eliminator, race options, more rivals, more car series, traffic checking, mirror mode, party modes, race replays, and night and rain (experimental) |
-| **Launcher** | HD texture pack, your music folder, mods, saves, game data, showroom, update check |
+| **Launcher** | HD texture pack (download and install, or your own), your music folder, mods, saves, game data, showroom, update check |
 
 Details and every opt-in: [player guide, section 7](docs/PLAYING.md#7-settings-worth-knowing).
 **Photo mode:** pause a race (even mid-crash), choose **PHOTO MODE** in the pause menu (or press **P**), and fly a free camera with the HUD off and optional depth
@@ -256,27 +256,29 @@ part with its own switch, all off until you turn it on but ELIMINATOR, plus nigh
 | ✅ | **Uncapped frame rate** | A frame limit of your choice; frames interpolated between the game's fixed simulation steps, which never change |
 | ✅ | **Widescreen and ultrawide** | HUD and menus anchored to the screen's edges; 4:3 movies with black or blurred sides |
 | ✅ | **Field of view** | 60 to 120 (90 is the game's), with FOV correction |
-| ✅ | **Whole-track draw distance** | No streaming pop-in; traffic fades in before the game's draw limit |
-| ✅ | **Image quality** | MSAA up to 8x, anisotropic filtering up to 16x, car detail, shadows, motion blur, boost blur, bloom |
-| ✅ | **HD texture packs** | PCSX2-format replacement packs, picked from a folder dialog; the launcher links to Panda_Venom's HD Remaster pack; converted textures cached on disk, so tracks load faster after the first time |
+| ✅ | **Whole-track draw distance** | No streaming pop-in; traffic drawn out to about 500 m (TRAFFIC DISTANCE), fading in at the far end |
+| ✅ | **Image quality** | MSAA up to 8x, anisotropic filtering up to 16x, cars at full detail at any distance, shadows, motion blur, boost blur, bloom |
+| ✅ | **HD texture packs** | PCSX2-format replacement packs, picked from a folder dialog; the launcher downloads and installs Panda_Venom's HD Remaster pack for you; converted textures cached on disk, so tracks load faster after the first time |
 | ✅ | **Quality presets** | PS2 original, Low, Medium, High, Ultra |
+| ✅ | **The PS2's look, if you want it** | PS2 ORIGINAL draws the console's 15-bit dithered picture, its distant texture detail, its car reflection map and its full boost blur; each a setting of its own |
 | ✅ | **Photo mode** | Pause, then press P (L3 + R3 on a pad), even mid-crash: free camera, HUD off, depth of field, screenshots |
 | ✅ | **Split-screen layout** | Two players top / bottom (the game's) or side by side, each view at its own shape with its own HUD |
 | ✅ | **Car reflections that reach further** | REFLECTION DISTANCE up to 300 m, the roadside props and other cars in the paint, a sharper reflection |
 | ✅ | **Sun and prop shadows** | Real shadows of the cars on the road, and optionally of lamp posts, signs and barriers |
+| ✅ | **Road reflections** | The road mirrors the cars, signs and sky: a faint hint when dry, a rippled mirror in the rain, lamps and lights as long streaks at night |
 | ✅ | **Glowing tunnel lights** | Tunnel fittings glow by day (TUNNEL LIGHTS), or as on the Xbox |
 | ✅ | **Camera extras** | Look around your car in a race (right stick or mouse), CAMERA ROLL into corners, FINISH CAMERA set pieces, CRASH CAMERA off |
 | ✅ | **Your own colours** | A paint panel on SELECT CAR (body, decals, wheels, boost glow, colour picker, Chrome finish); the car list's pictures drawn in your paint |
 | ✅ | **Direct3D 12 on Windows** | GRAPHICS API Auto, Vulkan or D3D12 |
 | ✅ | **HD packs in PNG and BC7** | PNG and BC7 replacement files load, with HD TEXTURE MEMORY to keep large packs in check |
-| 🚧 | **Night and rain** ⚙️ | Lit lamps, signs and windows at night; rain, wet roads, puddles and spray. **Experimental: expect bugs, it isn't perfect yet.** Feedback, suggestions and help are very welcome (EXTRAS) |
+| 🚧 | **Night and rain** ⚙️ | Lit lamps, signs and windows at night, the cars' shadows under the street lamps, shaped headlight beams, haze round the lamps; rain, wet roads, puddles and spray. **Experimental: expect bugs, it isn't perfect yet.** Feedback, suggestions and help are very welcome (EXTRAS) |
 
 ### 🧭 Front end & launcher
 
 | | Feature | |
 |:-:|:--|:--|
 | ✅ | **SETTINGS in the game** | Display, graphics, effects, camera, interface, music and saves, beside the game's own menus (plus QUIT GAME) |
-| ✅ | **Launcher** | Play, Settings, HD Textures, Music, Mods, Game Data, Saves, Stats, Showroom, Replays, Controllers, Credits |
+| ✅ | **Launcher** | Play, What's new, Settings, HD Textures, Music, Mods, Get Mods, Game Data, Saves, Stats, Showroom, Replays, Controllers, Credits |
 | ✅ | **Any input in the launcher** | Fully usable with the keyboard alone, a gamepad alone or the mouse alone |
 | ✅ | **Fast loading** | Loading screens at full speed with the game's timeline unchanged (a crash event: 18.3 s → 3.1 s); picture and sound start together |
 | ✅ | **Skip intro movies** | Start or Cross skips a movie, never automatically; a small hint shows how |
@@ -344,7 +346,7 @@ part with its own switch, all off until you turn it on but ELIMINATOR, plus nigh
 
 | | Feature | |
 |:-:|:--|:--|
-| ✅ | **Mod loader** | Mod folders or `.b3mod` zips; load order, on / off, conflicts and requirements on the launcher's Mods page |
+| ✅ | **Mod loader** | Mod folders or `.b3mod` zips; load order, on / off, conflicts and requirements on the launcher's Mods page; checked mods installed, updated and uninstalled from Get Mods |
 | ✅ | **Patch mods** | Small `.b3patch` deltas applied to the player's own disc: mods never carry the game's files |
 | ✅ | **Per-mod HD textures** | A mod can bring its own HD texture pack |
 | ✅ | **`b3modtool`** | Textures ↔ PNG, text ↔ text files, audio ↔ WAV, tuning ↔ text: lossless round trips on the whole disc |
@@ -357,7 +359,7 @@ part with its own switch, all off until you turn it on but ELIMINATOR, plus nigh
 | ✅ | **Track import** | Edited routes back as patch mods; unedited, all 37 routes come back byte for byte (visual only: cars drive on the original surface) |
 | ✅ | **Blender round trip** | An add-on imports a car from your disc and exports a mod in a few clicks; routes go through Blender's own glTF add-on |
 | ✅ | **Ten tutorials** | From replacing a texture to editing a track in Blender |
-| ✅ | **Car mods as extra cars** | Car mods and car packs as cars of their own in a CUSTOM series (up to 200), never in place of the game's; car mods from older builds load too |
+| ✅ | **Car mods as extra cars** | Car mods and car packs as cars of their own in a CUSTOM series (up to 2000), never in place of the game's; car mods from older builds load too |
 | 📋 | **More** | New events and crash junctions; sky import |
 
 ### 🌐 Online
@@ -471,8 +473,9 @@ recompiling and no disc conversion. Building from source is only for people who 
 <summary><b>Where do I get HD textures?</b></summary>
 <br>
 
-The launcher's **HD Textures** page takes any PCSX2-format texture pack and links to Panda_Venom's HD Remaster pack
-(see the credits below). The pack is never bundled with the port.
+The launcher's **HD Textures** page takes any PCSX2-format texture pack, and **Download and install** gets Panda_Venom's
+HD Remaster pack for you (see the credits below). The pack is never bundled with the port: it is downloaded from its own
+release when you ask for it.
 </details>
 
 <details>
@@ -635,7 +638,8 @@ Thank you to everyone whose work this port stands on.
   for their research notes on the Xbox version (race clock, crash cameras, effects, HUD, track formats).
 - [Panda_Venom](https://gbatemp.net/threads/burnout-3-takedown-usa-hd-remaster.621068/) for the Burnout 3: Takedown
   USA HD Remaster texture pack ([download](https://www.mediafire.com/file/gec85ndkk6b4wm4/SLUS-21050.7z/file),
-  [support them on Ko-fi](https://ko-fi.com/pandavenom)), which the launcher's HD Textures page links to.
+  [support them on Ko-fi](https://ko-fi.com/pandavenom)), which the launcher's HD Textures page links to and can download
+  and install.
 - [ThirteenAG's WidescreenFixesPack](https://github.com/ThirteenAG/WidescreenFixesPack) and
   [Aero_'s PCSX2 patches](https://github.com/AeroWidescreen/PCSX2-Cheats) for locating the widescreen and HUD code.
 - bryan (Braia), for the PCSX2 mods that inspired:

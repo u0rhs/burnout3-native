@@ -72,6 +72,31 @@ inline constexpr Entry kFR[] = {   // French
     {"Download cancelled: nothing was installed.", "Téléchargement annulé : rien n'a été installé."},
     {"Not installed: {}", "Non installé : {}"},
     {"Installed {}.", "{} installé."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Désinstaller"},
+    {"Deletes this mod's folder from the mods folder.", "Supprime le dossier de ce mod du dossier mods."},
+    {"Uninstall this mod?", "Désinstaller ce mod ?"},
+    {"Uninstall {}?", "Désinstaller {} ?"},
+    {"Its folder is deleted from the mods folder.", "Son dossier est supprimé du dossier mods."},
+    {"To use it again, install it again.", "Pour l'utiliser à nouveau, réinstallez-le."},
+    {"Mod not uninstalled", "Mod non désinstallé"},
+    {"{} was not uninstalled.", "{} n'a pas été désinstallé."},
+    {"Uninstalled {}.", "{} désinstallé."},
+    {"The game is running and may be using its files.", "Le jeu est lancé et utilise peut-être ses fichiers."},
+    {"Quit the game first, then try again.", "Quittez d'abord le jeu, puis réessayez."},
+    {"Close the game or any program using its files, then try again.", "Fermez le jeu ou tout programme qui utilise ses fichiers, puis réessayez."},
+    // whatsnew: the What's new page
+    {"What's new", "Nouveautés"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Ce qui a changé dans cette version du portage, et dans une plus récente quand elle sort."},
+    {"Coming in {}", "À venir dans {}"},
+    {"From the release's page on GitHub, shown as text.", "Depuis la page de la version sur GitHub, affiché en texte."},
+    {"Links show their address.", "Les liens affichent leur adresse."},
+    {"New in {}", "Nouveau dans {}"},
+    {"not opened", "non ouvert"},
+    {"The release notes of version {} are not in this folder.", "Les notes de la version {} ne sont pas dans ce dossier."},
+    {"Release notes on GitHub", "Notes de version sur GitHub"},
+    {"Opens {} in your browser.", "Ouvre {} dans votre navigateur."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "Les notes de chaque version sont aussi sur la page GitHub du portage, sous Releases."},
     {"Updated {}.", "{} mis à jour."},
     {"It is off: turn it on on the Mods page.", "Il est désactivé : activez-le sur la page Mods."},
     // issue #24 (HUD FILTER)
@@ -349,6 +374,14 @@ inline constexpr Entry kFR[] = {   // French
     {"150% and 200% want a graphics card with plenty of memory.", "150% et 200% demandent une carte graphique avec beaucoup de mémoire."},
     {"DITHER", "TRAMAGE"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Un motif fin qui masque les paliers des dégradés doux, comme le ciel."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2 : l'image telle que la PS2 l'envoyait au téléviseur, en couleurs 15 bits avec le fin motif du jeu, qui change à chaque image."},   // ps2out
+    {"PC: full colour.", "PC : toutes les couleurs."},   // ps2out
+    {"DISTANT TEXTURES", "TEXTURES LOINTAINES"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2 : les textures du circuit s'adoucissent avec la distance comme sur PS2, aux mêmes distances quelle que soit la résolution."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC : aussi nettes que l'écran le permet."},   // texlod
+    {"REFLECTION MAP", "CARTE DE RÉFLEXION"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2 : les reflets de la passe du jeu sont pris dans une petite carte ronde, comme sur PS2 : plus doux et plus réguliers sur la carrosserie."},   // spheremap
+    {"PC: sharp.", "PC : nets."},   // spheremap
     {"GRAPHICS API", "API GRAPHIQUE"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -403,6 +436,10 @@ inline constexpr Entry kFR[] = {   // French
     {"WORLD", "MONDE"},
     {"DRAW DISTANCE", "DISTANCE D'AFFICHAGE"},
     {"Whole track", "Circuit entier"},
+    {"TRAFFIC DISTANCE", "DISTANCE DU TRAFIC"},   // trafficfar
+    {"Far", "Loin"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Loin : la circulation plus loin sur la route est aussi affichée, jusqu'à environ 500 m, au lieu d'apparaître à 275 m."},   // trafficfar
+    {"The picture only.", "L'image seulement."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Circuit entier : chaque partie du parcours est affichée, sans apparition soudaine au loin."},
     {"PS2: the original's streamed set.", "PS2 : l'ensemble chargé en continu de l'original."},
     {"CAR SHADOWS", "OMBRES DES VOITURES"},
@@ -1063,6 +1100,47 @@ inline constexpr Entry kFR[] = {   // French
     {"'s post about the pack (", ", sa publication sur le pack ("},
     {"Support the creator", "Soutenir le créateur"},
     {"'s Ko-fi page (", ", sa page Ko-fi ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "Le lanceur le télécharge depuis GitHub, le vérifie et l'installe : environ 950 Mo à télécharger, 2,4 Go sur le disque."},
+    {"Install to", "Installer dans"},
+    {"HD texture pack", "Pack de textures HD"},
+    {"Not installed.", "Non installé."},
+    {"Asking GitHub for the HD pack...", "Demande du pack HD à GitHub..."},
+    {"Downloading: {} MB.", "Téléchargement : {} Mo."},
+    {"Checking the download (SHA-256): {} MB.", "Vérification du téléchargement (SHA-256) : {} Mo."},
+    {"Unpacking: {} files.", "Décompression : {} fichiers."},
+    {"Installed and in use.", "Installé et utilisé."},
+    {"Installed, but not in use: Use this pack chooses it.", "Installé, mais pas utilisé : Utiliser ce pack le choisit."},
+    {"{} MB downloaded: the next download continues from there.", "{} Mo téléchargés : le prochain téléchargement reprend à partir de là."},
+    {"Stops it.", "L'arrête."},
+    {"What has been downloaded is kept: the next download continues from there.", "Ce qui a été téléchargé est conservé : le prochain téléchargement reprend à partir de là."},
+    {"Download again...", "Télécharger à nouveau..."},
+    {"Download and install (950 MB)", "Télécharger et installer (950 Mo)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Télécharge le pack (environ 950 Mo) depuis GitHub, le vérifie avec le SHA-256 contrôlé par le portage, le décompresse dans le dossier ci-dessus et le choisit pour Textures HD."},
+    {"Change folder...", "Changer de dossier..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Où le pack est installé : un dossier SLUS-21050 dans le dossier choisi (environ 2,4 Go)."},
+    {"Use this pack", "Utiliser ce pack"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Choisit le pack installé pour Textures HD, comme Choisir un dossier."},
+    {"Delete partial download", "Supprimer le téléchargement partiel"},
+    {"Deletes what has been downloaded so far.", "Supprime ce qui a été téléchargé jusqu'ici."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "Ou téléchargez-le vous-même : extrayez l'archive .7z (7-Zip sous Windows, The Unarchiver ou Keka sur Mac), puis choisissez ci-dessus le dossier SLUS-21050 extrait."},
+    {"Opens the pack's download ({}) in your browser.", "Ouvre le téléchargement du pack ({}) dans votre navigateur."},
+    {"Download the HD pack again?", "Télécharger à nouveau le pack HD ?"},
+    {"Download the HD pack?", "Télécharger le pack HD ?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "Le pack dans {} est remplacé une fois le nouveau téléchargement vérifié et décompressé."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "Le dossier de pack que vous avez choisi reste tel quel ; Textures HD utilise ensuite le pack téléchargé."},
+    {"About 950 MB is downloaded.", "Environ 950 Mo sont téléchargés."},
+    {"The HD pack is installed: {} files.", "Le pack HD est installé : {} fichiers."},
+    {"HD Textures uses it from the next start.", "Textures HD l'utilise dès le prochain démarrage."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Annulé : {} Mo conservés ; le prochain téléchargement reprend à partir de là."},
+    {"Cancelled: nothing was installed.", "Annulé : rien n'a été installé."},
+    {"The HD pack was not installed.", "Le pack HD n'a pas été installé."},
+    {"{} MB kept: the next download continues from there.", "{} Mo conservés : le prochain téléchargement reprend à partir de là."},
+    {"The pack goes into {}.", "Le pack va dans {}."},
+    {"The partial download could not be deleted.", "Le téléchargement partiel n'a pas pu être supprimé."},
+    {"The partial download was deleted.", "Le téléchargement partiel a été supprimé."},
+    {"Choose where the HD pack is installed", "Choisir où installer le pack HD"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start installe le pack HD ici (dans un dossier SLUS-21050 à l'intérieur de ce dossier)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "Pour la préservation des disques prototypes de Burnout : leurs builds de debug, link maps et symboles donnent ses noms à la décompilation, et à travers elle à ce portage."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -1890,8 +1968,24 @@ inline constexpr Entry kFR[] = {   // French
     {"Draws the scene twice: for fast graphics cards.", "Dessine la scène deux fois : pour les cartes graphiques rapides."},   // night
     {"SUN SHADOWS", "OMBRES DU SOLEIL"},   // sunshadow
     {"PROP SHADOWS", "OMBRES DES OBJETS"},   // propshadow1
+    {"LAMP SHADOWS", "OMBRES DES LAMPADAIRES"},   // nightshadow
+    {"HEADLIGHT BEAMS", "FAISCEAUX DES PHARES"},   // headbeam
+    {"LAMP HAZE", "HALO DES LAMPADAIRES"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "La nuit, l'air rayonne doucement autour des lampadaires, avec des cônes de lumière sous eux quand il pleut."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Faible : seulement les lampadaires les plus proches, pour les cartes graphiques moins puissantes."},   // lamphaze
+    {"Classic", "Classique"},   // headbeam
+    {"Shaped", "Réaliste"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Réaliste : les phares éclairent la route comme de vrais feux de croisement, un large éventail avec un point lumineux loin devant et un bord doux en haut, qui porte plus loin à grande vitesse."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Classique : une tache ronde devant la voiture."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "La nuit, les voitures projettent des ombres dans la lumière des lampadaires au-dessus d'elles, la vôtre en premier."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Avec OMBRES DES OBJETS, les poteaux et les panneaux aussi."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Faible : moins de lampadaires et des ombres plus douces pour les cartes graphiques moins puissantes."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Avec OMBRES DU SOLEIL : les lampadaires, panneaux, barrières et autres objets du bord de route projettent aussi des ombres."},   // propshadow1
     {"TUNNEL LIGHTS", "ÉCLAIRAGE DES TUNNELS"},   // nightfix
+    {"ROAD REFLECTIONS", "REFLETS SUR LA ROUTE"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "La route reflète les voitures, les panneaux et les lumières qui l'entourent : faiblement par temps sec, fortement sous la pluie."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "La nuit, les lumières tracent de longues traînées sur la route."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Faible : un reflet plus doux pour les cartes graphiques moins puissantes."},   // roadrefl
     {"Glow", "Lumineux"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Lumineux : les luminaires des tunnels et des passages souterrains brillent, avec de petits halos."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox : leurs parties éclairées brillent par le bloom, comme sur Xbox."},   // xboxglow
@@ -2250,6 +2344,8 @@ inline constexpr Entry kFR[] = {   // French
     {"Sound only.", "Son uniquement."},   // hudmods
     {"On SELECT CAR: {}", "Dans SELECT CAR : {}"},   // customseries
     {"Custom cars", "Voitures personnalisées"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "Vos fichiers de jeu ont des voitures en plus installées : {} sur 128 utilisées."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "Les voitures personnalisées se font de la place tant qu'elles sont affichées ou en course."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Des mods de voitures comme voitures à part entière : elles courent dans la série PERSONNALISÉES de SINGLE EVENT, après les voitures du jeu, jamais à la place de l'une d'elles, chacune avec le son moteur et la conduite de la voiture qu'elle devait remplacer. Leurs courses gardent leurs résultats à part de vos records."},   // customseries
     {"None.", "Aucune."},   // customseries
     {"Import from folder...", "Importer depuis un dossier..."},   // customseries
@@ -2456,6 +2552,31 @@ inline constexpr Entry kGE[] = {   // German
     {"Download cancelled: nothing was installed.", "Download abgebrochen: Es wurde nichts installiert."},
     {"Not installed: {}", "Nicht installiert: {}"},
     {"Installed {}.", "{} installiert."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Deinstallieren"},
+    {"Deletes this mod's folder from the mods folder.", "Löscht den Ordner dieses Mods aus dem Mod-Ordner."},
+    {"Uninstall this mod?", "Diesen Mod deinstallieren?"},
+    {"Uninstall {}?", "{} deinstallieren?"},
+    {"Its folder is deleted from the mods folder.", "Sein Ordner wird aus dem Mod-Ordner gelöscht."},
+    {"To use it again, install it again.", "Um ihn wieder zu nutzen, installieren Sie ihn erneut."},
+    {"Mod not uninstalled", "Mod nicht deinstalliert"},
+    {"{} was not uninstalled.", "{} wurde nicht deinstalliert."},
+    {"Uninstalled {}.", "{} deinstalliert."},
+    {"The game is running and may be using its files.", "Das Spiel läuft und nutzt eventuell seine Dateien."},
+    {"Quit the game first, then try again.", "Beenden Sie zuerst das Spiel und versuchen Sie es dann erneut."},
+    {"Close the game or any program using its files, then try again.", "Schließen Sie das Spiel oder jedes Programm, das seine Dateien nutzt, und versuchen Sie es dann erneut."},
+    // whatsnew: the What's new page
+    {"What's new", "Neuigkeiten"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Was sich in dieser Version des Ports geändert hat, und in einer neueren, sobald sie erscheint."},
+    {"Coming in {}", "Demnächst in {}"},
+    {"From the release's page on GitHub, shown as text.", "Von der Release-Seite auf GitHub, als Text angezeigt."},
+    {"Links show their address.", "Links zeigen ihre Adresse."},
+    {"New in {}", "Neu in {}"},
+    {"not opened", "nicht geöffnet"},
+    {"The release notes of version {} are not in this folder.", "Die Versionshinweise von Version {} sind nicht in diesem Ordner."},
+    {"Release notes on GitHub", "Versionshinweise auf GitHub"},
+    {"Opens {} in your browser.", "Öffnet {} in Ihrem Browser."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "Die Hinweise jeder Version stehen auch auf der GitHub-Seite des Ports, unter Releases."},
     {"Updated {}.", "{} aktualisiert."},
     {"It is off: turn it on on the Mods page.", "Er ist aus: Schalten Sie ihn auf der Seite Mods ein."},
     // issue #24 (HUD FILTER)
@@ -2733,6 +2854,14 @@ inline constexpr Entry kGE[] = {   // German
     {"150% and 200% want a graphics card with plenty of memory.", "150% und 200% brauchen eine Grafikkarte mit viel Speicher."},
     {"DITHER", "DITHERING"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Ein feines Muster, das die Stufen in weichen Verläufen wie dem Himmel verbirgt."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2: das Bild, wie die PS2 es an den Fernseher sandte, in 15-Bit-Farbe mit dem feinen Muster des Spiels, das sich jedes Bild ändert."},   // ps2out
+    {"PC: full colour.", "PC: volle Farbtiefe."},   // ps2out
+    {"DISTANT TEXTURES", "FERNE TEXTUREN"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2: Die Texturen der Strecke werden mit der Entfernung weicher wie auf der PS2, bei denselben Entfernungen, unabhängig von der Auflösung."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC: so scharf, wie der Bildschirm es zulässt."},   // texlod
+    {"REFLECTION MAP", "REFLEXIONSKARTE"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2: Die Spiegelungen des spieleigenen Durchgangs stammen aus einer kleinen runden Karte, wie auf der PS2: weicher und gleichmäßiger über die Karosserie."},   // spheremap
+    {"PC: sharp.", "PC: scharf."},   // spheremap
     {"GRAPHICS API", "GRAFIK-API"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -2787,6 +2916,10 @@ inline constexpr Entry kGE[] = {   // German
     {"WORLD", "WELT"},
     {"DRAW DISTANCE", "SICHTWEITE"},
     {"Whole track", "Ganze Strecke"},
+    {"TRAFFIC DISTANCE", "VERKEHRSDISTANZ"},   // trafficfar
+    {"Far", "Weit"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Weit: Der Verkehr weiter vorn auf der Straße wird auch gezeigt, bis etwa 500 m, statt erst bei 275 m aufzutauchen."},   // trafficfar
+    {"The picture only.", "Nur das Bild."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Ganze Strecke: jeder Teil der Strecke wird gezeichnet, kein Aufploppen in der Ferne."},
     {"PS2: the original's streamed set.", "PS2: der gestreamte Ausschnitt des Originals."},
     {"CAR SHADOWS", "FAHRZEUGSCHATTEN"},
@@ -3447,6 +3580,47 @@ inline constexpr Entry kGE[] = {   // German
     {"'s post about the pack (", "s Beitrag zum Paket ("},
     {"Support the creator", "Ersteller unterstützen"},
     {"'s Ko-fi page (", "s Ko-fi-Seite ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "Der Launcher lädt es von GitHub herunter, prüft es und installiert es: etwa 950 MB Download, 2,4 GB auf dem Datenträger."},
+    {"Install to", "Installieren in"},
+    {"HD texture pack", "HD-Texturpaket"},
+    {"Not installed.", "Nicht installiert."},
+    {"Asking GitHub for the HD pack...", "Frage GitHub nach dem HD-Paket..."},
+    {"Downloading: {} MB.", "Wird heruntergeladen: {} MB."},
+    {"Checking the download (SHA-256): {} MB.", "Download wird geprüft (SHA-256): {} MB."},
+    {"Unpacking: {} files.", "Wird entpackt: {} Dateien."},
+    {"Installed and in use.", "Installiert und in Verwendung."},
+    {"Installed, but not in use: Use this pack chooses it.", "Installiert, aber nicht in Verwendung: Dieses Paket verwenden wählt es."},
+    {"{} MB downloaded: the next download continues from there.", "{} MB heruntergeladen: der nächste Download setzt dort fort."},
+    {"Stops it.", "Bricht ab."},
+    {"What has been downloaded is kept: the next download continues from there.", "Was schon heruntergeladen ist, bleibt erhalten: der nächste Download setzt dort fort."},
+    {"Download again...", "Erneut herunterladen..."},
+    {"Download and install (950 MB)", "Herunterladen und installieren (950 MB)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Lädt das Paket (etwa 950 MB) von GitHub herunter, prüft es gegen die vom Port geprüfte SHA-256, entpackt es in den Ordner oben und wählt es für HD-Texturen."},
+    {"Change folder...", "Ordner ändern..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Wo das Paket installiert wird: ein SLUS-21050-Ordner im gewählten Ordner (etwa 2,4 GB)."},
+    {"Use this pack", "Dieses Paket verwenden"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Wählt das installierte Paket für HD-Texturen, wie Ordner wählen."},
+    {"Delete partial download", "Teil-Download löschen"},
+    {"Deletes what has been downloaded so far.", "Löscht, was bisher heruntergeladen wurde."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "Oder lade es selbst herunter: entpacke das .7z-Archiv (7-Zip unter Windows, The Unarchiver oder Keka auf dem Mac) und wähle dann oben den entpackten SLUS-21050-Ordner."},
+    {"Opens the pack's download ({}) in your browser.", "Öffnet den Download des Pakets ({}) in Ihrem Browser."},
+    {"Download the HD pack again?", "Das HD-Paket erneut herunterladen?"},
+    {"Download the HD pack?", "Das HD-Paket herunterladen?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "Das Paket in {} wird ersetzt, sobald der neue Download geprüft und entpackt ist."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "Der von dir gewählte Paketordner bleibt, wie er ist; HD-Texturen verwendet dann das heruntergeladene Paket."},
+    {"About 950 MB is downloaded.", "Etwa 950 MB werden heruntergeladen."},
+    {"The HD pack is installed: {} files.", "Das HD-Paket ist installiert: {} Dateien."},
+    {"HD Textures uses it from the next start.", "HD-Texturen verwendet es ab dem nächsten Start."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Abgebrochen: {} MB behalten; der nächste Download setzt dort fort."},
+    {"Cancelled: nothing was installed.", "Abgebrochen: nichts wurde installiert."},
+    {"The HD pack was not installed.", "Das HD-Paket wurde nicht installiert."},
+    {"{} MB kept: the next download continues from there.", "{} MB behalten: der nächste Download setzt dort fort."},
+    {"The pack goes into {}.", "Das Paket kommt nach {}."},
+    {"The partial download could not be deleted.", "Der Teil-Download konnte nicht gelöscht werden."},
+    {"The partial download was deleted.", "Der Teil-Download wurde gelöscht."},
+    {"Choose where the HD pack is installed", "Wählen, wo das HD-Paket installiert wird"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start installiert das HD-Paket hier (in einem SLUS-21050-Ordner in diesem Ordner)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "Für die Bewahrung der Burnout-Prototyp-Discs: Ihre Debug-Builds, Link-Maps und Symbole geben der Dekompilierung ihre Namen und über sie auch diesem Port."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -4274,8 +4448,24 @@ inline constexpr Entry kGE[] = {   // German
     {"Draws the scene twice: for fast graphics cards.", "Zeichnet die Szene zweimal: für schnelle Grafikkarten."},   // night
     {"SUN SHADOWS", "SONNENSCHATTEN"},   // sunshadow
     {"PROP SHADOWS", "OBJEKTSCHATTEN"},   // propshadow1
+    {"LAMP SHADOWS", "LATERNENSCHATTEN"},   // nightshadow
+    {"HEADLIGHT BEAMS", "SCHEINWERFERKEGEL"},   // headbeam
+    {"LAMP HAZE", "LATERNENDUNST"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "Nachts leuchtet die Luft sanft um die Straßenlaternen, mit Lichtkegeln darunter, wenn es regnet."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Niedrig: nur die nächsten Laternen, für schwächere Grafikkarten."},   // lamphaze
+    {"Classic", "Klassisch"},   // headbeam
+    {"Shaped", "Geformt"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Geformt: Die Scheinwerfer leuchten die Straße wie echtes Abblendlicht aus, ein breiter Fächer mit einem hellen Fleck weit voraus und einer weichen Kante oben, der bei hohem Tempo weiter reicht."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Klassisch: ein runder Lichtfleck vor dem Auto."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "Nachts werfen die Autos Schatten in das Licht der Straßenlaternen über ihnen, dein eigenes Auto zuerst."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Mit OBJEKTSCHATTEN auch die Laternenmasten und Schilder."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Niedrig: weniger Laternen und weichere Schatten für schwächere Grafikkarten."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Mit SONNENSCHATTEN: Laternen, Schilder, Absperrungen und andere Objekte am Straßenrand werfen auch Schatten."},   // propshadow1
     {"TUNNEL LIGHTS", "TUNNELLICHTER"},   // nightfix
+    {"ROAD REFLECTIONS", "STRASSENSPIEGELUNGEN"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "Die Straße spiegelt die Autos, Schilder und Lichter um sie herum: schwach bei Trockenheit, stark im Regen."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "Nachts ziehen die Lichter lange Streifen auf der Straße."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Niedrig: eine weichere Spiegelung für schwächere Grafikkarten."},   // roadrefl
     {"Glow", "Leuchten"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Leuchten: Die Lampen in Tunneln und Unterführungen leuchten, mit kleinem Schein."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox: Die leuchtenden Teile der Lampen strahlen über den Bloom, wie auf der Xbox."},   // xboxglow
@@ -4634,6 +4824,8 @@ inline constexpr Entry kGE[] = {   // German
     {"Sound only.", "Nur Ton."},   // hudmods
     {"On SELECT CAR: {}", "In SELECT CAR: {}"},   // customseries
     {"Custom cars", "Eigene Autos"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "Deine Spieldateien haben zusätzliche Autos installiert: {} von 128 belegt."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "Die eigenen Autos schaffen sich Platz, solange sie angezeigt werden oder fahren."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Auto-Mods als eigene Autos: Sie fahren in der Serie EIGENE in SINGLE EVENT, nach den Autos des Spiels, nie anstelle eines Autos, jedes mit dem Motorsound und Fahrverhalten des Autos, das es ersetzen sollte. Rennen mit ihnen halten ihre Ergebnisse von deinen Rekorden getrennt."},   // customseries
     {"None.", "Keine."},   // customseries
     {"Import from folder...", "Aus Ordner importieren..."},   // customseries
@@ -4840,6 +5032,31 @@ inline constexpr Entry kIT[] = {   // Italian
     {"Download cancelled: nothing was installed.", "Download annullato: non è stato installato nulla."},
     {"Not installed: {}", "Non installata: {}"},
     {"Installed {}.", "{} installata."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Disinstalla"},
+    {"Deletes this mod's folder from the mods folder.", "Elimina la cartella di questa mod dalla cartella mod."},
+    {"Uninstall this mod?", "Disinstallare questa mod?"},
+    {"Uninstall {}?", "Disinstallare {}?"},
+    {"Its folder is deleted from the mods folder.", "La sua cartella viene eliminata dalla cartella mod."},
+    {"To use it again, install it again.", "Per usarla di nuovo, installala di nuovo."},
+    {"Mod not uninstalled", "Mod non disinstallata"},
+    {"{} was not uninstalled.", "{} non è stata disinstallata."},
+    {"Uninstalled {}.", "{} disinstallata."},
+    {"The game is running and may be using its files.", "Il gioco è in esecuzione e potrebbe usarne i file."},
+    {"Quit the game first, then try again.", "Chiudi prima il gioco, poi riprova."},
+    {"Close the game or any program using its files, then try again.", "Chiudi il gioco o qualsiasi programma che usa i suoi file, poi riprova."},
+    // whatsnew: the What's new page
+    {"What's new", "Novità"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Cosa è cambiato in questa versione del port, e in una più recente quando esce."},
+    {"Coming in {}", "In arrivo con {}"},
+    {"From the release's page on GitHub, shown as text.", "Dalla pagina della versione su GitHub, mostrata come testo."},
+    {"Links show their address.", "I link mostrano il loro indirizzo."},
+    {"New in {}", "Novità della {}"},
+    {"not opened", "non aperto"},
+    {"The release notes of version {} are not in this folder.", "Le note della versione {} non sono in questa cartella."},
+    {"Release notes on GitHub", "Note di versione su GitHub"},
+    {"Opens {} in your browser.", "Apre {} nel browser."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "Le note di ogni versione sono anche sulla pagina GitHub del port, sotto Releases."},
     {"Updated {}.", "{} aggiornata."},
     {"It is off: turn it on on the Mods page.", "È disattivata: attivala nella pagina Mod."},
     // issue #24 (HUD FILTER)
@@ -5117,6 +5334,14 @@ inline constexpr Entry kIT[] = {   // Italian
     {"150% and 200% want a graphics card with plenty of memory.", "150% e 200% richiedono una scheda grafica con molta memoria."},
     {"DITHER", "DITHERING"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Un motivo fine che nasconde i gradini nelle sfumature uniformi come il cielo."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2: l'immagine come la PS2 la inviava al televisore, a colori a 15 bit con il motivo fine del gioco, che cambia a ogni fotogramma."},   // ps2out
+    {"PC: full colour.", "PC: tutti i colori."},   // ps2out
+    {"DISTANT TEXTURES", "TEXTURE LONTANE"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2: le texture del circuito si ammorbidiscono con la distanza come su PS2, alle stesse distanze a qualsiasi risoluzione."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC: nitide quanto lo schermo consente."},   // texlod
+    {"REFLECTION MAP", "MAPPA DEI RIFLESSI"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2: i riflessi della passata del gioco vengono da una piccola mappa rotonda, come su PS2: più morbidi e uniformi sulla carrozzeria."},   // spheremap
+    {"PC: sharp.", "PC: nitidi."},   // spheremap
     {"GRAPHICS API", "API GRAFICA"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -5171,6 +5396,10 @@ inline constexpr Entry kIT[] = {   // Italian
     {"WORLD", "MONDO"},
     {"DRAW DISTANCE", "DISTANZA VISIVA"},
     {"Whole track", "Pista intera"},
+    {"TRAFFIC DISTANCE", "DISTANZA DEL TRAFFICO"},   // trafficfar
+    {"Far", "Lontano"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Lontano: il traffico più avanti sulla strada viene mostrato anche lui, fino a circa 500 m, invece di comparire a 275 m."},   // trafficfar
+    {"The picture only.", "Solo l'immagine."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Pista intera: ogni parte del percorso viene disegnata, nessun elemento compare all'improvviso in lontananza."},
     {"PS2: the original's streamed set.", "PS2: l'insieme caricato in streaming dell'originale."},
     {"CAR SHADOWS", "OMBRE AUTO"},
@@ -5831,6 +6060,47 @@ inline constexpr Entry kIT[] = {   // Italian
     {"'s post about the pack (", ": post sul pacchetto ("},
     {"Support the creator", "Sostieni l'autore"},
     {"'s Ko-fi page (", ": pagina Ko-fi ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "Il launcher lo scarica da GitHub, lo verifica e lo installa: circa 950 MB da scaricare, 2,4 GB sul disco."},
+    {"Install to", "Installa in"},
+    {"HD texture pack", "Pacchetto texture HD"},
+    {"Not installed.", "Non installato."},
+    {"Asking GitHub for the HD pack...", "Richiesta del pacchetto HD a GitHub..."},
+    {"Downloading: {} MB.", "Download: {} MB."},
+    {"Checking the download (SHA-256): {} MB.", "Verifica del download (SHA-256): {} MB."},
+    {"Unpacking: {} files.", "Estrazione: {} file."},
+    {"Installed and in use.", "Installato e in uso."},
+    {"Installed, but not in use: Use this pack chooses it.", "Installato, ma non in uso: Usa questo pacchetto lo sceglie."},
+    {"{} MB downloaded: the next download continues from there.", "{} MB scaricati: il prossimo download riprende da lì."},
+    {"Stops it.", "Lo interrompe."},
+    {"What has been downloaded is kept: the next download continues from there.", "Quanto già scaricato viene conservato: il prossimo download riprende da lì."},
+    {"Download again...", "Scarica di nuovo..."},
+    {"Download and install (950 MB)", "Scarica e installa (950 MB)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Scarica il pacchetto (circa 950 MB) da GitHub, lo verifica con lo SHA-256 controllato dal port, lo estrae nella cartella sopra e lo sceglie per Texture HD."},
+    {"Change folder...", "Cambia cartella..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Dove viene installato il pacchetto: una cartella SLUS-21050 nella cartella scelta (circa 2,4 GB)."},
+    {"Use this pack", "Usa questo pacchetto"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Sceglie il pacchetto installato per Texture HD, come Scegli cartella."},
+    {"Delete partial download", "Elimina download parziale"},
+    {"Deletes what has been downloaded so far.", "Elimina quanto scaricato finora."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "Oppure scaricalo tu: estrai l'archivio .7z (7-Zip su Windows, The Unarchiver o Keka su Mac), poi scegli sopra la cartella SLUS-21050 estratta."},
+    {"Opens the pack's download ({}) in your browser.", "Apre il download del pacchetto ({}) nel browser."},
+    {"Download the HD pack again?", "Scaricare di nuovo il pacchetto HD?"},
+    {"Download the HD pack?", "Scaricare il pacchetto HD?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "Il pacchetto in {} viene sostituito appena il nuovo download è verificato ed estratto."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "La cartella del pacchetto che hai scelto resta com'è; Texture HD userà poi il pacchetto scaricato."},
+    {"About 950 MB is downloaded.", "Vengono scaricati circa 950 MB."},
+    {"The HD pack is installed: {} files.", "Il pacchetto HD è installato: {} file."},
+    {"HD Textures uses it from the next start.", "Texture HD lo usa dal prossimo avvio."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Annullato: {} MB conservati; il prossimo download riprende da lì."},
+    {"Cancelled: nothing was installed.", "Annullato: non è stato installato nulla."},
+    {"The HD pack was not installed.", "Il pacchetto HD non è stato installato."},
+    {"{} MB kept: the next download continues from there.", "{} MB conservati: il prossimo download riprende da lì."},
+    {"The pack goes into {}.", "Il pacchetto va in {}."},
+    {"The partial download could not be deleted.", "Il download parziale non è stato eliminato."},
+    {"The partial download was deleted.", "Il download parziale è stato eliminato."},
+    {"Choose where the HD pack is installed", "Scegli dove installare il pacchetto HD"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start installa qui il pacchetto HD (in una cartella SLUS-21050 dentro questa cartella)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "Per aver preservato i dischi prototipo di Burnout: le loro build di debug, link map e simboli danno i nomi alla decompilazione e, attraverso di essa, a questo port."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -6658,8 +6928,24 @@ inline constexpr Entry kIT[] = {   // Italian
     {"Draws the scene twice: for fast graphics cards.", "Disegna la scena due volte: per schede grafiche veloci."},   // night
     {"SUN SHADOWS", "OMBRE DEL SOLE"},   // sunshadow
     {"PROP SHADOWS", "OMBRE DEGLI OGGETTI"},   // propshadow1
+    {"LAMP SHADOWS", "OMBRE DEI LAMPIONI"},   // nightshadow
+    {"HEADLIGHT BEAMS", "FASCI DEI FARI"},   // headbeam
+    {"LAMP HAZE", "FOSCHIA DEI LAMPIONI"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "Di notte l'aria brilla dolcemente intorno ai lampioni, con coni di luce sotto di loro quando piove."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Bassa: solo i lampioni più vicini, per le schede grafiche meno potenti."},   // lamphaze
+    {"Classic", "Classici"},   // headbeam
+    {"Shaped", "Sagomati"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Sagomati: i fari illuminano la strada come veri anabbaglianti, un ampio ventaglio con un punto luminoso lontano davanti e un bordo morbido in alto, che arriva più lontano ad alta velocità."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Classici: una macchia rotonda davanti all'auto."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "Di notte le auto proiettano ombre nella luce dei lampioni sopra di loro, prima la tua."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Con OMBRE DEGLI OGGETTI anche i pali e i cartelli."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Bassa: meno lampioni e ombre più morbide per le schede grafiche meno potenti."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Con OMBRE DEL SOLE: anche lampioni, cartelli, barriere e altri oggetti a bordo strada proiettano ombre."},   // propshadow1
     {"TUNNEL LIGHTS", "LUCI DEI TUNNEL"},   // nightfix
+    {"ROAD REFLECTIONS", "RIFLESSI SULLA STRADA"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "La strada riflette le auto, i cartelli e le luci intorno: debolmente sull'asciutto, intensamente sotto la pioggia."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "Di notte le luci disegnano lunghe scie sulla strada."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Bassa: un riflesso più morbido per le schede grafiche meno potenti."},   // roadrefl
     {"Glow", "Luminose"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Luminose: le lampade di gallerie e sottopassaggi si illuminano, con piccoli aloni."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox: le loro parti accese brillano con il bloom, come su Xbox."},   // xboxglow
@@ -7018,6 +7304,8 @@ inline constexpr Entry kIT[] = {   // Italian
     {"Sound only.", "Solo audio."},   // hudmods
     {"On SELECT CAR: {}", "In SELECT CAR: {}"},   // customseries
     {"Custom cars", "Auto personalizzate"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "I file del gioco hanno auto aggiuntive installate: {} su 128 usate."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "Le auto personalizzate si fanno spazio mentre sono mostrate o in gara."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Mod di auto come auto a sé: corrono nella serie PERSONALIZZATE di SINGLE EVENT, dopo le auto del gioco, mai al posto di una, ognuna con il suono del motore e la guida dell'auto che doveva sostituire. Le loro gare tengono i risultati separati dai tuoi record."},   // customseries
     {"None.", "Nessuna."},   // customseries
     {"Import from folder...", "Importa da cartella..."},   // customseries
@@ -7224,6 +7512,31 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"Download cancelled: nothing was installed.", "Descarga cancelada: no se ha instalado nada."},
     {"Not installed: {}", "No instalado: {}"},
     {"Installed {}.", "{} instalado."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Desinstalar"},
+    {"Deletes this mod's folder from the mods folder.", "Borra la carpeta de este mod de la carpeta de mods."},
+    {"Uninstall this mod?", "¿Desinstalar este mod?"},
+    {"Uninstall {}?", "¿Desinstalar {}?"},
+    {"Its folder is deleted from the mods folder.", "Su carpeta se borra de la carpeta de mods."},
+    {"To use it again, install it again.", "Para volver a usarlo, vuelve a instalarlo."},
+    {"Mod not uninstalled", "Mod no desinstalado"},
+    {"{} was not uninstalled.", "{} no se ha desinstalado."},
+    {"Uninstalled {}.", "{} desinstalado."},
+    {"The game is running and may be using its files.", "El juego está abierto y puede estar usando sus archivos."},
+    {"Quit the game first, then try again.", "Cierra antes el juego y vuelve a intentarlo."},
+    {"Close the game or any program using its files, then try again.", "Cierra el juego o cualquier programa que use sus archivos y vuelve a intentarlo."},
+    // whatsnew: the What's new page
+    {"What's new", "Novedades"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Qué ha cambiado en esta versión del port, y en una más nueva cuando salga."},
+    {"Coming in {}", "Llega en {}"},
+    {"From the release's page on GitHub, shown as text.", "De la página de la versión en GitHub, mostrada como texto."},
+    {"Links show their address.", "Los enlaces muestran su dirección."},
+    {"New in {}", "Novedades de {}"},
+    {"not opened", "no abierto"},
+    {"The release notes of version {} are not in this folder.", "Las notas de la versión {} no están en esta carpeta."},
+    {"Release notes on GitHub", "Notas de la versión en GitHub"},
+    {"Opens {} in your browser.", "Abre {} en tu navegador."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "Las notas de cada versión también están en la página de GitHub del port, en Releases."},
     {"Updated {}.", "{} actualizado."},
     {"It is off: turn it on on the Mods page.", "Está desactivado: actívalo en la página Mods."},
     // issue #24 (HUD FILTER)
@@ -7501,6 +7814,14 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"150% and 200% want a graphics card with plenty of memory.", "150% y 200% necesitan una tarjeta gráfica con mucha memoria."},
     {"DITHER", "TRAMADO"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Un patrón fino que oculta los escalones de los degradados suaves, como el cielo."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2: la imagen tal como la PS2 la enviaba al televisor, en color de 15 bits con el patrón fino del propio juego, que cambia en cada fotograma."},   // ps2out
+    {"PC: full colour.", "PC: color completo."},   // ps2out
+    {"DISTANT TEXTURES", "TEXTURAS LEJANAS"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2: las texturas del circuito se suavizan con la distancia como en PS2, a las mismas distancias sea cual sea la resolución."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC: tan nítidas como permita la pantalla."},   // texlod
+    {"REFLECTION MAP", "MAPA DE REFLEJOS"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2: los reflejos de la pasada propia del juego salen de un pequeño mapa redondo, como en PS2: más suaves y uniformes sobre la carrocería."},   // spheremap
+    {"PC: sharp.", "PC: nítidos."},   // spheremap
     {"GRAPHICS API", "API GRÁFICA"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -7555,6 +7876,10 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"WORLD", "MUNDO"},
     {"DRAW DISTANCE", "DISTANCIA DE DIBUJADO"},
     {"Whole track", "Pista completa"},
+    {"TRAFFIC DISTANCE", "DISTANCIA DEL TRÁFICO"},   // trafficfar
+    {"Far", "Lejos"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Lejos: el tráfico más adelante en la carretera también se dibuja, hasta unos 500 m, en vez de aparecer a 275 m."},   // trafficfar
+    {"The picture only.", "Solo la imagen."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Pista completa: se dibuja todo el recorrido, sin elementos que aparezcan de golpe a lo lejos."},
     {"PS2: the original's streamed set.", "PS2: la carga progresiva del original."},
     {"CAR SHADOWS", "SOMBRAS DE COCHES"},
@@ -8215,6 +8540,47 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"'s post about the pack (", ": su publicación sobre el paquete ("},
     {"Support the creator", "Apoyar al autor"},
     {"'s Ko-fi page (", ": su página de Ko-fi ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "El lanzador lo descarga de GitHub, lo comprueba y lo instala: unos 950 MB de descarga, 2,4 GB en el disco."},
+    {"Install to", "Instalar en"},
+    {"HD texture pack", "Paquete de texturas HD"},
+    {"Not installed.", "No instalado."},
+    {"Asking GitHub for the HD pack...", "Pidiendo el paquete HD a GitHub..."},
+    {"Downloading: {} MB.", "Descargando: {} MB."},
+    {"Checking the download (SHA-256): {} MB.", "Comprobando la descarga (SHA-256): {} MB."},
+    {"Unpacking: {} files.", "Descomprimiendo: {} archivos."},
+    {"Installed and in use.", "Instalado y en uso."},
+    {"Installed, but not in use: Use this pack chooses it.", "Instalado, pero no en uso: Usar este paquete lo elige."},
+    {"{} MB downloaded: the next download continues from there.", "{} MB descargados: la próxima descarga continúa desde ahí."},
+    {"Stops it.", "Lo detiene."},
+    {"What has been downloaded is kept: the next download continues from there.", "Lo que ya se descargó se conserva: la próxima descarga continúa desde ahí."},
+    {"Download again...", "Descargar de nuevo..."},
+    {"Download and install (950 MB)", "Descargar e instalar (950 MB)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Descarga el paquete (unos 950 MB) de GitHub, lo comprueba con el SHA-256 que comprobó el port, lo descomprime en la carpeta de arriba y lo elige para Texturas HD."},
+    {"Change folder...", "Cambiar carpeta..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Dónde se instala el paquete: una carpeta SLUS-21050 dentro de la carpeta que elijas (unos 2,4 GB)."},
+    {"Use this pack", "Usar este paquete"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Elige el paquete instalado para Texturas HD, como Elegir carpeta."},
+    {"Delete partial download", "Borrar descarga parcial"},
+    {"Deletes what has been downloaded so far.", "Borra lo descargado hasta ahora."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "O descárgalo tú mismo: extrae el archivo .7z (7-Zip en Windows, The Unarchiver o Keka en Mac) y luego elige arriba la carpeta SLUS-21050 extraída."},
+    {"Opens the pack's download ({}) in your browser.", "Abre la descarga del paquete ({}) en el navegador."},
+    {"Download the HD pack again?", "¿Descargar de nuevo el paquete HD?"},
+    {"Download the HD pack?", "¿Descargar el paquete HD?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "El paquete en {} se sustituye cuando la nueva descarga está comprobada y descomprimida."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "La carpeta de paquete que elegiste se queda como está; Texturas HD usa después el paquete descargado."},
+    {"About 950 MB is downloaded.", "Se descargan unos 950 MB."},
+    {"The HD pack is installed: {} files.", "El paquete HD está instalado: {} archivos."},
+    {"HD Textures uses it from the next start.", "Texturas HD lo usa desde el próximo inicio."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Cancelado: {} MB conservados; la próxima descarga continúa desde ahí."},
+    {"Cancelled: nothing was installed.", "Cancelado: no se instaló nada."},
+    {"The HD pack was not installed.", "El paquete HD no se instaló."},
+    {"{} MB kept: the next download continues from there.", "{} MB conservados: la próxima descarga continúa desde ahí."},
+    {"The pack goes into {}.", "El paquete va a {}."},
+    {"The partial download could not be deleted.", "No se pudo borrar la descarga parcial."},
+    {"The partial download was deleted.", "Se borró la descarga parcial."},
+    {"Choose where the HD pack is installed", "Elegir dónde se instala el paquete HD"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start instala aquí el paquete HD (en una carpeta SLUS-21050 dentro de esta carpeta)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "Por preservar los discos prototipo de Burnout: sus versiones de depuración, mapas de enlazado y símbolos dan sus nombres a la descompilación y, a través de ella, a este port."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -9042,8 +9408,24 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"Draws the scene twice: for fast graphics cards.", "Dibuja la escena dos veces: para tarjetas gráficas rápidas."},   // night
     {"SUN SHADOWS", "SOMBRAS DEL SOL"},   // sunshadow
     {"PROP SHADOWS", "SOMBRAS DE OBJETOS"},   // propshadow1
+    {"LAMP SHADOWS", "SOMBRAS DE FAROLAS"},   // nightshadow
+    {"HEADLIGHT BEAMS", "HACES DE LOS FAROS"},   // headbeam
+    {"LAMP HAZE", "NEBLINA DE FAROLAS"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "De noche el aire brilla suavemente alrededor de las farolas, con conos de luz bajo ellas cuando llueve."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Bajo: solo las farolas más cercanas, para tarjetas gráficas menos potentes."},   // lamphaze
+    {"Classic", "Clásicos"},   // headbeam
+    {"Shaped", "Realistas"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Realistas: los faros iluminan la carretera como unas luces de cruce reales, un abanico amplio con un punto brillante a lo lejos y un borde suave arriba, que llega más lejos a gran velocidad."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Clásicos: una mancha redonda delante del coche."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "De noche los coches proyectan sombras en la luz de las farolas que tienen encima, primero el tuyo."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Con SOMBRAS DE OBJETOS también los postes y las señales."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Bajo: menos farolas y sombras más suaves para tarjetas gráficas menos potentes."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Con SOMBRAS DEL SOL: las farolas, señales, barreras y otros objetos junto a la carretera también proyectan sombras."},   // propshadow1
     {"TUNNEL LIGHTS", "LUCES DE TÚNEL"},   // nightfix
+    {"ROAD REFLECTIONS", "REFLEJOS EN LA CARRETERA"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "La carretera refleja los coches, las señales y las luces de su alrededor: poco en seco, mucho bajo la lluvia."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "De noche las luces dibujan largas estelas sobre la carretera."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Bajo: un reflejo más suave para tarjetas gráficas menos potentes."},   // roadrefl
     {"Glow", "Brillo"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Brillo: las luces de túneles y pasos inferiores brillan, con pequeños halos."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox: sus partes encendidas brillan con el bloom, como en Xbox."},   // xboxglow
@@ -9402,6 +9784,8 @@ inline constexpr Entry kSP[] = {   // Spanish
     {"Sound only.", "Solo sonido."},   // hudmods
     {"On SELECT CAR: {}", "En SELECT CAR: {}"},   // customseries
     {"Custom cars", "Coches personalizados"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "Tus archivos del juego tienen coches extra instalados: {} de 128 usados."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "Los coches personalizados se hacen sitio mientras se muestran o corren."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Mods de coche como coches propios: corren en la serie PERSONALIZADOS de SINGLE EVENT, tras los coches del juego, nunca en lugar de uno, cada uno con el sonido del motor y el manejo del coche al que iba a sustituir. Sus carreras guardan los resultados aparte de tus récords."},   // customseries
     {"None.", "Ninguno."},   // customseries
     {"Import from folder...", "Importar desde carpeta..."},   // customseries
@@ -9608,6 +9992,31 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"Download cancelled: nothing was installed.", "Download geannuleerd: er is niets geïnstalleerd."},
     {"Not installed: {}", "Niet geïnstalleerd: {}"},
     {"Installed {}.", "{} geïnstalleerd."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Deïnstalleren"},
+    {"Deletes this mod's folder from the mods folder.", "Verwijdert de map van deze mod uit de modmap."},
+    {"Uninstall this mod?", "Deze mod deïnstalleren?"},
+    {"Uninstall {}?", "{} deïnstalleren?"},
+    {"Its folder is deleted from the mods folder.", "Zijn map wordt uit de modmap verwijderd."},
+    {"To use it again, install it again.", "Installeer hem opnieuw om hem weer te gebruiken."},
+    {"Mod not uninstalled", "Mod niet gedeïnstalleerd"},
+    {"{} was not uninstalled.", "{} is niet gedeïnstalleerd."},
+    {"Uninstalled {}.", "{} gedeïnstalleerd."},
+    {"The game is running and may be using its files.", "Het spel draait en gebruikt misschien zijn bestanden."},
+    {"Quit the game first, then try again.", "Sluit eerst het spel en probeer het opnieuw."},
+    {"Close the game or any program using its files, then try again.", "Sluit het spel of elk programma dat zijn bestanden gebruikt en probeer het opnieuw."},
+    // whatsnew: the What's new page
+    {"What's new", "Wat is er nieuw"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Wat er veranderd is in deze versie van de port, en in een nieuwere zodra die uit is."},
+    {"Coming in {}", "Komt in {}"},
+    {"From the release's page on GitHub, shown as text.", "Van de releasepagina op GitHub, als tekst getoond."},
+    {"Links show their address.", "Links tonen hun adres."},
+    {"New in {}", "Nieuw in {}"},
+    {"not opened", "niet geopend"},
+    {"The release notes of version {} are not in this folder.", "De release-opmerkingen van versie {} staan niet in deze map."},
+    {"Release notes on GitHub", "Release-opmerkingen op GitHub"},
+    {"Opens {} in your browser.", "Opent {} in je browser."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "De opmerkingen van elke release staan ook op de GitHub-pagina van de port, onder Releases."},
     {"Updated {}.", "{} bijgewerkt."},
     {"It is off: turn it on on the Mods page.", "Hij staat uit: zet hem aan op de pagina Mods."},
     // issue #24 (HUD FILTER)
@@ -9885,6 +10294,14 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"150% and 200% want a graphics card with plenty of memory.", "150% en 200% vragen een grafische kaart met veel geheugen."},
     {"DITHER", "DITHER"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Een fijn patroon dat de stappen in vloeiende kleurverlopen zoals de lucht verbergt."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2: het beeld zoals de PS2 het naar de tv stuurde, in 15-bits kleur met het fijne patroon van het spel zelf, dat elk beeld verandert."},   // ps2out
+    {"PC: full colour.", "PC: volledige kleur."},   // ps2out
+    {"DISTANT TEXTURES", "VERRE TEXTUREN"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2: de texturen van de baan worden met de afstand zachter zoals op de PS2, op dezelfde afstanden ongeacht de resolutie."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC: zo scherp als het scherm toelaat."},   // texlod
+    {"REFLECTION MAP", "REFLECTIEKAART"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2: de reflecties van de eigen pass van het spel komen uit een kleine ronde kaart, zoals op de PS2: zachter en gelijkmatiger over de carrosserie."},   // spheremap
+    {"PC: sharp.", "PC: scherp."},   // spheremap
     {"GRAPHICS API", "GRAFISCHE API"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -9939,6 +10356,10 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"WORLD", "WERELD"},
     {"DRAW DISTANCE", "ZICHTAFSTAND"},
     {"Whole track", "Hele baan"},
+    {"TRAFFIC DISTANCE", "VERKEERSAFSTAND"},   // trafficfar
+    {"Far", "Ver"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Ver: het verkeer verderop de weg wordt ook getekend, tot zo'n 500 m, in plaats van pas op 275 m te verschijnen."},   // trafficfar
+    {"The picture only.", "Alleen het beeld."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Hele baan: elk deel van het parcours getekend, geen pop-in in de verte."},
     {"PS2: the original's streamed set.", "PS2: de gestreamde set van het origineel."},
     {"CAR SHADOWS", "SCHADUWEN VAN AUTO'S"},
@@ -10599,6 +11020,47 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"'s post about the pack (", "'s bericht over het pakket ("},
     {"Support the creator", "Steun de maker"},
     {"'s Ko-fi page (", "'s Ko-fi-pagina ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "De launcher downloadt het van GitHub, controleert het en installeert het: ongeveer 950 MB downloaden, 2,4 GB op de schijf."},
+    {"Install to", "Installeren in"},
+    {"HD texture pack", "HD-textuurpakket"},
+    {"Not installed.", "Niet geïnstalleerd."},
+    {"Asking GitHub for the HD pack...", "GitHub om het HD-pakket vragen..."},
+    {"Downloading: {} MB.", "Downloaden: {} MB."},
+    {"Checking the download (SHA-256): {} MB.", "Download controleren (SHA-256): {} MB."},
+    {"Unpacking: {} files.", "Uitpakken: {} bestanden."},
+    {"Installed and in use.", "Geïnstalleerd en in gebruik."},
+    {"Installed, but not in use: Use this pack chooses it.", "Geïnstalleerd, maar niet in gebruik: Dit pakket gebruiken kiest het."},
+    {"{} MB downloaded: the next download continues from there.", "{} MB gedownload: de volgende download gaat daar verder."},
+    {"Stops it.", "Stopt het."},
+    {"What has been downloaded is kept: the next download continues from there.", "Wat al gedownload is, blijft bewaard: de volgende download gaat daar verder."},
+    {"Download again...", "Opnieuw downloaden..."},
+    {"Download and install (950 MB)", "Downloaden en installeren (950 MB)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Downloadt het pakket (ongeveer 950 MB) van GitHub, controleert het met de SHA-256 die de port controleerde, pakt het uit in de map hierboven en kiest het voor HD-texturen."},
+    {"Change folder...", "Map wijzigen..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Waar het pakket wordt geïnstalleerd: een map SLUS-21050 in de map die je kiest (ongeveer 2,4 GB)."},
+    {"Use this pack", "Dit pakket gebruiken"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Kiest het geïnstalleerde pakket voor HD-texturen, zoals Map kiezen."},
+    {"Delete partial download", "Gedeeltelijke download verwijderen"},
+    {"Deletes what has been downloaded so far.", "Verwijdert wat tot nu toe is gedownload."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "Of download het zelf: pak het .7z-archief uit (7-Zip op Windows, The Unarchiver of Keka op een Mac) en kies dan hierboven de uitgepakte map SLUS-21050."},
+    {"Opens the pack's download ({}) in your browser.", "Opent de download van het pakket ({}) in je browser."},
+    {"Download the HD pack again?", "Het HD-pakket opnieuw downloaden?"},
+    {"Download the HD pack?", "Het HD-pakket downloaden?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "Het pakket in {} wordt vervangen zodra de nieuwe download gecontroleerd en uitgepakt is."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "De pakketmap die je koos blijft zoals ze is; HD-texturen gebruikt dan het gedownloade pakket."},
+    {"About 950 MB is downloaded.", "Er wordt ongeveer 950 MB gedownload."},
+    {"The HD pack is installed: {} files.", "Het HD-pakket is geïnstalleerd: {} bestanden."},
+    {"HD Textures uses it from the next start.", "HD-texturen gebruikt het vanaf de volgende start."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Geannuleerd: {} MB bewaard; de volgende download gaat daar verder."},
+    {"Cancelled: nothing was installed.", "Geannuleerd: er is niets geïnstalleerd."},
+    {"The HD pack was not installed.", "Het HD-pakket is niet geïnstalleerd."},
+    {"{} MB kept: the next download continues from there.", "{} MB bewaard: de volgende download gaat daar verder."},
+    {"The pack goes into {}.", "Het pakket komt in {}."},
+    {"The partial download could not be deleted.", "De gedeeltelijke download kon niet worden verwijderd."},
+    {"The partial download was deleted.", "De gedeeltelijke download is verwijderd."},
+    {"Choose where the HD pack is installed", "Kies waar het HD-pakket wordt geïnstalleerd"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start installeert het HD-pakket hier (in een map SLUS-21050 in deze map)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "Voor het bewaren van de prototypeschijven van Burnout: hun debugbuilds, linkmaps en symbolen geven de decompilatie haar namen, en via haar die van deze port."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -11426,8 +11888,24 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"Draws the scene twice: for fast graphics cards.", "Tekent de scène twee keer: voor snelle videokaarten."},   // night
     {"SUN SHADOWS", "ZONSCHADUWEN"},   // sunshadow
     {"PROP SHADOWS", "SCHADUWEN VAN OBJECTEN"},   // propshadow1
+    {"LAMP SHADOWS", "SCHADUWEN VAN LANTAARNS"},   // nightshadow
+    {"HEADLIGHT BEAMS", "KOPLAMPBUNDELS"},   // headbeam
+    {"LAMP HAZE", "LANTAARNNEVEL"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "'s Nachts gloeit de lucht zacht rond de straatlantaarns, met lichtkegels eronder als het regent."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Laag: alleen de dichtstbijzijnde lantaarns, voor tragere videokaarten."},   // lamphaze
+    {"Classic", "Klassiek"},   // headbeam
+    {"Shaped", "Gevormd"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Gevormd: de koplampen verlichten de weg zoals echt dimlicht, een brede waaier met een felle plek ver vooruit en een zachte rand bovenaan, die bij hoge snelheid verder reikt."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Klassiek: een ronde lichtvlek voor de auto."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "'s Nachts werpen de auto's schaduwen in het licht van de straatlantaarns boven hen, je eigen auto eerst."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Met SCHADUWEN VAN OBJECTEN ook de lantaarnpalen en borden."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Laag: minder lantaarns en zachtere schaduwen voor tragere videokaarten."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Met ZONSCHADUWEN: lantaarnpalen, borden, vangrails en andere objecten langs de weg werpen ook schaduwen."},   // propshadow1
     {"TUNNEL LIGHTS", "TUNNELVERLICHTING"},   // nightfix
+    {"ROAD REFLECTIONS", "WEGREFLECTIES"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "De weg weerspiegelt de auto's, borden en lichten eromheen: zwak als het droog is, sterk in de regen."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "'s Nachts trekken de lichten lange strepen over de weg."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Laag: een zachtere reflectie voor tragere videokaarten."},   // roadrefl
     {"Glow", "Gloed"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Gloed: de lampen in tunnels en onderdoorgangen gloeien, met kleine halo's."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox: hun verlichte delen gloeien via de bloom, zoals op de Xbox."},   // xboxglow
@@ -11786,6 +12264,8 @@ inline constexpr Entry kDU[] = {   // Dutch
     {"Sound only.", "Alleen geluid."},   // hudmods
     {"On SELECT CAR: {}", "In SELECT CAR: {}"},   // customseries
     {"Custom cars", "Eigen auto's"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "Je gamebestanden hebben extra auto's geïnstalleerd: {} van 128 gebruikt."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "De eigen auto's maken ruimte voor zichzelf zolang ze getoond worden of racen."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Automods als eigen auto's: ze rijden in de serie EIGEN van SINGLE EVENT, na de auto's van het spel, nooit in plaats van een auto, elk met het motorgeluid en weggedrag van de auto die hij moest vervangen. Races ermee houden hun resultaten apart van je records."},   // customseries
     {"None.", "Geen."},   // customseries
     {"Import from folder...", "Importeren uit map..."},   // customseries
@@ -11992,6 +12472,31 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"Download cancelled: nothing was installed.", "Nedladdningen avbröts: inget installerades."},
     {"Not installed: {}", "Inte installerad: {}"},
     {"Installed {}.", "{} installerad."},
+    // moduninst: Uninstall (the Mods and Get Mods pages)
+    {"Uninstall", "Avinstallera"},
+    {"Deletes this mod's folder from the mods folder.", "Raderar den här modens mapp från mods-mappen."},
+    {"Uninstall this mod?", "Avinstallera den här moden?"},
+    {"Uninstall {}?", "Avinstallera {}?"},
+    {"Its folder is deleted from the mods folder.", "Dess mapp raderas från mods-mappen."},
+    {"To use it again, install it again.", "Installera den igen för att använda den igen."},
+    {"Mod not uninstalled", "Moden avinstallerades inte"},
+    {"{} was not uninstalled.", "{} avinstallerades inte."},
+    {"Uninstalled {}.", "{} avinstallerad."},
+    {"The game is running and may be using its files.", "Spelet körs och kan använda dess filer."},
+    {"Quit the game first, then try again.", "Avsluta spelet först och försök sedan igen."},
+    {"Close the game or any program using its files, then try again.", "Stäng spelet eller program som använder dess filer och försök sedan igen."},
+    // whatsnew: the What's new page
+    {"What's new", "Nyheter"},
+    {"What changed in this version of the port, and in a newer one when it is out.", "Vad som har ändrats i den här versionen av porten, och i en nyare när den kommer."},
+    {"Coming in {}", "Kommer i {}"},
+    {"From the release's page on GitHub, shown as text.", "Från versionens sida på GitHub, visad som text."},
+    {"Links show their address.", "Länkar visar sin adress."},
+    {"New in {}", "Nytt i {}"},
+    {"not opened", "öppnas inte"},
+    {"The release notes of version {} are not in this folder.", "Versionsinformationen för version {} finns inte i den här mappen."},
+    {"Release notes on GitHub", "Versionsinformation på GitHub"},
+    {"Opens {} in your browser.", "Öppnar {} i webbläsaren."},
+    {"Every release's notes are also on the port's GitHub page, under Releases.", "Varje versions information finns också på portens GitHub-sida, under Releases."},
     {"Updated {}.", "{} uppdaterad."},
     {"It is off: turn it on on the Mods page.", "Den är avslagen: slå på den på sidan Mods."},
     // issue #24 (HUD FILTER)
@@ -12269,6 +12774,14 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"150% and 200% want a graphics card with plenty of memory.", "150% och 200% kräver ett grafikkort med mycket minne."},
     {"DITHER", "DITHERING"},
     {"A fine pattern that hides the steps in smooth gradients such as the sky.", "Ett fint mönster som döljer stegen i mjuka övergångar som himlen."},
+    {"PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, which changes every frame.", "PS2: bilden som PS2 skickade den till tv:n, i 15-bitars färg med spelets eget fina mönster, som ändras varje bildruta."},   // ps2out
+    {"PC: full colour.", "PC: full färg."},   // ps2out
+    {"DISTANT TEXTURES", "AVLÄGSNA TEXTURER"},   // texlod
+    {"PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the resolution.", "PS2: banans texturer mjukas upp med avståndet som på PS2, på samma avstånd oavsett upplösning."},   // texlod
+    {"PC: as sharp as the screen allows.", "PC: så skarpa som skärmen tillåter."},   // texlod
+    {"REFLECTION MAP", "REFLEXKARTA"},   // spheremap
+    {"PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: softer and smoother over the body.", "PS2: reflexerna i spelets eget pass tas från en liten rund karta, som på PS2: mjukare och jämnare över karossen."},   // spheremap
+    {"PC: sharp.", "PC: skarpa."},   // spheremap
     {"GRAPHICS API", "GRAFIK-API"},   // d3d12
     {"Vulkan", "Vulkan"},
     {"D3D12", "D3D12"},
@@ -12323,6 +12836,10 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"WORLD", "VÄRLD"},
     {"DRAW DISTANCE", "RITAVSTÅND"},
     {"Whole track", "Hela banan"},
+    {"TRAFFIC DISTANCE", "TRAFIKAVSTÅND"},   // trafficfar
+    {"Far", "Långt"},   // trafficfar
+    {"Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m.", "Långt: trafiken längre fram på vägen ritas också, ut till ungefär 500 m, i stället för att dyka upp vid 275 m."},   // trafficfar
+    {"The picture only.", "Bara bilden."},   // trafficfar
     {"Whole track: every part of the course drawn, no pop-in in the distance.", "Hela banan: varje del av banan ritas, inget som plötsligt dyker upp i fjärran."},
     {"PS2: the original's streamed set.", "PS2: originalets strömmade urval."},
     {"CAR SHADOWS", "BILSKUGGOR"},
@@ -12983,6 +13500,47 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"'s post about the pack (", "s inlägg om paketet ("},
     {"Support the creator", "Stöd skaparen"},
     {"'s Ko-fi page (", "s Ko-fi-sida ("},
+    // hdpackdl: the HD Textures page's Download and install
+    {"The launcher downloads it from GitHub, checks it and installs it: about 950 MB to download, 2.4 GB on the disk.", "Launchern laddar ned det från GitHub, kontrollerar det och installerar det: cirka 950 MB att ladda ned, 2,4 GB på disken."},
+    {"Install to", "Installera i"},
+    {"HD texture pack", "HD-texturpaket"},
+    {"Not installed.", "Inte installerat."},
+    {"Asking GitHub for the HD pack...", "Frågar GitHub efter HD-paketet..."},
+    {"Downloading: {} MB.", "Laddar ned: {} MB."},
+    {"Checking the download (SHA-256): {} MB.", "Kontrollerar nedladdningen (SHA-256): {} MB."},
+    {"Unpacking: {} files.", "Packar upp: {} filer."},
+    {"Installed and in use.", "Installerat och används."},
+    {"Installed, but not in use: Use this pack chooses it.", "Installerat, men används inte: Använd det här paketet väljer det."},
+    {"{} MB downloaded: the next download continues from there.", "{} MB nedladdat: nästa nedladdning fortsätter därifrån."},
+    {"Stops it.", "Stoppar den."},
+    {"What has been downloaded is kept: the next download continues from there.", "Det som redan laddats ned sparas: nästa nedladdning fortsätter därifrån."},
+    {"Download again...", "Ladda ned igen..."},
+    {"Download and install (950 MB)", "Ladda ned och installera (950 MB)"},
+    {"Downloads the pack (about 950 MB) from GitHub, checks it against the SHA-256 the port checked, unpacks it into the folder above and chooses it for HD Textures.", "Laddar ned paketet (cirka 950 MB) från GitHub, kontrollerar det mot den SHA-256 som porten kontrollerade, packar upp det i mappen ovan och väljer det för HD-texturer."},
+    {"Change folder...", "Byt mapp..."},
+    {"Where the pack is installed: a SLUS-21050 folder inside the folder you choose (about 2.4 GB).", "Var paketet installeras: en SLUS-21050-mapp i mappen du väljer (cirka 2,4 GB)."},
+    {"Use this pack", "Använd det här paketet"},
+    {"Chooses the installed pack for HD Textures, as Choose folder does.", "Väljer det installerade paketet för HD-texturer, som Välj mapp gör."},
+    {"Delete partial download", "Ta bort ofullständig nedladdning"},
+    {"Deletes what has been downloaded so far.", "Tar bort det som hittills laddats ned."},
+    {"Or download it yourself: extract the .7z archive (7-Zip on Windows, The Unarchiver or Keka on a Mac), then choose the extracted SLUS-21050 folder above.", "Eller ladda ned det själv: packa upp .7z-arkivet (7-Zip i Windows, The Unarchiver eller Keka på en Mac) och välj sedan den uppackade SLUS-21050-mappen ovan."},
+    {"Opens the pack's download ({}) in your browser.", "Öppnar paketets nedladdning ({}) i webbläsaren."},
+    {"Download the HD pack again?", "Ladda ned HD-paketet igen?"},
+    {"Download the HD pack?", "Ladda ned HD-paketet?"},
+    {"The pack in {} is replaced once the new download is checked and unpacked.", "Paketet i {} ersätts när den nya nedladdningen är kontrollerad och uppackad."},
+    {"The pack folder you chose stays as it is; HD Textures then uses the downloaded pack.", "Paketmappen du valde förblir som den är; HD-texturer använder sedan det nedladdade paketet."},
+    {"About 950 MB is downloaded.", "Cirka 950 MB laddas ned."},
+    {"The HD pack is installed: {} files.", "HD-paketet är installerat: {} filer."},
+    {"HD Textures uses it from the next start.", "HD-texturer använder det från nästa start."},
+    {"Cancelled: {} MB kept; the next download continues from there.", "Avbrutet: {} MB sparade; nästa nedladdning fortsätter därifrån."},
+    {"Cancelled: nothing was installed.", "Avbrutet: inget installerades."},
+    {"The HD pack was not installed.", "HD-paketet installerades inte."},
+    {"{} MB kept: the next download continues from there.", "{} MB sparade: nästa nedladdning fortsätter därifrån."},
+    {"The pack goes into {}.", "Paketet hamnar i {}."},
+    {"The partial download could not be deleted.", "Den ofullständiga nedladdningen kunde inte tas bort."},
+    {"The partial download was deleted.", "Den ofullständiga nedladdningen togs bort."},
+    {"Choose where the HD pack is installed", "Välj var HD-paketet installeras"},
+    {"Start installs the HD pack here (in a SLUS-21050 folder inside this folder).", "Start installerar HD-paketet här (i en SLUS-21050-mapp i den här mappen)."},
     {"Hidden Palace", "Hidden Palace"},
     {"For preserving the Burnout prototype discs: their debug builds, link maps and symbols give the decompilation its names, and through it this port's.", "För bevarandet av Burnout-prototypskivorna: deras debugversioner, länkkartor och symboler ger dekompileringen dess namn, och genom den den här portens."},
     {"The Cutting Room Floor", "The Cutting Room Floor"},
@@ -13810,8 +14368,24 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"Draws the scene twice: for fast graphics cards.", "Ritar scenen två gånger: för snabba grafikkort."},   // night
     {"SUN SHADOWS", "SOLSKUGGOR"},   // sunshadow
     {"PROP SHADOWS", "FÖREMÅLSSKUGGOR"},   // propshadow1
+    {"LAMP SHADOWS", "GATLYKTSSKUGGOR"},   // nightshadow
+    {"HEADLIGHT BEAMS", "STRÅLKASTARLJUS"},   // headbeam
+    {"LAMP HAZE", "LYKTDIS"},   // lamphaze
+    {"At night the air glows softly round the street lamps, with cones of light under them in the rain.", "På natten lyser luften mjukt runt gatlyktorna, med ljuskäglor under dem när det regnar."},   // lamphaze
+    {"Low: the nearest lamps only, for slower graphics cards.", "Låg: bara de närmaste lyktorna, för långsammare grafikkort."},   // lamphaze
+    {"Classic", "Klassiskt"},   // headbeam
+    {"Shaped", "Format"},   // headbeam
+    {"Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft edge above, reaching further at speed.", "Format: strålkastarna lyser upp vägen som riktigt halvljus, en bred solfjäder med en ljus fläck långt fram och en mjuk kant upptill, som når längre i hög fart."},   // headbeam
+    {"Classic: a round pool ahead of the car.", "Klassiskt: en rund ljusfläck framför bilen."},   // headbeam
+    {"At night the cars cast shadows in the pools of the street lamps above them, your own car first.", "På natten kastar bilarna skuggor i ljuset från gatlyktorna ovanför dem, din egen bil först."},   // nightshadow
+    {"With PROP SHADOWS the lamp posts and signs too.", "Med FÖREMÅLSSKUGGOR även lyktstolparna och skyltarna."},   // nightshadow
+    {"Low: fewer lamps and softer shadows for slower graphics cards.", "Låg: färre lyktor och mjukare skuggor för långsammare grafikkort."},   // nightshadow
     {"With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too.", "Med SOLSKUGGOR: lyktstolpar, skyltar, räcken och andra föremål längs vägen kastar också skuggor."},   // propshadow1
     {"TUNNEL LIGHTS", "TUNNELLAMPOR"},   // nightfix
+    {"ROAD REFLECTIONS", "VÄGSPEGLINGAR"},   // roadrefl
+    {"The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain.", "Vägen speglar bilarna, skyltarna och ljusen runt den: svagt när det är torrt, starkt i regn."},   // roadrefl
+    {"At night the lights draw long streaks on the road.", "På natten drar ljusen långa strimmor på vägen."},   // roadrefl
+    {"Low: a softer reflection for slower graphics cards.", "Låg: en mjukare spegling för långsammare grafikkort."},   // roadrefl
     {"Glow", "Glöd"},   // nightfix
     {"Glow: the light fittings in tunnels and underpasses glow, with small halos.", "Glöd: lamporna i tunnlar och underfarter lyser, med små glorior."},   // nightfix, xboxglow
     {"Xbox: their lit parts glow through the bloom, as on the Xbox.", "Xbox: deras tända delar lyser genom bloom, som på Xbox."},   // xboxglow
@@ -14170,6 +14744,8 @@ inline constexpr Entry kSW[] = {   // Swedish
     {"Sound only.", "Endast ljud."},   // hudmods
     {"On SELECT CAR: {}", "I SELECT CAR: {}"},   // customseries
     {"Custom cars", "Egna bilar"},   // customseries
+    {"Your game files have extra cars installed: {} of 128 used.", "Dina spelfiler har extra bilar installerade: {} av 128 använda."},   // carlist
+    {"The custom cars make room for themselves while they are shown or raced.", "De egna bilarna gör plats åt sig själva medan de visas eller körs."},   // carlist
     {"Car mods as cars of their own: they race as the CUSTOM series in SINGLE EVENT, after the game's cars, never in place of one, each with the engine sound and handling of the car it was made to replace. Races with them keep their results apart from your records.", "Bilmoddar som egna bilar: de kör i serien EGNA i SINGLE EVENT, efter spelets bilar, aldrig i stället för en bil, var och en med motorljudet och köregenskaperna hos bilen den skulle ersätta. Lopp med dem håller resultaten skilda från dina rekord."},   // customseries
     {"None.", "Inga."},   // customseries
     {"Import from folder...", "Importera från mapp..."},   // customseries

@@ -82,6 +82,7 @@ Settings safe_settings(Settings s) {
     s.filter = Filter::kBilinear;
     s.hd_textures = false;
     s.car_detail_highest = false;
+    s.traffic_distance = 0;   // trafficfar
     s.fullscreen = false;
     s.vsync = true;
     s.frame_cap = 0;
@@ -89,6 +90,9 @@ Settings safe_settings(Settings s) {
     s.lead = -1;
     s.frames_in_flight = -1;
     s.dither = false;
+    s.ps2_output = false;   // ps2out
+    s.ps2_texture_lod = false;   // texlod
+    s.ps2_reflection_map = false;   // spheremap
     return s;
 }
 

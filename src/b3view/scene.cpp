@@ -243,6 +243,15 @@ void track_item(const b3asset::Model& m, const b3asset::DrawRange& d, b3gfx::Dra
     it.track_param[1] = d.param[1];
     it.gs_test = d.colour;  // the reader keeps TEST_1 in the colour word for tracks
     it.textured = d.texture >= 0;
+    if (d.texture >= 0 && std::size_t(d.texture) < m.textures.size()) {   // texlod (issue #24): TEX1's mipmap parts
+        const b3asset::Texture& tx = m.textures[std::size_t(d.texture)];
+        it.lod_on = true;
+        it.lod_k = float(tx.lod_k) / 16.0f;
+        it.lod_l = std::int8_t(tx.lod_l);
+        it.lod_mxl = std::int8_t(tx.lod_mxl);
+        it.lod_lcm = tx.lod_lcm;
+        it.lod_trilinear = type == 6;   // [C ReallySetMaterial 0x26B2F0: AccessTexture mode 2 (MMIN 5) for type 6, else 1 (MMIN 4)]
+    }
     // FIX blends (ALPHA C = FIX, FIX < 0x80) were mapped to a tint alpha by the reader: blend by that constant.
     it.blend_fix = (d.blend == b3asset::DrawRange::kBlend && ((d.tint >> 24) & 0xFF) != 0xFF) ? ((d.tint >> 24) & 0xFF) / 255.0f : -1.0f;
     for (float& c : it.tint) c = 1.0f;
@@ -250,6 +259,35 @@ void track_item(const b3asset::Model& m, const b3asset::DrawRange& d, b3gfx::Dra
     // and lines never cull [C §11.3].
     it.cull = !(flags & 0x20) && (type == 0 || type == 1 || type == 2 || type == 6);
     if (it.blend == b3gfx::Blend::kAlphaTest) it.blend = b3gfx::Blend::kOpaque;  // the shader tests with TEST_1
+    // roadrefl: ground in the draw (a quarter or more of up to 64 of its triangles, by area, turned up: |n.y| > 0.7 in the
+    // world): the road mask's redraw takes only these (not a building whose roof is a few of its triangles)
+    it.ground = false;
+    if (d.blend != b3asset::DrawRange::kBlend && type != 3 && d.index_count >= 3) {
+        const float* T = d.transform >= 0 && std::size_t(d.transform) < m.transforms.size() ? m.transforms[std::size_t(d.transform)].data() : nullptr;
+        const std::uint32_t tris = d.index_count / 3, step = std::max<std::uint32_t>(1, tris / 64);
+        float up_area = 0, all_area = 0;
+        for (std::uint32_t k = 0; k < tris; k += step) {
+            const std::uint32_t i0 = d.first_index + 3 * k;
+            if (i0 + 2 >= m.indices.size()) break;
+            float p[3][3];
+            bool ok = true;
+            for (int v = 0; v < 3 && ok; ++v) {
+                const std::uint32_t vi = m.indices[i0 + std::uint32_t(v)];
+                if (vi >= m.vertices.size()) { ok = false; break; }
+                const float* q = m.vertices[vi].pos;
+                for (int a = 0; a < 3; ++a) p[v][a] = T ? T[a] * q[0] + T[4 + a] * q[1] + T[8 + a] * q[2] + T[12 + a] : q[a];
+            }
+            if (!ok) continue;
+            const float e1[3] = {p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]};
+            const float e2[3] = {p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]};
+            const float n[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
+            const float l2 = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
+            const float area = std::sqrt(l2);
+            all_area += area;
+            if (l2 > 1e-12f && n[1] * n[1] > 0.49f * l2) up_area += area;
+        }
+        it.ground = all_area > 0 && up_area >= 0.25f * all_area;
+    }
     if (d.transform >= 0 && std::size_t(d.transform) < m.transform_tints.size()) {
         // VU0 0x479610: RGBA = ftoi0(128.5 * w lanes), alpha 255 / 128 / 4 by flags 0x4 / 0x8 [C 0x00CA-0x00D6].
         const auto& t = m.transform_tints[std::size_t(d.transform)];

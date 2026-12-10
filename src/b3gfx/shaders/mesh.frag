@@ -6,6 +6,10 @@
 // second colour target (the night lights, the AO, the depth of field read it): this fragment's depth there when the draw
 // is one the depth is made of (light_dir.w = -1: what the depth pre-pass drew; never an env-map face, whose w is 1), else
 // 0 (that draw's pipeline has the target masked off). Without it the shader is unchanged.
+// ROAD_MASK (mesh_rmask.frag; roadrefl, FrameParams::RoadRefl): the road mask's redraw of the ground draws, single-sampled
+// after the 3D picture: where this fragment is the surface the frame's depth holds (scene_depth, binding 1), its
+// reflectivity (a Fresnel term x a material guess from the texel), the mirror's sharpness and the face's normal; the
+// fragment is dropped elsewhere. Without it the shader is unchanged.
 #extension GL_GOOGLE_include_directive : require   // sun_shadow.glsl (SUN_SHADOW), hash.glsl (d3dhash)
 layout(location = 0) in vec2 v_uv;
 layout(location = 1) in vec4 v_color;
@@ -22,6 +26,9 @@ layout(location = 1) out float out_depth;
 layout(set = 2, binding = 0) uniform sampler2D tex;
 #ifdef SUN_SHADOW
 layout(set = 2, binding = 1) uniform sampler2D sun_shadow_map;   // shaders/sun_shadow.glsl
+#endif
+#ifdef ROAD_MASK
+layout(set = 2, binding = 1) uniform sampler2D scene_depth;      // the frame's single-sample depth (reverse-Z, nearest)
 #endif
 
 layout(set = 3, binding = 0) uniform FragmentUniforms {
@@ -45,8 +52,14 @@ layout(set = 3, binding = 0) uniform FragmentUniforms {
     // daylight's contrast flattened (0: off): the vertex light's luminance l -> 0.5 (l / 0.5)^(1 - y), hue kept
     vec4 surf_night;
     // nightlights6: the texture's opacity at night (the lights file's night_alpha): x its alpha x this (0: as by day),
-    // y 1: opaque
+    // y 1: opaque; z (roadrefl) 1: ROAD REFLECTIONS on: the wet road's mirror of the sky is not put in the frame alpha
+    // (the reflection pass draws the sky and the scene in its place). ROAD_MASK: surf.x / surf.y the dry / wet road's
+    // reflectivity, surf.z the dry one's cap, surf_eye.xyz the camera, surf_night.z the wetness (x the draw's dry share)
     vec4 night_alpha;
+    // texlod (issue #24): the GS's mip level for the track's textures [C AccessTexture 0x221A70, TEX1; the track programs'
+    // STQ = (u, v, 1) / w]: LOD = (log2(w) << L) + K, x 2^L (0: LCM, LOD = K), y K plus the frame's FOV bias, z MXL, w 0
+    // off (the GPU's choice) / 1 the nearest level (MMIN 4) / 2 trilinear (MMIN 5); LOD <= 0: level 0 (MMAG)
+    vec4 lod;
 #ifdef SUN_SHADOW
     // SUN SHADOWS: world -> the map's clip space; sun_p: x the map's side, y the height the light drops over the box's
     // depth (m), z the kernel (1: 5 x 5), w the darkening at full shadow (the open road's colour x 1 - w); sun_q: x the
@@ -135,7 +148,7 @@ float surface(vec4 t, vec3 dp1, vec3 dp2, vec2 du1, vec2 du2, out float sheen) {
         wetm = mix(wetm, 0.3, wp);
         wets = mix(wets, 0.3 + 0.7 * pow(1.0 - wnv, 3.0), wp);
     }
-    sheen = wets;
+    sheen = night_alpha.z > 0.5 ? 0.0 : wets;   // (roadrefl: the reflection pass mirrors it)
     // night mode: the faces turned to the moon catch its light (a factor around 1 on the prelit colour)
     float face = surf_night.x > 0.0 ? 1.0 + surf_night.x * (clamp(dot(Nf, surf_sun.xyz), 0.0, 1.0) - 0.45) : 1.0;
     if (surf.x <= 0.0 && surf.y <= 0.0) return face * wetm;   // (the wet road alone: no relief, no sun sheen)
@@ -198,11 +211,22 @@ void main() {
     if (params.w > 0.5) {   // 1: track model, 2: sky
         // The GS with TEX0 TFX = MODULATE, TCC = 1 [C track rasters]: Cv = Ct * Cf >> 7 (clamped), Av = At * Af >> 7;
         // untextured: Cv = Cf. Colours here are GS bytes / 128 from the vertex stage, texels 0..1 (alpha 0x80 = 1).
-        vec4 t = texture(tex, v_uv);
+        vec4 t;
+        if (lod.w > 0.5) {   // texlod
+            float l = lod.x * log2(max(v_w, 1e-6)) + lod.y;
+            l = clamp(l, 0.0, lod.z);
+            if (lod.w < 1.5) l = floor(l + 0.5);   // [L: the nearest level, GS manual / PCSX2's rounding]
+            t = textureLod(tex, v_uv, l);
+        } else {
+            t = texture(tex, v_uv);
+        }
         const bool surf_on = surf.x > 0.0 || surf.y > 0.0 || surf_night.z > 0.0;   // a uniform: the derivatives below are in uniform control flow
         vec3 sdp1 = vec3(0.0), sdp2 = vec3(0.0);
         vec2 sdu1 = vec2(0.0), sdu2 = vec2(0.0);
         if (surf_on) { sdp1 = dFdx(v_wpos); sdp2 = dFdy(v_wpos); sdu1 = dFdx(v_uv); sdu2 = dFdy(v_uv); }
+#ifdef ROAD_MASK
+        vec3 rdp1 = dFdx(v_wpos), rdp2 = dFdy(v_wpos);
+#endif
 #ifdef SUN_SHADOW
         // SUN SHADOWS: the face's normal from the position's derivatives (taken here, in uniform control flow)
         vec3 shn = cross(dFdx(v_wpos), dFdy(v_wpos));
@@ -235,6 +259,48 @@ void main() {
         // nightcover: the depth of a blended draw before the night passes, where at least 3/4 covered (params.x < 0: the
         // coverage asked for, -params.x; no other draw sets it below 0)
         if (params.x < 0.0 && a < -params.x * 128.0) discard;
+#ifdef ROAD_MASK
+        {
+            // only where this surface is the one the frame shows (a relative tolerance: ~0.2 % of the distance)
+            float zd = texelFetch(scene_depth, ivec2(gl_FragCoord.xy), 0).r;
+            if (abs(gl_FragCoord.z - zd) > max(2e-3 * gl_FragCoord.z, 1e-7)) discard;
+            vec3 N0 = cross(rdp1, rdp2);
+            float ln = length(N0);
+            if (!(ln > 1e-14)) discard;
+            N0 /= ln;
+            vec3 V = normalize(surf_eye.xyz - v_wpos);
+            vec3 Nf = dot(N0, V) < 0.0 ? -N0 : N0;
+            float up = smoothstep(0.7, 0.92, Nf.y);
+            if (up <= 0.0) discard;
+            vec3 tc = textured ? t.rgb : vec3(0.5);
+            float wl = luma(tc);
+            float wsat = max(max(tc.r, tc.g), tc.b) - min(min(tc.r, tc.g), tc.b);
+            float green = smoothstep(0.03, 0.12, tc.g - max(tc.r, tc.b));   // grass, hedges
+            // asphalt and pavement full, painted lines and bright stone at about half, grass none
+            float mat = up * (1.0 - green) * (1.0 - 0.6 * smoothstep(0.1, 0.3, wsat)) * (1.0 - 0.5 * smoothstep(0.55, 0.85, wl));
+            float wet = surf_night.z;
+            float nv = clamp(dot(Nf, V), 0.0, 1.0);
+            float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+            // (a dry road is rough: no mirror face-on, a hint at grazing angles that never becomes a mirror; surf.z the dry
+            // reflectivity's cap)
+            float Fd = 0.96 * pow(1.0 - nv, 5.0);
+            float refl = mix(min(Fd * surf.x, surf.z), F * surf.y, wet) * mat;
+            float sharp = 0.55 * wet;
+            if (wet > 0.0) {   // puddles (as surface()'s): a near-total, sharp mirror
+                float foot = max(length(rdp1.xz), length(rdp2.xz));
+                float fine = 1.0 - smoothstep(0.12, 0.35, foot);
+                float pn = 0.7 * wet_noise(v_wpos.xz * 0.33) + 0.3 * mix(0.5, wet_noise(v_wpos.xz * 1.25 + 17.0), fine);
+                float edge = 0.03 + 0.25 * smoothstep(0.2, 1.5, foot);
+                float cover = mix(smoothstep(0.67 - edge, 0.67 + edge, pn), 0.15, smoothstep(0.6, 1.8, foot));
+                float wp = wet * cover * smoothstep(0.96, 0.995, Nf.y) * (1.0 - green);
+                refl = mix(refl, (0.3 + 0.7 * pow(1.0 - nv, 3.0)) * surf.y, wp);
+                sharp = mix(sharp, 1.0, wp);
+            }
+            if (fog_colour.a > 0.5) refl *= 1.0 - min(fog_amount(v_w), 1.0);   // (the fog hides it as it hides the road)
+            out_color = vec4(clamp(refl, 0.0, 1.0), sharp, Nf.x * 0.5 + 0.5, Nf.z * 0.5 + 0.5);
+            return;
+        }
+#endif
         // Alpha = As / 128: the blend factor of ALPHA (Cs-Cd)*As+Cd and the frame-buffer alpha the full-screen
         // specular pass reads; FIX blends use the constant instead.
         float oa = tint.a >= 0.0 ? tint.a : a / 128.0;

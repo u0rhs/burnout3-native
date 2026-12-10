@@ -1400,23 +1400,28 @@ static std::string warm_path(const LiveOptions& o, bool window) {
     if (!window || o.settings_path.empty()) return {};
     return b3io::u8string(b3io::u8path(o.settings_path).parent_path() / "warm_cache.txt");
 }
-static void warm_start(b3gfx::Device& dev, const std::string& path) {
+// startlag: returns the frames in flight the last race ran at (0: none known)
+static int warm_start(b3gfx::Device& dev, const std::string& path) {
     warm::Cache c;
-    if (!warm::load(path, c)) return;
+    if (!warm::load(path, c)) return 0;
     dev.warm_overlay_keys(std::vector<int>(c.overlay.begin(), c.overlay.end()));
     Effects::add_warm_names(c.textures);
     std::printf("[b3live] warm-up list: %zu 2D pipelines, %zu effect textures\n", c.overlay.size(), c.textures.size());
+    return c.frames_in_flight;
 }
 // what this run made (the saved keys it made at the start, and the names it loaded or kept: Effects::preload drops a name
 // that no longer loads), not the union with every earlier run's; written when it differs from the file
-static void warm_end(const b3gfx::Device& dev, const std::string& path) {
+// startlag: `race_fif` the frames in flight FRAMES IN FLIGHT Auto ran the last race frames at (0: no race in this run: the
+// file's stays)
+static void warm_end(const b3gfx::Device& dev, const std::string& path, int race_fif = 0) {
     if (path.empty()) return;
     warm::Cache was, c;
     warm::load(path, was);
     for (int k : dev.overlay_keys()) c.overlay.insert(k);
     c.textures = Effects::warm_names();
+    c.frames_in_flight = race_fif == 1 || race_fif == 2 ? race_fif : was.frames_in_flight;
     c = warm::from_text(warm::to_text(c));   // (the caps)
-    if (c.overlay != was.overlay || c.textures != was.textures) warm::save(path, c);
+    if (c.overlay != was.overlay || c.textures != was.textures || c.frames_in_flight != was.frames_in_flight) warm::save(path, c);
 }
 
 int run_live_offscreen(const LiveOptions& o) {
@@ -1425,6 +1430,9 @@ int run_live_offscreen(const LiveOptions& o) {
     opt.dither = o.dither;   // perf1
     if (o.settings) { filter_options(o.settings->filter, opt); scale_options(*o.settings, opt); }   // settings1
     if (o.settings && o.settings->dither) opt.dither = 1.0f;   // perf1: DITHER
+    opt.ps2_output = o.settings && o.settings->ps2_output;   // ps2out: OUTPUT PS2
+    opt.ps2_texture_lod = o.settings && o.settings->ps2_texture_lod;   // texlod: DISTANT TEXTURES PS2
+    opt.ps2_reflection_map = o.settings && o.settings->ps2_reflection_map;   // spheremap: REFLECTION MAP PS2
     opt.driver = o.driver;
     if (opt.driver.empty() && o.settings) opt.driver = graphics_api_driver(*o.settings);   // d3d12 (GRAPHICS API; --driver wins)
     std::string err;
@@ -2075,28 +2083,118 @@ int run_live_offscreen(const LiveOptions& o) {
                 std::printf("[b3live] surface abtime poll %u %dx%d x%d: median ms off %.2f, relief+sheen %.2f (+%.2f), ao %.2f (+%.2f), all %.2f (+%.2f)\n",
                             poll, w, h, abn, med[0], med[1], med[1] - med[0], med[2], med[2] - med[0], med[3], med[3] - med[0]);
             }
-            // night mode (diagnostics, docs/remaster-features.md §17): B3_NIGHT_ABTIME=N redraws a night shot's frame N times
-            // with the night stage off (the same items: the pools are skipped by day), on without the projected beams and
-            // the tunnel fade (nightlights §17.2: Night::spot off, so no depth pre-pass; with the beams on the item list has
-            // no pools either), and on as set, interleaved, and prints the median draw + read-back time of each. The
-            // picture written above is unchanged.
-            if (static const int nbn = [] { const char* e = std::getenv("B3_NIGHT_ABTIME"); return e ? std::atoi(e) : 0; }(); nbn > 0 && fp.night.on && !split_shot) {
+            // roadrefl (diagnostics, docs/remaster-features.md §50): B3_ROAD_REFL_ABTIME=N redraws this shot's frame N times with
+            // ROAD REFLECTIONS Off, Low and High, interleaved, and prints the median draw + read-back time of each. The picture
+            // written above is unchanged
+            if (static const int rbn = [] { const char* e = std::getenv("B3_ROAD_REFL_ABTIME"); return e ? std::atoi(e) : 0; }(); rbn > 0 && !split_shot) {
                 std::vector<double> ms[3];
                 std::vector<std::uint8_t> scratch;
-                for (int r = 0; r < nbn; ++r)
+                for (int r = 0; r < rbn; ++r)
                     for (int k = 0; k < 3; ++k) {
                         b3gfx::FrameParams afp = fp;
-                        afp.night.on = k > 0;
-                        if (k == 1) { afp.night.spot = false; afp.night.enclosed = 0; }
+                        afp.road_refl.level = k;
                         const auto t0 = std::chrono::steady_clock::now();
                         dev->draw_offscreen(w, h, afp, items, scratch);
                         ms[k].push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
                     }
                 double med[3];
                 for (int k = 0; k < 3; ++k) { std::sort(ms[k].begin(), ms[k].end()); med[k] = ms[k][ms[k].size() / 2]; }
+                std::printf("[b3live] roadrefl abtime poll %u %dx%d x%d%s%s: median ms off %.2f, low %.2f (+%.2f), high %.2f (+%.2f)\n", poll, w, h, rbn,
+                            fp.night.on ? " night" : "", fp.surface.wet > 0 ? " rain" : "", med[0], med[1], med[1] - med[0], med[2], med[2] - med[0]);
+            }
+            // lamphaze (diagnostics, docs/remaster-features.md §54): B3_LAMP_HAZE_ABTIME=N redraws a night shot's frame N times
+            // with LAMP HAZE off, as Low (8 lamps, a quarter size) and as High (32, half size), interleaved (the shot as run
+            // with B3_LAMP_HAZE set: its density); the median draw + read-back time of each
+            if (static const int hbn = [] { const char* e = std::getenv("B3_LAMP_HAZE_ABTIME"); return e ? std::atoi(e) : 0; }(); hbn > 0 && fp.night.on && !split_shot) {
+                std::vector<double> ms[3];
+                std::vector<std::uint8_t> scratch;
+                for (int r = 0; r < hbn; ++r)
+                    for (int k = 0; k < 3; ++k) {
+                        b3gfx::FrameParams afp = fp;
+                        afp.night.haze_lamps = k == 0 ? 0 : k == 1 ? 8 : 32;
+                        afp.night.haze_div = k == 1 ? 4 : 2;
+                        const auto t0 = std::chrono::steady_clock::now();
+                        dev->draw_offscreen(w, h, afp, items, scratch);
+                        ms[k].push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+                    }
+                double med[3];
+                for (int k = 0; k < 3; ++k) { std::sort(ms[k].begin(), ms[k].end()); med[k] = ms[k][ms[k].size() / 2]; }
+                std::printf("[b3live] haze abtime poll %u %dx%d x%d%s, %d lamps: median ms off %.2f, low %.2f (+%.2f), high %.2f (+%.2f)\n", poll, w, h, hbn,
+                            fp.surface.wet > 0 ? " rain" : "", fp.night.streets, med[0], med[1], med[1] - med[0], med[2], med[2] - med[0]);
+            }
+            // headbeam (diagnostics, docs/remaster-features.md §53): B3_BEAM_ABTIME=N redraws a night shot's frame N times with
+            // HEADLIGHT BEAMS Classic and Shaped (as set: run with B3_HEADLIGHT_BEAMS=1), interleaved; the median draw +
+            // read-back time of each
+            if (static const int bbn = [] { const char* e = std::getenv("B3_BEAM_ABTIME"); return e ? std::atoi(e) : 0; }(); bbn > 0 && fp.night.on && !split_shot) {
+                std::vector<double> ms[2];
+                std::vector<std::uint8_t> scratch;
+                for (int r = 0; r < bbn; ++r)
+                    for (int k = 0; k < 2; ++k) {
+                        b3gfx::FrameParams afp = fp;
+                        afp.night.beam_style = k;
+                        const auto t0 = std::chrono::steady_clock::now();
+                        dev->draw_offscreen(w, h, afp, items, scratch);
+                        ms[k].push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+                    }
+                double med[2];
+                for (int k = 0; k < 2; ++k) { std::sort(ms[k].begin(), ms[k].end()); med[k] = ms[k][ms[k].size() / 2]; }
+                std::printf("[b3live] beam abtime poll %u %dx%d x%d, %d lamps: median ms classic %.2f, shaped %.2f (%+.2f)\n", poll, w, h, bbn,
+                            fp.night.lamps, med[0], med[1], med[1] - med[0]);
+            }
+            // nightshadow (diagnostics, docs/remaster-features.md §51): B3_LAMP_SHADOW_ABTIME=N redraws a night shot's frame N
+            // times with LAMP SHADOWS off, as Low (the first 3 tiles, 256 texels, 3 x 3) and as High (the frame's tiles, 512,
+            // 5 x 5), interleaved, and prints the median draw + read-back time of each (the shot as run with B3_LAMP_SHADOWS=2)
+            if (static const int lbn = [] { const char* e = std::getenv("B3_LAMP_SHADOW_ABTIME"); return e ? std::atoi(e) : 0; }();
+                lbn > 0 && fp.night.on && !split_shot) {
+                std::vector<double> ms[3];
+                std::vector<std::uint8_t> scratch;
+                for (int r = 0; r < lbn; ++r)
+                    for (int k = 0; k < 3; ++k) {
+                        b3gfx::FrameParams afp = fp;
+                        if (k == 0) afp.night.lamp_shadows = 0;
+                        if (k == 1) {
+                            afp.night.lamp_shadows = std::min(afp.night.lamp_shadows, 3);
+                            afp.night.lamp_shadow_side = 256;
+                            afp.night.lamp_shadow_kernel = 1;
+                        }
+                        if (k == 2) {
+                            afp.night.lamp_shadow_side = 512;
+                            afp.night.lamp_shadow_kernel = 2;
+                        }
+                        const auto t0 = std::chrono::steady_clock::now();
+                        dev->draw_offscreen(w, h, afp, items, scratch);
+                        ms[k].push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+                    }
+                double med[3];
+                for (int k = 0; k < 3; ++k) { std::sort(ms[k].begin(), ms[k].end()); med[k] = ms[k][ms[k].size() / 2]; }
+                std::printf("[b3live] lampshadow abtime poll %u %dx%d x%d%s, %d tiles: median ms off %.2f, low %.2f (+%.2f), high %.2f (+%.2f)\n", poll, w, h,
+                            lbn, fp.surface.wet > 0 ? " rain" : "", fp.night.lamp_shadows, med[0], med[1], med[1] - med[0], med[2], med[2] - med[0]);
+            }
+            // night mode (diagnostics, docs/remaster-features.md §17): B3_NIGHT_ABTIME=N redraws a night shot's frame N times
+            // with the night stage off (the same items: the pools are skipped by day), on without the projected beams and
+            // the tunnel fade (nightlights §17.2: Night::spot off, so no depth pre-pass; with the beams on the item list has
+            // no pools either), and on as set, interleaved, and prints the median draw + read-back time of each. The
+            // picture written above is unchanged. nightdist (§35.11): a fourth form, on as set without the far tier's pools
+            // (its cost: the far tier's lamps and the batches they took)
+            if (static const int nbn = [] { const char* e = std::getenv("B3_NIGHT_ABTIME"); return e ? std::atoi(e) : 0; }(); nbn > 0 && fp.night.on && !split_shot) {
+                std::vector<double> ms[4];
+                std::vector<std::uint8_t> scratch;
+                for (int r = 0; r < nbn; ++r)
+                    for (int k = 0; k < 4; ++k) {
+                        b3gfx::FrameParams afp = fp;
+                        afp.night.on = k > 0;
+                        if (k == 1) { afp.night.spot = false; afp.night.enclosed = 0; }
+                        if (k == 3) afp.night.far_streets = 0;
+                        const auto t0 = std::chrono::steady_clock::now();
+                        dev->draw_offscreen(w, h, afp, items, scratch);
+                        ms[k].push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+                    }
+                double med[4];
+                for (int k = 0; k < 4; ++k) { std::sort(ms[k].begin(), ms[k].end()); med[k] = ms[k][ms[k].size() / 2]; }
                 std::printf("[b3live] night abtime poll %u %dx%d x%d: median ms day %.2f, night %.2f (+%.2f, %+.1f%%), night without beams %.2f; "
-                            "the beams +%.2f (%d lamps)\n", poll, w, h, nbn, med[0], med[2], med[2] - med[0],
-                            100.0 * (med[2] - med[0]) / std::max(med[0], 1e-6), med[1], med[2] - med[1], fp.night.spot ? fp.night.lamps : 0);
+                            "the beams +%.2f (%d lamps); the far tier +%.2f (%d lamps)\n", poll, w, h, nbn, med[0], med[2], med[2] - med[0],
+                            100.0 * (med[2] - med[0]) / std::max(med[0], 1e-6), med[1], med[2] - med[1], fp.night.spot ? fp.night.lamps : 0,
+                            med[2] - med[3], fp.night.far_streets);
             }
             ++shots_written;
             std::printf("[b3live] shot poll %u (+%.2f): tick %ld, %s, route %s, %zu draws, %zu vehicles -> %s\n", poll, double(alpha), idx,
@@ -2424,6 +2522,9 @@ int run_live_window(const LiveOptions& o) {
     opt.dither = o.dither;   // perf1
     if (o.settings) { filter_options(o.settings->filter, opt); scale_options(*o.settings, opt); }   // settings1
     if (o.settings && o.settings->dither) opt.dither = 1.0f;   // perf1: DITHER
+    opt.ps2_output = o.settings && o.settings->ps2_output;   // ps2out: OUTPUT PS2
+    opt.ps2_texture_lod = o.settings && o.settings->ps2_texture_lod;   // texlod: DISTANT TEXTURES PS2
+    opt.ps2_reflection_map = o.settings && o.settings->ps2_reflection_map;   // spheremap: REFLECTION MAP PS2
     opt.driver = o.driver;
     if (opt.driver.empty() && o.settings) opt.driver = graphics_api_driver(*o.settings);   // d3d12 (GRAPHICS API; --driver wins)
     opt.present = o.vsync ? b3gfx::PresentMode::kVsync : b3gfx::PresentMode::kUncapped;
@@ -2461,7 +2562,9 @@ int run_live_window(const LiveOptions& o) {
     else if (gpu_every) std::printf("[b3live] GPU work timed on every %d-th window frame (B3_GPU_TIME)\n", gpu_every);
     float fif_refresh = -1.0f;   // perf4: the display's refresh rate Auto aims for (< 0: read it)
     const std::string warm_file = warm_path(o, true);   // perf4: the pipelines and effect textures an earlier run used
-    warm_start(*dev, warm_file);
+    const int fif_remembered = warm_start(*dev, warm_file);   // startlag: the frames in flight the last race ran at (0: none)
+    int fif_race = 0;                 // startlag: the frames in flight of the last race frame drawn (saved at the end)
+    std::uint64_t fif_segment = ~0ull;   // startlag: the race segment whose start Auto judged quickly
     // test builds: the system in the run log (bug reports: the same lines as their system-info.txt)
     const std::string gpu_desc = b3port::gpu_description(static_cast<SDL_GPUDevice*>(dev->sdl_gpu_device()));
     if (o.native_pad) {
@@ -2549,6 +2652,9 @@ int run_live_window(const LiveOptions& o) {
         skip_hint_setting = s.skip_hint;   // mac5
         prompts_setting = s.button_prompts;
         dev->set_dither(o.dither > 0.0f || s.dither ? 1.0f : 0.0f);   // perf1: DITHER
+        dev->set_ps2_output(s.ps2_output);   // ps2out: OUTPUT
+        dev->set_ps2_texture_lod(s.ps2_texture_lod);   // texlod: DISTANT TEXTURES
+        dev->set_ps2_reflection_map(s.ps2_reflection_map);   // spheremap: REFLECTION MAP
         // nextstart: VSYNC live (the swapchain's present mode set again when the row changes; the start's own, from
         // the row, --vsync or $B3_VSYNC, stays until then)
         if (vsync_setting < 0) {
@@ -3304,6 +3410,23 @@ int run_live_window(const LiveOptions& o) {
                 ls.view.car_env_world = env_world_set && !(s == b3replay::PerfBisect::kEnvTrack || s == b3replay::PerfBisect::kAllOff);
                 dev->set_bloom_lean(s == b3replay::PerfBisect::kBloomLean ? 1 : -1);
             }
+            // startlag: a new race starts at the count the last race ran at (this run's, else the warm-up list's: the front end
+            // between, light, may have gone back to 1), else it is judged quickly; the count each race frame ran at is kept
+            if (fif_auto && drawn && !frontend) {
+                const auto& seg = ls.feed.segment();
+                if (seg.active && seg.id != fif_segment) {
+                    fif_segment = seg.id;
+                    const int last = fif_race > 0 ? fif_race : fif_remembered;
+                    if (last == 2 && dev->frames_in_flight() == 1 && dev->set_frames_in_flight(2)) {
+                        fif.start_at(dev->frames_in_flight());
+                        std::printf("[b3live] frames in flight 1 -> 2 for this race (auto: the last race ran at two; one is tried again after a stretch with room)\n");
+                        std::fflush(stdout);
+                    } else {
+                        fif.race_start();
+                    }
+                }
+                fif_race = dev->frames_in_flight();
+            }
             if (fif_auto && (drawn || frontend) && !close_deadline) {
                 float& refresh = fif_refresh;   // (read again when the window moves to another display)
                 if (refresh < 0.0f) {
@@ -3351,7 +3474,7 @@ int run_live_window(const LiveOptions& o) {
     WindowStats::print_decode(ls.feed);
     if (o.native_audio) NativeAudio::instance().close();   // play1
     npad.release_pads();   // pad1: the DualSense's triggers free, the gyro sensors off
-    warm_end(*dev, warm_file);   // perf4
+    warm_end(*dev, warm_file, fif_auto ? fif_race : 0);   // perf4; startlag: the last race's frames in flight
     dev.reset();
     SDL_DestroyWindow(win);
     SDL_Quit();

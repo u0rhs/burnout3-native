@@ -44,6 +44,11 @@ struct RasterHeader {
     std::uint8_t ctype = 0, cformat = 0, flags = 0, palettes = 0;
     std::uint64_t tex0 = 0, miptbp1 = 0, miptbp2 = 0;
     std::uint32_t pal_offset = 0, levels = 1, upload = 0, transfers = 0;
+    // texlod (issue #24): TEX1's mipmap parts from the sky2 extension [C AccessTexture 0x221A70: ext +0x14 = K (12 bits,
+    // 1/16) | L << 12, ext +0x16 = LCM (bit 0) | MXL << 2]
+    std::int16_t lod_k = 0;   // in 1/16
+    std::uint8_t lod_l = 0, lod_mxl = 0;
+    bool lod_lcm = false;
     std::string name;
     int psm() const { return int(tex0 >> 20) & 0x3F; }
     int cpsm() const { return int(tex0 >> 51) & 0xF; }

@@ -47,16 +47,33 @@ namespace b3native {
 constexpr int kCustomSeries = 10;                 // SELECT CAR's CUSTOM series (no class of the game's: 9 is "no car")
 constexpr int kBetaSeries = 11;                   // BETA (the launcher's Beta / Prototype cars import)
 constexpr int kVehicleListMax = 128;              // [C] CB3VehicleList's arrays
+constexpr int kDiscVehicleCount = 107;            // the disc's PVEH/VLIST.BIN (67 race cars, 40 traffic vehicles)
 constexpr int kExtraListRoom = 21;                // 128 - the disc's 107: the entries joined at once (extra_cars.h)
 // carpacks: a series shows at most 20 cars [C func_0042B7C0: 20 rows], so CUSTOM and BETA come in pages of 19, each a
 // series of its own on SELECT CAR: CUSTOM's pages are the series codes 10, 12, 14, ..., BETA's 11, 13, ... (codes only
 // the port's wrappers ever see). The vehicle list holds only the cars of the page on screen, or of the race.
 constexpr int kExtraPageCars = 19;   // (Fable's review: a page and the remembered cars -- the player's two -- fit the 21)
-constexpr int kCustomCarsMax = 200;               // 11 pages (the scan reads each file: startup time, the launcher's lists)
+// carlist (the owner, 2026-12-10: a fixed cap of 2000, so a player converting cars from other games never meets a wall):
+// 106 pages. The cars' string ids up to kExtraStringCar0 + 2039, GtIDs up to "XCUSCAR2000" (11 of GtIDCompress's 12
+// characters). The scan reads each file's header only, and the hashes of the files changed since the last start
+// (ExtraHashCache). BETA keeps its own cap (the importer's prototype discs).
+constexpr int kCustomCarsMax = 2000;
 constexpr int kBetaCarsMax = 40;                  // (the importer's discs give 10)
-constexpr int kExtraPagesMax = (kCustomCarsMax + kExtraPageCars - 1) / kExtraPageCars;
+constexpr int kCustomPagesMax = (kCustomCarsMax + kExtraPageCars - 1) / kExtraPageCars;   // 106
+constexpr int kBetaPagesMax = (kBetaCarsMax + kExtraPageCars - 1) / kExtraPageCars;       // 3
+constexpr int kExtraPagesMax = kCustomPagesMax;   // (the most of either kind)
 constexpr int kExtraCarsMax = kCustomCarsMax + kBetaCarsMax;
-inline int extra_page_series(int kind, int page) { return (kind == kBetaSeries ? kBetaSeries : kCustomSeries) + 2 * page; }
+// The series codes: a carousel row keeps its class in a signed byte [C func_0042B700 / func_0042D2B0 / func_0042C600 read
+// it with lb], so every code is 10..127. CUSTOM's pages 10, 12, .., 126 (pages 1..59), BETA's 11, 13, 15, then
+// CUSTOM's pages 60.. on the odd codes from 17 (up to 109 for page 106): the codes of 1.5.1's 200 cars unchanged
+constexpr int kCustomEvenPages = (126 - kCustomSeries) / 2 + 1;   // 59
+constexpr int kCustomOddFrom = kBetaSeries + 2 * kBetaPagesMax;    // 17
+inline int extra_page_series(int kind, int page) {
+    if (kind == kBetaSeries) return kBetaSeries + 2 * page;
+    return page < kCustomEvenPages ? kCustomSeries + 2 * page : kCustomOddFrom + 2 * (page - kCustomEvenPages);
+}
+inline int extra_pages_max(int kind) { return kind == kBetaSeries ? kBetaPagesMax : kCustomPagesMax; }
+static_assert(kCustomOddFrom + 2 * (kCustomPagesMax - kCustomEvenPages - 1) <= 127, "a CUSTOM page's code past a row's signed byte");
 constexpr std::uint32_t kVehicleList = 0x005186A0u;
 constexpr std::uint32_t kCarFileMax = 0x72000u;          // the game's vehicle block for a race car's file
 // The way extra_cars.h makes a car's model file (traffic_model / extra_donor_sound): part of its cache name, raised
@@ -67,6 +84,73 @@ constexpr int kExtraModelFormat = 2;
 constexpr std::uint32_t kExtraStringBase = 0xE000u;
 constexpr std::uint32_t kExtraStringCustom = kExtraStringBase, kExtraStringBeta = kExtraStringBase + 1u;
 constexpr std::uint32_t kExtraStringCar0 = kExtraStringBase + 0x100u;   // + the car's index
+
+// carlist (a player's report on 1.5.1: a community pack's PVEH/VLIST.BIN with 127 entries, so only one extra car
+// of each CUSTOM page was listed and the others showed "?" and no picture). The list's block (0x1000 bytes as loaded):
+// +4 the count, then six arrays of one value per entry [C: B3DataLists.cpp's methods; the traffic system's
+// VerifyAndLoadVehicleIDs 0x165DF0 and CB3CrashScore::HandleCrashRaceCar 0x3CD4D0 scan the ids of all 128 entries and
+// read +0xA08 (the crash value) at the same index; +0x808 / +0xC08 kept with their entry]. Every lookup of the game's is
+// by id (an index from GetVehicleIndexFromID is used at once, by CreateVehiclePathFromIndex), so the entries may be
+// moved as long as each moves whole and the ones a moment needs are there.
+struct VlistArray { std::uint32_t at, size; };
+inline constexpr VlistArray kVlistArrays[] = {{0x8, 4}, {0x208, 4}, {0x408, 8}, {0x808, 4}, {0xA08, 4}, {0xC08, 4}};
+constexpr std::uint32_t kVlistBytes = 0x1000u;
+// A loaded list's count (VLIST.BIN's +4), -1 when the file is not one
+inline int vlist_file_count(const std::vector<std::uint8_t>& b) {
+    if (b.size() < kVlistBytes) return -1;
+    const std::int32_t n = std::int32_t(std::uint32_t(b[4]) | std::uint32_t(b[5]) << 8 | std::uint32_t(b[6]) << 16 | std::uint32_t(b[7]) << 24);
+    return n > 0 && n <= kVehicleListMax ? int(n) : -1;
+}
+// GtIDDecompress: an id's name ("COMPCAR1"; gtid_compress's inverse, the padding dropped)
+inline std::string gtid_text(std::uint64_t v) {
+    char c[12];
+    for (int i = 11; i >= 0; --i) {
+        const unsigned d = unsigned(v % 40);
+        v /= 40;
+        c[i] = d == 0 ? ' ' : d == 1 ? '-' : d == 2 ? '/' : d < 13 ? char('0' + d - 3) : d < 39 ? char('A' + d - 13) : '_';
+    }
+    std::string s(c, 12);
+    const std::size_t e = s.find_last_not_of(' ');
+    return e == std::string::npos ? std::string() : s.substr(0, e + 1);
+}
+// GetClassFromID 0x251CB0: COMP 0 .. HEVY 6, TRAF 7, TSPC 8, anything else 9
+inline int vlist_class_of(std::uint64_t id) {
+    static const char* const k[] = {"COMP", "MSCL", "CUPE", "SPRT", "SUPR", "HSPC", "HEVY", "TRAF", "TSPC"};
+    const std::string s = gtid_text(id);
+    for (int i = 0; i < 9; ++i)
+        if (s.compare(0, 4, k[i]) == 0) return i;
+    return 9;
+}
+// One of the game's entries as the plan sees it
+struct VlistEntry {
+    std::uint64_t id = 0;
+    bool driveable = false;
+    bool race_car = false;   // one of the program's 67 race cars (CB3HardCodedVehicleList D_004CCF80: the rivals' pool)
+    bool traffic = false;    // one of its 40 traffic vehicles (D_004CDC00: the tracks' traffic)
+    int cls = 9;
+};
+// The game's entries to leave out (indices, at most `want`) so `want` more fit: never one whose id is in `needed` (the
+// cars a menu or the race has chosen: the choices' slots, SELECT CAR's own), a traffic vehicle or an entry that is not
+// driveable (the race's traffic). First the entries no race can have -- driveable, neither a race car nor a traffic
+// vehicle: a pack's additions (the report's TRAFCAR1..20) -- from the list's end; then, only for SELECT CAR's page
+// (`page`), the race cars of classes not in `keep` (the carousel's series on screen and beside it), from the end. A race
+// leaves out only the first kind (the rivals' picks and the game's other draws walk the race cars).
+inline std::vector<int> vlist_leave_out(const std::vector<VlistEntry>& game, int want, const std::vector<std::uint64_t>& needed,
+                                        const std::vector<int>& keep, bool page) {
+    std::vector<int> out;
+    auto usable = [&](const VlistEntry& e) {
+        return e.driveable && !e.traffic && std::find(needed.begin(), needed.end(), e.id) == needed.end();
+    };
+    for (int i = int(game.size()) - 1; i >= 0 && int(out.size()) < want; --i)
+        if (usable(game[std::size_t(i)]) && !game[std::size_t(i)].race_car) out.push_back(i);
+    if (page)
+        for (int i = int(game.size()) - 1; i >= 0 && int(out.size()) < want; --i) {
+            const VlistEntry& e = game[std::size_t(i)];
+            if (usable(e) && e.race_car && std::find(keep.begin(), keep.end(), e.cls) == keep.end()) out.push_back(i);
+        }
+    std::sort(out.begin(), out.end());
+    return out;
+}
 
 // The race car classes a donor may be of (GetClassFromID's prefixes 0..6) and their names on SELECT CAR
 inline bool extra_donor_class(const std::string& cls) {
@@ -720,14 +804,25 @@ inline std::vector<int> extra_series_cars(const std::vector<ExtraCar>& cars, int
         if (cars[i].code() == series) v.push_back(int(i));
     return v;
 }
-inline bool extra_series(int c) { return c >= kCustomSeries && c < kCustomSeries + 2 * (kExtraPagesMax + 1); }
-inline int extra_series_kind(int c) { return (c - kCustomSeries) % 2 ? kBetaSeries : kCustomSeries; }
-inline int extra_series_page(int c) { return (c - kCustomSeries) / 2; }
+// A series code's kind and page (extra_page_series' inverse; -1 for a code that is none)
+inline int extra_series_kind(int c) {
+    if (c < kCustomSeries || c > 127) return -1;
+    if ((c - kCustomSeries) % 2 == 0) return kCustomSeries;
+    if (c < kCustomOddFrom) return kBetaSeries;
+    return kCustomEvenPages + (c - kCustomOddFrom) / 2 < kCustomPagesMax ? kCustomSeries : -1;
+}
+inline int extra_series_page(int c) {
+    const int k = extra_series_kind(c);
+    if (k < 0) return -1;
+    if (k == kBetaSeries) return (c - kBetaSeries) / 2;
+    return (c - kCustomSeries) % 2 == 0 ? (c - kCustomSeries) / 2 : kCustomEvenPages + (c - kCustomOddFrom) / 2;
+}
+inline bool extra_series(int c) { return extra_series_kind(c) >= 0; }
 // SELECT CAR's extra series in order (CUSTOM's pages, then BETA's), only those with cars
 inline std::vector<int> extra_series_order(const std::vector<ExtraCar>& cars) {
     std::vector<int> v;
     for (int kind : {kCustomSeries, kBetaSeries})
-        for (int page = 0; page <= kExtraPagesMax; ++page) {
+        for (int page = 0; page < extra_pages_max(kind); ++page) {
             const int c = extra_page_series(kind, page);
             for (const ExtraCar& x : cars)
                 if (x.code() == c) { v.push_back(c); break; }

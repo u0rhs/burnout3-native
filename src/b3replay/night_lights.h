@@ -63,6 +63,11 @@ struct NightLook {
     // the spill's gain, fade start / end (m), dip (deg), lamp height above the ground (m), the hot core's inner / outer
     // half angle (deg) and gain; $B3_NIGHT_SPOT sets them in this order
     float spot[11] = {12.0f, 34.0f, 16.0f, 2.2f, 45.0f, 75.0f, 2.0f, 0.6f, 3.0f, 9.0f, 5.0f};   // 1.3.0: spill to 34 deg (owner: more spread)
+    // headbeam (HEADLIGHT BEAMS Shaped, remaster-features §53): the low beam's pattern in the lamp's own frame (degrees from
+    // the car's level axis; below is negative): the hotspot's centre, the cut-off's centre and softness, the hotspot's
+    // and the spread's half widths (sigma) across and up / down, their gains, falloff d0 (m), fade start / end (m), the
+    // stray share above the cut-off; $B3_BEAM_SHAPE sets them in this order
+    float beam[13] = {-1.0f, -0.3f, 2.4f, 7.0f, 2.2f, 26.0f, 6.5f, 6.5f, 2.8f, 28.0f, 70.0f, 110.0f, 0.2f};
     // how many cars get a projected beam: 8 (HIGH, ULTRA), 4 (MEDIUM), 0 = the ground quads (LOW, PS2 ORIGINAL);
     // pcsettings from the preset, $B3_NIGHT_LIGHTS wins
     int lights = 8;
@@ -79,6 +84,11 @@ struct NightLook {
     // and the fade scale with the lamp's height over the reference, 0.75..2)
     int street = -1;                                  // -1: from `lights`
     float street_shape[7] = {45.0f, 72.0f, 7.0f, 4.0f, 14.0f, 24.0f, 12.0f};   // (gain 2.2 -> 4.0: round 3, the pools were too faint)
+    // nightdist (§35.11): the low sky. The day sky's pale haze along the horizon read as cloud (pale and bright) and was
+    // lit by the moon: a grey veil behind the distant scenery and the backdrop's hills. The moonlit clouds fade in from
+    // the horizon to `low_sky[0]` (sin of the elevation), the original sky's share from low_sky[1] there to full;
+    // $B3_NIGHT_LOWSKY = "elevation, share" (0, 1: as before)
+    float low_sky[2] = {0.25f, 0.5f};
 };
 
 inline bool night_env_set() { const char* e = std::getenv("B3_NIGHT"); return e && *e; }
@@ -108,12 +118,14 @@ inline NightLook night_env() {
     read("B3_NIGHT_MOON", n.moonlight, 3);
     read("B3_NIGHT_STARS", &n.stars, 1);
     read("B3_NIGHT_SPOT", n.spot, 11);
+    read("B3_BEAM_SHAPE", n.beam, 13);   // headbeam
     read("B3_NIGHT_TUNNEL", n.tunnel, 6);
     read("B3_NIGHT_FIXTURE", n.fixture, 3);
     if (const char* l = std::getenv("B3_NIGHT_STREET"); l && *l) n.street = std::clamp(std::atoi(l), 0, 32);
     read("B3_NIGHT_STREET_SHAPE", n.street_shape, 7);
     read("B3_NIGHT_FLAT", &n.flat, 1);
     read("B3_NIGHT_LAMP_CORONA", n.lamp_corona, 3);
+    read("B3_NIGHT_LOWSKY", n.low_sky, 2);
     if (const char* l = std::getenv("B3_NIGHT_LIGHTS"); l && *l) n.lights = std::clamp(std::atoi(l), 0, 8);
     return n;
 }
@@ -358,10 +370,27 @@ void lamp_coronas(const Camera& cam, const float lamp_corona[3], const std::vect
 int draw_unit(const b3asset::DrawRange& d);
 void assign_units(const std::vector<std::array<float, 3>>& centres, NightLightSet& lights);
 // nightlights5: the far tier -- the lamps past the pools' reach (from 80 % of their cut, fading in where the pools
-// fade out, to 400 m), nearest first, at most `cap`, x `strength`; `from`: the distance from the eye their light can
-// start at (the shader tests them on farther pixels only)
+// fade out), nearest first, at most `cap`, x `strength`; `from`: the distance from the eye their light can start at
+// (the shader tests them on farther pixels only)
+// nightdist (§35.11): out to `reach` (FarReach: m from the eye, faded out from `fade` m; 400 / 300 before), each x its
+// unit's share (`unit_alpha` as lamp_coronas': a lamp's pool comes with its glow; null: every lamp); at the cap the
+// lamps fade out by the distance of the first one left out and by rank, as the pools do (none pops)
+// `budget`: the far tier's cost bound (FrameParams::Night::far_budget, screens of pixels shaded)
+struct FarReach { float reach = 700.0f, fade = 450.0f, budget = 2.0f; };
+// nightdist (§35.11): the other cars' headlight beams (View::night_lamps) out to kBeamFar m from the eye (150 before,
+// cut there), each x beam_fade: full to 70 % of kBeamFar, 0 at it, and at the cap (`cut`: the distance of the first car
+// left out, 1e9 none) from 0 at the cut up to full at 80 % of it, so no beam pops on or off as the cars move
+constexpr float kBeamFar = 250.0f;
+inline float beam_fade(float de, float cut) {
+    const auto smooth = [](float x) { x = std::clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };
+    const float far = 1.0f - smooth((de - 0.7f * kBeamFar) / (0.3f * kBeamFar));
+    const float at_cap = cut < 1e8f ? 1.0f - smooth((de - 0.8f * cut) / std::max(0.2f * cut, 1e-3f)) : 1.0f;
+    return far * at_cap;
+}
+FarReach far_reach_env();   // $B3_NIGHT_FAR = "reach m, fade start m, budget" (diagnostics; the defaults otherwise)
 int select_far_lamps(const std::vector<NightStreet>& lamps, const float eye[3], const float vp[16], float range, float ref_height, float cut,
-                     float strength, int cap, b3gfx::FrameParams::Night::Street* out, float* from);
+                     float strength, int cap, b3gfx::FrameParams::Night::FarStreet* out, float* from,
+                     const FarReach& reach = FarReach{}, const std::vector<float>* unit_alpha = nullptr);
 // nightlights2: the lights file's long lights near the camera (nearest first, at most `cap`), as the spot pass takes them
 int select_areas(const std::vector<NightStrip>& strips, const std::vector<NightRect>& rects, const float eye[3], const float vp[16], int cap,
                  b3gfx::FrameParams::Night::Area* out);

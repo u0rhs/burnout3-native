@@ -27,6 +27,10 @@ enum : std::uint32_t {
     kRowFlashes = 120, kRowHudColour, kRowBoostMode, kRowHudSize,   // accessibility (kRowHudSize = 123: textsize1)
     kRowGhost = 130,   // ghost1 (Time Attack ghosts)
     kRowSpeedrunTimer = 140, kRowInstantRestart,   // speedrun1
+    kRowPs2Output = 740,   // ps2out (issue #24: GRAPHICS > IMAGE, after DITHER)
+    kRowPs2TextureLod = 741,   // texlod (issue #24: GRAPHICS > IMAGE, after TEXTURE FILTERING)
+    kRowPs2ReflectionMap = 742,   // spheremap (issue #24: CAR > CAR LOOK, after REFLECTION RESOLUTION)
+    kRowTrafficDistance = 743,    // trafficfar (GRAPHICS > WORLD, after DRAW DISTANCE)
     kRowMirrorMode = 430, kRowCrashbreakerAll = 431, kRowCrashbreakerCars = 432,   // gameopts (GAME > GAMEPLAY; 430-439 are gameopts')
     // party1 (530-549)
     kRowPartyCrazyAi = 530, kRowPartyTukTuks = 531, kRowPartyMoonJump = 532, kRowPartyCrash, kRowPartyAiDriver, kRowPartyKamikaze,
@@ -64,6 +68,10 @@ enum : std::uint32_t {
     kRowTunnelLights = 374,   // nightfix (TUNNEL LIGHTS; GRAPHICS > LIGHTING, after SUN SHADOWS)
     kRowRoadArrows = 375,     // arrowglow (ROAD ARROWS AT NIGHT; GRAPHICS > LIGHTING, after MOON, with EXPERIMENTAL NIGHT)
     kRowWindowLight = 376,    // windowtint (WINDOW LIGHT COLOUR; after ROAD ARROWS AT NIGHT, with EXPERIMENTAL NIGHT)
+    kRowRoadReflections = 377,   // roadrefl (ROAD REFLECTIONS; GRAPHICS > WORLD, after ROAD SHINE)
+    kRowLampShadows = 378,       // nightshadow (LAMP SHADOWS; GRAPHICS > LIGHTING after PROP SHADOWS, with EXPERIMENTAL NIGHT)
+    kRowHeadlightBeams = 379,    // headbeam (HEADLIGHT BEAMS; after LAMP SHADOWS, with EXPERIMENTAL NIGHT)
+    kRowLampHaze = 386,          // lamphaze (LAMP HAZE; after HEADLIGHT BEAMS, with EXPERIMENTAL NIGHT; 380-382 are page.h's actions)
     kRowWeather = 650,        // weather (WEATHER; GRAPHICS > LIGHTING, after TUNNEL LIGHTS; 650-659 are weather's)
     kRowRainVolume = 651,     // weather (RAIN VOLUME: AUDIO, held back with WEATHER)
     kRowAdaptiveTriggers = 190, kRowAdaptiveStrength,   // pad1 (DualSense adaptive triggers; CONTROLS > FEEDBACK)
@@ -507,6 +515,9 @@ Content build_content(const Settings& s, const Env& env) {
         t.rows.push_back(choice(kRowFilter, "TEXTURE FILTERING",
                                 {"Point", "Bilinear (PS2)", "Trilinear", "Anisotropic 2x", "Anisotropic 4x", "Anisotropic 8x", "Anisotropic 16x"},
                                 std::size_t(s.filter), std::string("Sharpness of textures at an angle.") + kRestart));
+        t.rows.push_back(choice(kRowPs2TextureLod, "DISTANT TEXTURES", {"PC", "PS2"}, s.ps2_texture_lod ? 1 : 0,
+                                "PS2: the track's textures soften with distance as on the PS2, at the same distances whatever the "
+                                "resolution. PC: as sharp as the screen allows."));
         {   // effects2: the 3D picture at a share of the window (a weak GPU / handheld); the HUD and menus stay sharp
             std::vector<std::string> scales;
             for (int pct : kRenderScales) scales.push_back(std::to_string(pct) + "%");
@@ -520,6 +531,9 @@ Content build_content(const Settings& s, const Env& env) {
                                     "clean edges, for a small cost. Bilinear: softer, the cheapest."));
         }
         t.rows.push_back(toggle(kRowDither, "DITHER", s.dither, "A fine pattern that hides the steps in smooth gradients such as the sky."));
+        t.rows.push_back(choice(kRowPs2Output, "OUTPUT", {"PC", "PS2"}, s.ps2_output ? 1 : 0,
+                                "PS2: the picture as the PS2 sent it to the TV, in 15-bit colour with the game's own fine pattern, "
+                                "which changes every frame. PC: full colour."));
         if (env.graphics_api)   // d3d12 (Windows)
             t.rows.push_back(choice(kRowGraphicsApi, "GRAPHICS API", {"Auto", "Vulkan", "D3D12"}, std::size_t(std::clamp(s.graphics_api, 0, 2)),
                                     std::string("The graphics interface the game draws with. Auto uses Vulkan, and Direct3D 12 when no working "
@@ -569,9 +583,17 @@ Content build_content(const Settings& s, const Env& env) {
         t.rows.push_back(section(11, "WORLD"));
         t.rows.push_back(choice(kRowWholeTrack, "DRAW DISTANCE", {"PS2", "Whole track"}, s.whole_track ? 1 : 0,
                                 "Whole track: every part of the course drawn, no pop-in in the distance. PS2: the original's streamed set."));
+        t.rows.push_back(choice(kRowTrafficDistance, "TRAFFIC DISTANCE", {"Game", "Far"}, std::size_t(std::clamp(s.traffic_distance, 0, 1)),
+                                "Far: the traffic further down the road is drawn too, out to about 500 m, instead of appearing at 275 m. "
+                                "The picture only."));
         t.rows.push_back(toggle(kRowShadows, "CAR SHADOWS", s.shadows, "The shadows under the cars."));
         t.rows.push_back(toggle(kRowSkids, "SKID MARKS", s.skid_marks, "Tyre marks on the road."));
         t.rows.push_back(toggle(kRowSpecular, "ROAD SHINE", s.specular, "The road's specular highlight pass."));
+        t.rows.push_back(choice(kRowRoadReflections, "ROAD REFLECTIONS", {"Off", "Low", "High"},
+                                std::size_t(std::clamp(s.road_reflections, 0, 2)),
+                                "The road mirrors the cars, signs and lights around it: faintly when dry, strongly in the rain. "
+                                "At night the lights draw long streaks on the road. "
+                                "Low: a softer reflection for slower graphics cards. Drawn only."));
         t.rows.push_back(toggle(kRowSun, "SUN AND LENS FLARE", s.sun, "The sun's glow and its lens flare."));
         t.rows.push_back(toggle(kRowCoronas, "CAR AND TRAFFIC LIGHTS", s.coronas, "The glow of head, tail and traffic lights and the boost flame."));
         // night (remaster-features §17 / §18): GRAPHICS' last section, after WORLD
@@ -600,6 +622,19 @@ Content build_content(const Settings& s, const Env& env) {
                                 "None in tunnels and under bridges. Sharper with ANTI-ALIASING at 4x or more. Drawn only."));
         t.rows.push_back(toggle(kRowPropShadows, "PROP SHADOWS", s.prop_shadows,
                                 "With SUN SHADOWS: the lamp posts, signs, barriers and other roadside props cast shadows too. Drawn only."));
+        if (s.extra_night)   // nightshadow (remaster-features §51): the street lamps' shadows at night
+            t.rows.push_back(choice(kRowLampShadows, "LAMP SHADOWS", {"Off", "Low", "High"}, std::size_t(std::clamp(s.lamp_shadows, 0, 2)),
+                                    "At night the cars cast shadows in the pools of the street lamps above them, your own car first. "
+                                    "With PROP SHADOWS the lamp posts and signs too. "
+                                    "Low: fewer lamps and softer shadows for slower graphics cards. Drawn only."));
+        if (s.extra_night)   // headbeam (remaster-features §53): the headlights' beam shape at night
+            t.rows.push_back(choice(kRowHeadlightBeams, "HEADLIGHT BEAMS", {"Classic", "Shaped"}, std::size_t(std::clamp(s.headlight_beams, 0, 1)),
+                                    "Shaped: the headlights light the road as real low beams do, a wide fan with a bright spot far ahead and a soft "
+                                    "edge above, reaching further at speed. Classic: a round pool ahead of the car. Drawn only."));
+        if (s.extra_night)   // lamphaze (remaster-features §54): the air's glow round the street lamps at night
+            t.rows.push_back(choice(kRowLampHaze, "LAMP HAZE", {"Off", "Low", "High"}, std::size_t(std::clamp(s.lamp_haze, 0, 2)),
+                                    "At night the air glows softly round the street lamps, with cones of light under them in the rain. "
+                                    "Low: the nearest lamps only, for slower graphics cards. Drawn only."));
         // xboxglow: Xbox (remaster-features §35.5; its Xbox all lamps value was withdrawn)
         t.rows.push_back(choice(kRowTunnelLights, "TUNNEL LIGHTS", {"Game", "Glow", "Xbox"},
                                 std::size_t(std::clamp(s.tunnel_lights, 0, 2)),
@@ -719,6 +754,9 @@ Content build_content(const Settings& s, const Env& env) {
                                 "Every 2nd frame: the reflections are redrawn half as often, for slower graphics cards."));
         t.rows.push_back(choice(kRowReflectResolution, "REFLECTION RESOLUTION", {"Standard", "High"}, std::size_t(std::clamp(s.reflect_resolution, 0, 1)),
                                 "High: sharper reflections, drawn at twice the size. Standard: as the original."));
+        t.rows.push_back(choice(kRowPs2ReflectionMap, "REFLECTION MAP", {"PC", "PS2"}, s.ps2_reflection_map ? 1 : 0,
+                                "PS2: the reflections of the game's own pass are taken from a small round map, as on the PS2: "
+                                "softer and smoother over the body. PC: sharp."));
         // blinkers1 (tools/native/turn_signals.h): the racers' lights only
         t.rows.push_back(choice(kRowTurnSignals, "TURN SIGNALS", {"Off", "On"}, std::size_t(std::clamp(s.turn_signals, 0, 1)),
                                 "On: the other racers' indicators blink before a bend, on every track. "
@@ -1733,6 +1771,9 @@ bool apply_edit(Settings& s, const Edit& e) {
     case kRowRenderScale: if (v < std::size(kRenderScales)) s.render_scale = kRenderScales[v]; return true;   // effects2
     case kRowUpscaling: s.upscaling = v ? 1 : 0; return true;   // 1.1
     case kRowDither: s.dither = v != 0; return true;   // perf1
+    case kRowPs2Output: s.ps2_output = v != 0; return true;   // ps2out
+    case kRowPs2TextureLod: s.ps2_texture_lod = v != 0; return true;   // texlod
+    case kRowPs2ReflectionMap: s.ps2_reflection_map = v != 0; return true;   // spheremap
     case kRowGraphicsApi: if (v > 2) return false; s.graphics_api = int(v); return true;   // d3d12
     case kRowHd: s.hd_textures = v != 0; return true;
     case kRowXboxTextures: s.xbox_textures = v != 0; return true;   // xboximport
@@ -1749,6 +1790,7 @@ bool apply_edit(Settings& s, const Edit& e) {
     case kRowSun: s.sun = v != 0; return true;
     case kRowCoronas: s.coronas = v != 0; return true;
     case kRowWholeTrack: s.whole_track = v != 0; return true;
+    case kRowTrafficDistance: s.traffic_distance = int(std::min<std::size_t>(v, 1)); return true;   // trafficfar
     case kRowBlur: s.motion_blur = v != 0; return true;
     case kRowRadial: s.radial_blur = int(std::min<std::size_t>(v, 10)) * 10; return true;
     case kRowBloom: s.bloom = v != 0; return true;
@@ -1801,6 +1843,10 @@ bool apply_edit(Settings& s, const Edit& e) {
     case kRowTunnelLights: s.tunnel_lights = int(std::min<std::size_t>(v, 2)); return true;   // nightfix, xboxglow
     case kRowRoadArrows: s.road_arrows = v != 0 ? 1 : 0; return true;   // arrowglow
     case kRowWindowLight: s.window_light = int(std::min<std::size_t>(v, 4)); return true;   // windowtint
+    case kRowRoadReflections: s.road_reflections = int(std::min<std::size_t>(v, 2)); return true;   // roadrefl
+    case kRowLampShadows: s.lamp_shadows = int(std::min<std::size_t>(v, 2)); return true;   // nightshadow
+    case kRowHeadlightBeams: s.headlight_beams = int(std::min<std::size_t>(v, 1)); return true;   // headbeam
+    case kRowLampHaze: s.lamp_haze = int(std::min<std::size_t>(v, 2)); return true;   // lamphaze
     case kRowWeather: s.weather = v != 0 ? 1 : 0; return true;   // weather
     case kRowRainVolume: s.rain_volume = int(std::min<std::size_t>(v, 20)) * 10; return true;   // weather (a slider of 21 steps: 0..200 %)
     case kRowFps: s.fps_view = int(std::min<std::size_t>(v, 3)); return true;   // fpsoverlay2

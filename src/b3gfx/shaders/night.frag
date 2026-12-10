@@ -14,8 +14,8 @@ layout(set = 3, binding = 0) uniform NightUniforms {
     vec4 a;          // x: mode (0 world, 1 sky), y: saturation kept, z: the curve's gamma, w: its pivot
     vec4 tint;       // world multiplier rgb; w: the moonlit clouds' strength
     vec4 sky;        // the original sky's multiplier rgb; w: the stars' brightness (0: none)
-    vec4 zenith;     // rgb the night sky overhead
-    vec4 horizon;    // rgb at the horizon
+    vec4 zenith;     // rgb the night sky overhead; w (nightdist) the original sky's share at the horizon
+    vec4 horizon;    // rgb at the horizon; w (nightdist) the elevation (sin) by which the low sky is full (0: no fade)
     vec4 moon;       // xyz towards the moon; w: the disc's angular radius (0: no moon)
     vec4 moon_col;   // rgb the disc; w: the halo's strength
     vec4 eye;        // xyz the camera; w: (world, nightlights §17.2) the grade's share taken back in a tunnel on the
@@ -55,7 +55,11 @@ void main() {
     // the original sky (gradient, clouds, the backdrop's mountains and skylines), dimmed: its shapes stay readable
     float sat = (max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b)) / max(max(max(c.r, c.g), c.b), 1e-3);
     float cloud = (1.0 - smoothstep(0.08, 0.3, sat)) * smoothstep(0.08, 0.3, luma(c));   // white and bright: a cloud
-    col += c * sky.rgb;
+    // nightdist: near the horizon the day sky's pale haze (and the backdrop's snowy hills) read as cloud: the moonlit
+    // clouds fade in from the horizon, and the original sky's share is lower there, so the distance stays night
+    float low = horizon.w > 0.0 ? smoothstep(-0.02, horizon.w, up) : 1.0;
+    cloud *= low;
+    col += c * sky.rgb * (horizon.w > 0.0 ? mix(zenith.w, 1.0, low) : 1.0);
     // the moon: its angle from this ray, the halo (wide and soft), the clouds it lights
     float ang = 1e3, glow = 0.0;
     if (moon.w > 0.0) {

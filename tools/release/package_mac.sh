@@ -8,8 +8,9 @@
 #                            native_play  libb3render.so  libSDL3.0.dylib  b3modtool
 #                            (the launcher starts native_play from its own folder; native_play loads libb3render.so
 #                            from its own; SDL3 is found beside them through @rpath = @executable_path / @loader_path)
-#       Contents/Resources/  b3.icns  b3-icon.png  mod-catalogue.ini  b3_car_tools.zip (the Blender add-on, tools/blender/make_addon_zip.py)
-#                            README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt
+#       Contents/Resources/  b3.icns  b3-icon.png  mod-catalogue.ini
+#                            Blender add-on/ (b3_car_tools.zip, tools/blender/make_addon_zip.py, and README.txt)
+#                            README-TESTERS.txt  KNOWN-ISSUES.txt  VERSION.txt  WHATS-NEW.md (docs/release/notes-<version>.md)  WHATS-NEW/ (the earlier ones)
 #                            LICENSES/ (THIRD-PARTY-NOTICES.txt and the license texts: SDL3, stb_truetype, dr_libs,
 #                                       minimp3, stb_vorbis, Lua, libchdr with LZMA SDK / miniz / zstd)
 #       Contents/_CodeSignature/ (ad-hoc: codesign -s -, so Apple Silicon runs it; not notarized)
@@ -275,14 +276,27 @@ install -m 644 "$PORT/assets/icon/b3-icon.icns" "$R/b3.icns"
 [ -s "$R/b3.icns" ] || die "no assets/icon/b3-icon.icns"
 install -m 644 "$PORT/assets/b3-icon.png" "$R/b3-icon.png"   # the launcher's header (Contents/Resources: main.cpp's icon list)
 install -m 644 "$PORT/mods/catalogue.ini" "$R/mod-catalogue.ini"   # getmods: the GET MODS list shipped with the release
-python3 -I "$PORT/tools/blender/make_addon_zip.py" "$R/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"
+mkdir -p "$R/Blender add-on"   # (in a folder with its README: players unzipped the zip)
+python3 -I "$PORT/tools/blender/make_addon_zip.py" "$R/Blender add-on/b3_car_tools.zip" > /dev/null || die "make_addon_zip failed"
 cp -r "$PORT/lights" "$R/lights"   # nightlights2: the port's night lights files (Contents/Resources/lights: the renderer looks there)
-chmod 644 "$R/b3_car_tools.zip"
+chmod 644 "$R/Blender add-on/b3_car_tools.zip"
 
 # ---- the texts: @VERSION@ / @SDL_VERSION@ / @MACOS_MIN@ filled in ----
 text() { sed -e "s/@VERSION@/$VER/g" -e "s/@SDL_VERSION@/${SDLV:-3}/g" -e "s/@MACOS_MIN@/$MIN/g" "$1" > "$2"; }
 text "$HERE/README-TESTERS-mac.txt" "$R/README-TESTERS.txt"
 text "$HERE/KNOWN-ISSUES.txt" "$R/KNOWN-ISSUES.txt.in"
+text "$HERE/README-blender-addon.txt" "$R/Blender add-on/README.txt"
+# whatsnew: this version's release notes, read by the launcher's WHAT'S NEW page (none: it links GitHub's releases)
+if [ -f "$PORT/docs/release/notes-$BASE.md" ]; then cp "$PORT/docs/release/notes-$BASE.md" "$R/WHATS-NEW.md"; chmod 644 "$R/WHATS-NEW.md"
+else echo "package_mac: WARNING: no docs/release/notes-$BASE.md: the package has no WHATS-NEW.md" >&2; fi
+# whatsnew2: the earlier releases' notes (every docs/release/notes-<version>.md before this version), shown below this
+# version's on WHAT'S NEW, newest first
+mkdir -p "$R/WHATS-NEW"
+for n in "$PORT"/docs/release/notes-*.md; do
+    v=$(basename "$n" .md); v=${v#notes-}
+    [ "$v" != "$BASE" ] && [ "$(printf '%s\n%s\n' "$v" "$BASE" | sort -V | head -1)" = "$v" ] || continue
+    cp "$n" "$R/WHATS-NEW/"; chmod 644 "$R/WHATS-NEW/$(basename "$n")"
+done
 PLAT='- Mac and Linux builds (Windows only for now).'
 grep -qxF -- "$PLAT" "$R/KNOWN-ISSUES.txt.in" || die "KNOWN-ISSUES.txt: its 'Not in this build' platform line changed: update package_mac.sh"
 # this package: the platform line goes (a Mac build is what it is); the Mac's own notes before "Not in this build"

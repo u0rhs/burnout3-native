@@ -21,6 +21,11 @@ layout(set = 1, binding = 0) uniform CarVertexUniforms {
     vec4 full;      // VU1 1011
     mat4 zone[8];   // RenderDeformedObject's zone matrices (part space, column-major; VU1 974 + 4 k)
     vec4 deform;    // x: zone count (VU1 1013.z; 0 = RenderObject, no deformation)
+    // spheremap (issue #24): the env pass's view basis [C car-shading.md §2: 971..973, Z = normalise(camera - part), X =
+    // normalise(up x Z), Y = Z x X, world axes]; sph_z.w 1: v_envst is the program's sphere-map s / t
+    vec4 sph_x;
+    vec4 sph_y;
+    vec4 sph_z;
 };
 
 layout(location = 0) out vec2 v_uv;
@@ -30,7 +35,8 @@ layout(location = 3) out float v_w;
 layout(location = 4) out vec3 v_nrm;      // world normal (not normalised), enhanced reflections (car.frag)
 layout(location = 5) out vec3 v_view;     // world eye -> point, enhanced reflections
 layout(location = 6) out vec3 v_part;     // weather (§38): the point in part space (the rain's beads stay on the body)
-layout(location = 7) out vec3 v_pnrm;     // weather: the part-space normal (which plane the beads lie in)
+layout(location = 7) out vec3 v_pnrm;
+layout(location = 8) out vec2 v_envst;    // spheremap: the env pass's sphere-map s / t (STQ: perspective-correct)     // weather: the part-space normal (which plane the beads lie in)
 
 // FTOI0 (truncation), then the low 8 bits: the program does not clamp, the GIF RGBAQ fields keep 8 bits [C §4.2].
 float gs_byte(float x) { return float(int(clamp(x, -2147483648.0, 2147483520.0)) & 0xFF); }
@@ -70,6 +76,12 @@ void main() {
     // Env pass [C 0x12F..0x1B2]: d = p - eye, r = d - 2 (n.d) n (raw n); the sphere-map basis only parametrises r.
     vec3 d = wpos.xyz - eye.xyz;
     v_refl = d - 2.0 * dot(n, d) * n;
+    v_envst = vec2(0.0);
+    if (sph_z.w > 0.5) {   // [C 0x12F..0x1B2] rv = the rows . r, m = (rv.x, rv.y, rv.z + |d|), (s, t) = rv.xy / (2 |m|) + 0.5
+        vec3 rv = vec3(-dot(sph_x.xyz, v_refl), -dot(sph_y.xyz, v_refl), dot(sph_z.xyz, v_refl));
+        vec3 m = vec3(rv.xy, rv.z + length(d));
+        v_envst = rv.xy / (2.0 * max(length(m), 1e-12)) + 0.5;
+    }
     v_nrm = n;
     v_view = d;
     v_part = pos;

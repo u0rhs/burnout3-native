@@ -403,7 +403,8 @@ struct RenderSink : b3audio::AudioSink {
     bool loading = false;             // the loading screen is up (set per VBlank): its sound counted apart
     std::uint64_t load_frames = 0, load_audible = 0;
     int load_peak = 0;
-    int last_peak = 0;                // the peak of the frames since the last VBlank hook (fast_load.h: a quiet VBlank)
+    int last_peak = 0;                // the peak of this VBlank's own frames (fast_load.h: a quiet VBlank)
+    void vblank_frames() override { last_peak = 0; }   // spu2thread: a VBlank's pushes may begin with the previous one's
     void push(const std::int16_t* lr, std::size_t n) override {
         frames += n;
         if (loading) load_frames += n;
@@ -414,16 +415,33 @@ struct RenderSink : b3audio::AudioSink {
             last_peak = std::max(last_peak, std::max(a, b));
             if (loading) load_peak = std::max(load_peak, std::max(a, b));
         }
-        if (fn)
-            if (const std::int16_t* out = gate.apply(lr, n)) fn(out, n);
+        const std::int16_t* out = fn || dev_raw ? gate.apply(lr, n) : nullptr;   // (the gate's state only with a device, as before)
+        if (fn && out) fn(out, n);
+        if (out && dev_raw) std::fwrite(out, 4, n, dev_raw);
+        if (out) dev_frames += n;
         if (wav) std::fwrite(lr, 4, n, wav);
+    }
+    // spu2thread (checks): B3NATIVE_AUDIO_DEVICE_RAW=<file> the frames as the device gets them (after FAST LOADING's
+    // gate), B3NATIVE_AUDIO_PUSH_LOG=<file> per VBlank the frames it got ("<VBlank> <frames>"): tools/native/audio_sim's
+    // AUDIO_SIM_PUSHES replays that schedule
+    std::FILE* dev_raw = [] { const char* e = std::getenv("B3NATIVE_AUDIO_DEVICE_RAW"); return e && *e ? std::fopen(e, "wb") : nullptr; }();
+    std::FILE* push_log = [] { const char* e = std::getenv("B3NATIVE_AUDIO_PUSH_LOG"); return e && *e ? std::fopen(e, "w") : nullptr; }();
+    std::uint64_t dev_frames = 0;
+    void log_vblank(std::uint64_t v) {
+        if (push_log) std::fprintf(push_log, "%llu %llu\n", static_cast<unsigned long long>(v), static_cast<unsigned long long>(dev_frames));
+        dev_frames = 0;
     }
     // B3NATIVE_AUDIO_RAW=<file>: the mix as raw s16 stereo 48 kHz (a check of the music without a sound device:
     // ffmpeg -f s16le -ar 48000 -ac 2 -i <file> out.wav)
     std::FILE* wav = [] { const char* e = std::getenv("B3NATIVE_AUDIO_RAW"); return e && *e ? std::fopen(e, "wb") : nullptr; }();
-    ~RenderSink() { if (wav) std::fclose(wav); }
+    ~RenderSink() {
+        if (wav) std::fclose(wav);
+        if (dev_raw) std::fclose(dev_raw);
+        if (push_log) std::fclose(push_log);
+    }
 };
 
+bool g_pace_for_output = false;   // spu2thread: the run is paced (set_output_current_hook)
 std::string g_voice_code;   // 1.3.0 VOICES: the voices' language this run ("": English; training_voice.h)
 bool g_training_pictures = false;   // ... the imported training pictures in use (the replay's "training_pictures")
 std::string g_dj_banks;             // ... the DJ banks redirected (platform::disc::dj_banks; the replay's "dj_banks")
@@ -1756,6 +1774,13 @@ int main(int argc, char** argv) {
         RenderSink sink;
         sink.fn = audio ? r.audio_push : nullptr;
         b3native::platform::install_rwa_iop(&sink);
+        // spu2thread: the frames of a VBlank FAST LOADING's quiet test reads (a paced loading screen or hidden AUTOSAVE
+        // page: fast_load.h, the custom song's hold) reach the host that VBlank; else they may come one VBlank later
+        g_pace_for_output = pace;
+        b3native::platform::set_output_current_hook([] {
+            const std::uint32_t page = b3host::load<std::uint32_t>(b3native::kMenuCurrentPage);
+            return g_pace_for_output && (b3native::loading_page_up(page) || b3native::autosave_page_up(page));
+        });
         b3host::BackendScope scope(*nb);
         nb->set_stack_pointer(kStackTop);
         std::unique_ptr<b3native::NativeFallback> fallback;   // nofallback1: only in a NATIVE_FALLBACK=1 build
@@ -3309,6 +3334,7 @@ int main(int argc, char** argv) {
             // (this VBlank's mix: the platform's RW Audio hook ran before this one)
             const bool quiet = sink.last_peak < b3native::kQuietPeak;
             sink.last_peak = 0;
+            sink.log_vblank(v);
             // autosave1 (save_screens.h): the AUTOSAVE page is up and SAVE SCREENS is Hide: the display holds the page before
             // it (hold_probe) and a paced run goes through it as through a fast load (whatever FAST LOADING says)
             const bool hide_wanted = save_screens_arg >= 0 ? save_screens_arg != 0 : r.hide_save_screens && r.hide_save_screens() != 0;

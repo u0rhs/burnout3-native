@@ -232,12 +232,13 @@ mouse:
 | **Saves** | Your save files: which one the game uses, export, and importing PS2 saves (section 6). |
 | **Settings** | The same settings as the game's own SETTINGS page, in the same tabs, saved to the same file; the controls, the music folder and the HD pack have a row that opens their own launcher page. The last tab, **LAUNCHER**, holds the launcher's own: **OPEN THE LAUNCHER AT START**, **CHECK FOR UPDATES** (see below), **Add to Steam** and **Reset all settings**. |
 | **Controllers** | Two tabs: **TEST**, your connected controllers live, with a button test and a rumble test; **BINDINGS**, the keys and buttons for each player, which you can change (section 5). |
-| **HD Textures** | Choose an HD texture pack. Packs made for PCSX2 work as they are (their `.dds` and `.png` files): choose the pack's `SLUS-21050` folder, its `replacements` folder, or the folder above it. It is used from the next start. A pack that offers several versions of one texture in separate folders (colour options) uses the first in name order: copy the ones you want into a folder of their own, as for PCSX2. Packs of `.png` (or BC7 `.dds`) files take about four times the graphics memory of the usual compressed ones: HD TEXTURE MEMORY (Settings > GRAPHICS > TEXTURES) packs them when they load on a graphics card with less than 6 GB of its own memory (Auto), always (Compressed), or never (Full quality). In the game, F4 switches the pack off and on at once, to compare. **Import Xbox textures...** builds a pack on your PC from your own Xbox disc image of the game (`.iso` or `.xiso`), for players who want to use their Xbox disc. It is a small improvement: some building fronts, signs and car paint are somewhat sharper, in the PS2 colours; an HD texture pack looks far better. It takes about a minute and about 90 MB, and nothing is downloaded. Your own HD pack and the mods' textures come first; XBOX TEXTURES (Settings > GRAPHICS > TEXTURES) turns the import off, F4 switches it with the rest, and **Remove** deletes it. The game keeps the pack's textures as it converted them (`cache/hd/` in your data folder, up to 2 GB), so a car or truck seen before appears without a stutter and later races load faster; the page shows its size, and **Clear cache** empties it. |
+| **HD Textures** | Choose an HD texture pack. **Download and install** gets Panda_Venom's Burnout 3: Takedown USA HD Remaster for you from GitHub: about 950 MB to download and 2.4 GB on the disk. The download is checked against the SHA-256 the port checked before anything is unpacked, installed into `hd-pack/SLUS-21050` in your data folder (**Change folder...** picks another place), and chosen as your pack, as choosing its folder by hand does. A download that stops (no connection, **Cancel**, the launcher closed) continues where it stopped the next time; **Delete partial download** throws it away. With a pack already installed or chosen, **Download again...** asks first. The creator's post and Ko-fi page are linked below it, and you can still download the pack yourself and choose its folder. Packs made for PCSX2 work as they are (their `.dds` and `.png` files): choose the pack's `SLUS-21050` folder, its `replacements` folder, or the folder above it. It is used from the next start. A pack that offers several versions of one texture in separate folders (colour options) uses the first in name order: copy the ones you want into a folder of their own, as for PCSX2. Packs of `.png` (or BC7 `.dds`) files take about four times the graphics memory of the usual compressed ones: HD TEXTURE MEMORY (Settings > GRAPHICS > TEXTURES) packs them when they load on a graphics card with less than 6 GB of its own memory (Auto), always (Compressed), or never (Full quality). In the game, F4 switches the pack off and on at once, to compare. **Import Xbox textures...** builds a pack on your PC from your own Xbox disc image of the game (`.iso` or `.xiso`), for players who want to use their Xbox disc. It is a small improvement: some building fronts, signs and car paint are somewhat sharper, in the PS2 colours; an HD texture pack looks far better. It takes about a minute and about 90 MB, and nothing is downloaded. Your own HD pack and the mods' textures come first; XBOX TEXTURES (Settings > GRAPHICS > TEXTURES) turns the import off, F4 switches it with the rest, and **Remove** deletes it. The game keeps the pack's textures as it converted them (`cache/hd/` in your data folder, up to 2 GB), so a car or truck seen before appears without a stutter and later races load faster; the page shows its size, and **Clear cache** empties it. |
 | **Music** | Your own music on the game's radio (section 7). |
 | **Mods** | Install mods, turn them on or off, and set their order (section 8). |
 | **Stats** | Each profile's stats as the game saved them, and 13 achievements worked out from them. |
 | **Showroom** | Every player car on your disc in 3D on a turntable, with the game's names. Drag or use the right stick to turn it, the mouse wheel to come nearer or go back, and left / right for the next car. The series row above it groups the cars as SELECT CAR does, your custom cars in the same pages of 19 (CUSTOM, CUSTOM 2, ...). The cars use the same HD textures as the game: your HD pack when HD TEXTURES is on, and the textures of the mods you have turned on. |
 | **Replays** | Sessions you recorded (turn on **RECORD REPLAYS** first: section 7). Play one back, exactly as it was played, or delete it. |
+| **What's new** | The release notes of your version, then the earlier releases' notes, newest first. When an update is out, its notes (from its release page on GitHub, shown as plain text) come first, with the update's buttons. After an update, a dot beside **What's new** in the list of pages shows there is something new, until you open the page. |
 | **Credits** | Who made the port, and the people and projects it builds on. It also shows your version and whether it is up to date. |
 
 ### Update check
@@ -252,6 +253,8 @@ version's name and two buttons:
   **Restart now** then starts the new version. On a Mac it opens the checked disk image: drag the app to Applications
   as the first time. If the download or its signature does not check out, nothing is installed.
 - **Release page** opens the release in your browser, to download it yourself.
+
+The **What's new** page shows what the new version changes before you install it.
 
 Your settings and saves stay where they are, in your user data folder (in portable mode the `appdata` folder beside
 the launcher, which an update never touches). **Undo the last update** on the Settings page's LAUNCHER tab
@@ -562,7 +565,7 @@ Inside it:
 | `pc_settings.ini` | the port's settings |
 | `controls.ini` | your key and button bindings |
 | `car_look.ini` | only if you tuned the car reflection look with DEVELOPER MODS on (docs/car-look.md) |
-| `launcher.ini` | the launcher's choices (your game data, the save folder if you chose one, the update check and its last answer) |
+| `launcher.ini` | the launcher's choices (your game data, the save folder if you chose one, where the HD pack is installed if you changed it, the update check and its last answer, the version it last opened as) |
 | `run_state.ini` | whether the last runs ended cleanly (after two in a row that did not, the game starts in safe mode) |
 | `logs/` | a log and a controls recording for each of your last 10 runs |
 | `screenshots/` | the pictures F12 takes |
@@ -574,8 +577,8 @@ Inside it:
 | `mods.ini` | which mods are on, and their order |
 | `updates/` | an update's download while the launcher checks and installs it |
 
-`portable-move.ini` appears after a portable mode move (it names the old copy kept), `xbox-textures/` after an Xbox
-texture import, `languages/` after IMPORT LANGUAGES, and `warm_cache.txt` once an HD pack has been used.
+`portable-move.ini` appears after a portable mode move (it names the old copy kept), `hd-pack/` after the HD Textures
+page's Download and install, `xbox-textures/` after an Xbox texture import, `languages/` after IMPORT LANGUAGES, and `warm_cache.txt` once an HD pack has been used.
 
 ### Portable mode (a USB stick)
 
@@ -1133,7 +1136,9 @@ the game's. Before anything is written the launcher shows what the pack has, by 
 versions of the game's cars, new paint), each group switched on or off; files your disc already has, cut cars you
 already have in the BETA series and cars imported before are left out, and the launcher says so. Cut cars of the BETA
 series go into BETA. A pack's handling and camera changes are not used. Packs are listed one line each, with
-**Remove**. CUSTOM shows 19 cars a page (CUSTOM, CUSTOM 2, ...: press Right for the next page), up to 200 cars (11 pages).
+**Remove**. CUSTOM shows 19 cars a page (CUSTOM, CUSTOM 2, ...: press Right for the next page), up to 2000 cars (106 pages).
+If your game data has more vehicles installed than the disc (a community pack's vehicle list), the custom cars make
+room for themselves while they are shown or raced (Game Data says how full the game's list is).
 
 ### Prototype cars (the BETA series)
 
@@ -1273,6 +1278,12 @@ sends nothing else; **Online list: Off** on that page stops it (the list that ca
 4. If you use several mods, order them with **Move up / Move down**. When two mods change the same file, the one
    higher in the list wins, and the page shows these conflicts.
 5. Start the game. The changes apply from the next start.
+
+**Removing a mod:** press **Uninstall** on its card on the **Mods** page (any mod, however it was installed), or on
+its card on **Get Mods**. The launcher asks first, then deletes the mod's folder from the mods folder and drops it from
+the list. Only that folder is deleted, nothing outside the mods folder. To turn a mod off but keep it, use **Turn off**
+instead. Quit the game before uninstalling: while it runs, the launcher refuses, and on Windows a mod whose files are
+in use cannot be deleted (it is then left as it was).
 
 **Mods that contain code.** Some mods carry a program library ("Contains code" on their card). When you turn one on,
 the launcher asks: **"Allow this mod's code to run?"** Such code runs as a program on your PC with your user's rights,

@@ -6,9 +6,12 @@ namespace b3native::vu0aot {
 namespace {
 constexpr std::uint64_t kMaxPairs = 4096u * 64u;   // Vu0Unit::call's limit
 [[noreturn]] void cycle_limit() { b3host::fatal("vu0 aot: cycle limit"); }
-// 004787D0: 452 pairs, 248 flag pushes (48 kept), flag-slot commits at 55 pairs, VI history at 97 pairs
-bool run_004787D0(Core& c, std::uint32_t* data, std::uint32_t entry) {
+// 004787D0: 452 pairs, 248 flag pushes (48 kept), flag-slot commits at 55 pairs, VI history at 97 pairs; fast form: 24 entries, 133 operand clamps skipped
+const RegMask kMasks_004787D0[452] = {{0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDF0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDE0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFFu, 0x03F7FDC0u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFDu, 0x03F7FD80u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFDu, 0x03F7FD80u, 0x7FFBu, 0x7FFAu}, {0x03F7FDFDu, 0x03F7FD80u, 0x7FFBu, 0x7BFAu}, {0x03F7FDEDu, 0x03F7F980u, 0x7FFBu, 0x73FAu}, {0x03F7FDCDu, 0x03F7F180u, 0x7FFBu, 0x63FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7E180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7C180u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7C100u, 0x7FFBu, 0x43FAu}, {0x03F7FD89u, 0x03F7C100u, 0x7FFBu, 0x43FAu}, {0x03F7F589u, 0x03F7C100u, 0x7FFBu, 0x43FAu}, {0x03F7E589u, 0x03F7C100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F74100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F70100u, 0x7FFBu, 0x43FAu}, {0x03F7E509u, 0x03F70100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F70100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F70100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F70100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F60100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F60100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03F60100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03B60100u, 0x7FFBu, 0x43EAu}, {0x03F7E509u, 0x03360100u, 0x7FFBu, 0x43EAu}, {0x03F7E109u, 0x03360100u, 0x7FFBu, 0x43EAu}, {0x03F7E108u, 0x03340100u, 0x7FFBu, 0x43CAu}, {0x03F76108u, 0x03340100u, 0x7FFBu, 0x438Au}, {0x03F72108u, 0x02340100u, 0x7FFBu, 0x438Au}, {0x03F72108u, 0x02340100u, 0x7FFBu, 0x438Au}, {0x03F62108u, 0x02340100u, 0x7FFBu, 0x438Au}, {0x03F62108u, 0x00340100u, 0x7FDBu, 0x038Au}, {0x03F40108u, 0x00340100u, 0x7FDBu, 0x038Au}, {0x03F40108u, 0x00140100u, 0x7FDBu, 0x038Au}, {0x03B40108u, 0x00140100u, 0x7FDBu, 0x038Au}, {0x03340108u, 0x00040100u, 0x7FDBu, 0x038Au}, {0x03340108u, 0x00040100u, 0x7FDBu, 0x030Au}, {0x03140008u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03140008u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03140008u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03140008u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03100000u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03100000u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03100000u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03100000u, 0x00000000u, 0x7FDBu, 0x030Au}, {0x03100000u, 0x00000000u, 0x7FDBu, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FD3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FD3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x7FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2FC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2BC3u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2383u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2303u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2303u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2303u, 0x0302u}, {0x03100000u, 0x00000000u, 0x2303u, 0x0302u}, {0x03000000u, 0x00000000u, 0x2303u, 0x0302u}, {0x00000000u, 0x00000000u, 0x2303u, 0x0302u}, {0x00000000u, 0x00000000u, 0x2303u, 0x0302u}, {0x00000000u, 0x00000000u, 0x2303u, 0x0302u}, {0x00000000u, 0x00000000u, 0x0303u, 0x0202u}, {0x00000000u, 0x00000000u, 0x0203u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8FAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF8DAu, 0x030Bu, 0x030Au}, {0x03FFF8FFu, 0x037FF85Au, 0x030Bu, 0x030Au}, {0x037FF8FFu, 0x037FF81Au, 0x030Bu, 0x030Au}, {0x037FF8FFu, 0x037FF81Au, 0x030Bu, 0x030Au}, {0x037FF8FFu, 0x037FF81Au, 0x030Bu, 0x030Au}, {0x037FF8FFu, 0x037FF80Au, 0x030Bu, 0x030Au}, {0x037FF87Fu, 0x037FE80Au, 0x030Bu, 0x030Au}, {0x037FF87Fu, 0x037F680Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F600Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F600Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F600Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F400Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F400Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F000Au, 0x030Bu, 0x0302u}, {0x037FF81Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037FF01Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F501Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F401Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037F0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037E0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x037A0008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x03780008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x03700008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x03700008u, 0x030Bu, 0x0302u}, {0x037F001Fu, 0x03700008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03600008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x037E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x035E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x035E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x034E001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x034C001Du, 0x03400008u, 0x030Bu, 0x0302u}, {0x0348001Du, 0x03000008u, 0x030Bu, 0x0302u}, {0x0340001Du, 0x03000000u, 0x030Bu, 0x0302u}, {0x03400019u, 0x03000000u, 0x030Bu, 0x0202u}, {0x01400009u, 0x01000000u, 0x0203u, 0x0002u}, {0x01000009u, 0x01000000u, 0x0203u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFF0Au, 0x030Du, 0x030Cu}, {0x00FFFF1Fu, 0x007FFB0Au, 0x030Du, 0x030Cu}, {0x007FFF1Fu, 0x007FFB0Au, 0x030Du, 0x030Cu}, {0x007FFF1Fu, 0x007FFB0Au, 0x030Du, 0x030Cu}, {0x007FFF1Fu, 0x007FFB0Au, 0x030Du, 0x030Cu}, {0x007FFB1Fu, 0x007FEB0Au, 0x030Du, 0x030Cu}, {0x007FFB1Fu, 0x007F6B0Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F630Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F630Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F630Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F430Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F430Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F030Au, 0x030Du, 0x0304u}, {0x007FFB1Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007FF31Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F531Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F431Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007F0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007E0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x007A0308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x00780308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x00700308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x00700308u, 0x030Du, 0x0304u}, {0x007F031Fu, 0x00700308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00600308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x007E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x005E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x005E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x004E031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x004C031Du, 0x00400308u, 0x030Du, 0x0304u}, {0x0048031Du, 0x00000308u, 0x030Du, 0x0304u}, {0x0040031Du, 0x00000300u, 0x030Du, 0x0304u}, {0x00400319u, 0x00000300u, 0x030Du, 0x0204u}, {0x00400109u, 0x00000100u, 0x0205u, 0x0004u}, {0x00000109u, 0x00000100u, 0x0205u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0005u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0005u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x000007FBu, 0x000007C0u, 0x0C7Fu, 0x0C7Eu}, {0x000007EBu, 0x000007C0u, 0x0C7Fu, 0x0C7Au}, {0x000007C9u, 0x000007C0u, 0x0C7Fu, 0x0C72u}, {0x000007C9u, 0x000007C0u, 0x0C7Fu, 0x0C62u}, {0x000007C9u, 0x000007C0u, 0x0C7Fu, 0x0C42u}, {0x000007C9u, 0x000005C0u, 0x0C7Fu, 0x0C02u}, {0x000007C1u, 0x000001C0u, 0x0C7Fu, 0x0C02u}, {0x000007C1u, 0x000001C0u, 0x0C7Fu, 0x0C02u}, {0x000007C1u, 0x000001C0u, 0x0C7Fu, 0x0C02u}, {0x000007C1u, 0x000001C0u, 0x0C7Fu, 0x0C02u}, {0x000007C1u, 0x00000140u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Fu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x000001C1u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x00000141u, 0x00000040u, 0x0C7Bu, 0x0C02u}, {0x00000041u, 0x00000000u, 0x0C7Bu, 0x0C02u}, {0x00000041u, 0x00000000u, 0x0C6Bu, 0x0402u}, {0x00000041u, 0x00000000u, 0x0C63u, 0x0402u}, {0x00000041u, 0x00000000u, 0x0463u, 0x0402u}, {0x00000041u, 0x00000000u, 0x0463u, 0x0402u}, {0x00000041u, 0x00000000u, 0x0463u, 0x0402u}, {0x00000041u, 0x00000000u, 0x0463u, 0x0402u}, {0x00000000u, 0x00000000u, 0x0463u, 0x0402u}, {0x00000000u, 0x00000000u, 0x0443u, 0x0402u}, {0x00000000u, 0x00000000u, 0x0443u, 0x0402u}, {0x00000000u, 0x00000000u, 0x0403u, 0x0402u}, {0x00000000u, 0x00000000u, 0x0403u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00007FFFu, 0x00001E00u, 0x007Fu, 0x007Eu}, {0x00000000u, 0x00000000u, 0x0023u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0003u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00007FFFu, 0x00001FFCu, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FFCu, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FECu, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FECu, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FE4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001FC4u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001F84u, 0x607Fu, 0x607Eu}, {0x00007FFFu, 0x00001F04u, 0x607Fu, 0x607Eu}, {0x0000000Eu, 0x00000004u, 0x6003u, 0x6002u}, {0x0000000Cu, 0x00000004u, 0x6003u, 0x6002u}, {0x0000000Cu, 0x00000004u, 0x6003u, 0x6002u}, {0x00000000u, 0x00000000u, 0x6003u, 0x6002u}, {0x00000000u, 0x00000000u, 0x6001u, 0x6000u}, {0x00000000u, 0x00000000u, 0x4001u, 0x4000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x03FC03FFu, 0x03FC03FCu, 0xF1FBu, 0xF1FAu}, {0x03FC03FFu, 0x03FC03FCu, 0xF1FBu, 0xF1FAu}, {0x03FC03FFu, 0x03FC03FCu, 0xF1FBu, 0xF1FAu}, {0x03FC03FFu, 0x03F803F8u, 0xF1FBu, 0xF1FAu}, {0x03FC03FFu, 0x03F803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FFu, 0x03F803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FFu, 0x03F803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FFu, 0x03F803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FFu, 0x03D803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D803F8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D803D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D803D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71FAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x03FC03FBu, 0x03D003D8u, 0xF1FBu, 0x71DAu}, {0x01CC00B3u, 0x01C00000u, 0x60F3u, 0x60C2u}, {0x01CC0093u, 0x01C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x01CC0011u, 0x00C00000u, 0x60E3u, 0x60C2u}, {0x00CC0011u, 0x00400000u, 0x60E3u, 0x60C2u}, {0x00CC0011u, 0x00400000u, 0x60E3u, 0x60C2u}, {0x00CC0011u, 0x00400000u, 0x60E3u, 0x60C2u}, {0x00CC0011u, 0x00400000u, 0x60E3u, 0x60C2u}, {0x00CC0001u, 0x00400000u, 0x60E3u, 0x60C2u}, {0x004C0001u, 0x00000000u, 0x60E3u, 0x60C2u}, {0x004C0001u, 0x00000000u, 0x60E3u, 0x60C2u}, {0x004C0001u, 0x00000000u, 0x60E3u, 0x60C2u}, {0x004C0001u, 0x00000000u, 0x60E3u, 0x60C2u}, {0x000C0001u, 0x00000000u, 0x60E3u, 0x60C2u}, {0x000C0001u, 0x00000000u, 0x60C3u, 0x60C2u}, {0x000C0001u, 0x00000000u, 0x60C3u, 0x6042u}, {0x00080001u, 0x00000000u, 0x60C3u, 0x6042u}, {0x00000000u, 0x00000000u, 0x60C3u, 0x6042u}, {0x00000000u, 0x00000000u, 0x60C3u, 0x6002u}, {0x00000000u, 0x00000000u, 0x6081u, 0x6000u}, {0x00000000u, 0x00000000u, 0x4081u, 0x4000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x0000000Eu, 0x0000000Eu, 0x2041u, 0x0040u}, {0x0000000Cu, 0x0000000Cu, 0x2041u, 0x0040u}, {0x00000008u, 0x00000008u, 0x2041u, 0x0040u}, {0x00000000u, 0x00000000u, 0x2041u, 0x0040u}, {0x00000000u, 0x00000000u, 0x0040u, 0x0040u}, {0x0000000Eu, 0x0000000Eu, 0x0040u, 0x0040u}, {0x0000000Cu, 0x0000000Cu, 0x0040u, 0x0040u}, {0x00000008u, 0x00000008u, 0x0040u, 0x0040u}, {0x00000000u, 0x00000000u, 0x0040u, 0x0040u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000002u, 0x00000002u, 0x0040u, 0x0040u}, {0x00000000u, 0x00000000u, 0x0040u, 0x0040u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}};
+bool run_004787D0_safe(Core& c, std::uint32_t* data, std::uint32_t entry) {
     Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
     const std::uint64_t fb = rt.flag_commits; (void)fb;
     bool bp = false, ending = false;
     (void)bp; (void)ending;
@@ -468,209 +471,117 @@ bool run_004787D0(Core& c, std::uint32_t* data, std::uint32_t entry) {
     default: return false;
     }
 P0: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[6][0], 0);
     const std::uint32_t u1 = itof(c.vf[6][1], 0);
     const std::uint32_t u2 = itof(c.vf[6][2], 0);
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
 }
 P1: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P2: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P3: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = true;
 }
 P4: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[1][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P12; }
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[1][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P12; }
 }
 P5: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[4][0], 0);
     const std::uint32_t u1 = itof(c.vf[4][1], 0);
     const std::uint32_t u2 = itof(c.vf[4][2], 0);
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[4], u0, u1, u2, 0u);
+    ++now;
 }
 P6: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[5][0], 0);
     const std::uint32_t u1 = itof(c.vf[5][1], 0);
     const std::uint32_t u2 = itof(c.vf[5][2], 0);
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[5], u0, u1, u2, 0u);
+    ++now;
 }
 P7: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[6][0], 0);
     const std::uint32_t u1 = itof(c.vf[6][1], 0);
     const std::uint32_t u2 = itof(c.vf[6][2], 0);
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
 }
 P8: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P9: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[1][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[1][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P10: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[1][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[1][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P11: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[1][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[1][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P12: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[5], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[5], c.vf[4], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[20], uv);
+    ++now;
 }
 P13: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[6], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[6], c.vf[4], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
         rt.set_vi(10, lv, true);
     }
-    c.vf[21][0] = u0;
-    c.vf[21][1] = u1;
-    c.vf[21][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[21], uv);
+    ++now;
 }
 P14: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[4], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[4], c.vf[2], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 68u);
         rt.set_vi(11, lv, true);
     }
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P15: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[5], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[5], c.vf[2], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 34u);
         rt.set_vi(12, lv, true);
     }
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P16: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[6], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[6], c.vf[2], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 238u);
         rt.set_vi(13, lv, true);
     }
-    c.vf[12][0] = u0;
-    c.vf[12][1] = u1;
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[12], uv);
+    ++now;
 }
 P17: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[20][1], c.vf[21][2]);
     const std::uint32_t u1 = fr::mul(c.vf[20][2], c.vf[21][0]);
     const std::uint32_t u2 = fr::mul(c.vf[20][0], c.vf[21][1]);
@@ -678,1200 +589,836 @@ P17: {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 8u);
         rt.set_vi(14, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P18: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[21][1], c.vf[20][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[21][2], c.vf[20][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[21][0], c.vf[20][1]);
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[21][1], c.vf[20][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[21][2], c.vf[20][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[21][0], c.vf[20][1]);
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
 }
 P19: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[10], c.vf[10], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P20: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[11], c.vf[11], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[23][0] = u0;
-    c.vf[23][1] = u1;
-    c.vf[23][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[11], c.vf[11], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
 }
 P21: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[12], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[12], c.vf[12], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P22: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[8], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[8], c.vf[8], 7u);
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P23: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P24: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][0]);
-    c.vf[23][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
 }
 P25: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][0]);
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
 }
 P26: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
-    c.vf[25][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
 }
 P27: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
-    c.vf[13][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
 }
 P28: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][2]);
-    c.vf[13][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
 }
 P29: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][1]);
-    c.vf[13][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
 }
 P30: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][2]);
-    c.vf[7][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
 }
 P31: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[10], c.vf[11], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[10], c.vf[11], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P32: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[11], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[23][0] = u0;
-    c.vf[23][1] = u1;
-    c.vf[23][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[11], c.vf[12], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
 }
 P33: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[12], c.vf[10], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[12], c.vf[10], 7u);
     {
         const std::uint32_t l0 = c.vf[13][1];
         const std::uint32_t l1 = c.vf[13][2];
-        c.vf[15][0] = l0;
-        c.vf[15][1] = l1;
+        store4v<3u>(c.vf[15], l0, l1, 0u, 0u);
     }
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P34: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[13][0]);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[7][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P35: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P36: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][0]);
-    c.vf[23][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
 }
 P37: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][0]);
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
 }
 P38: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[13], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[13], c.vf[3], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P39: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P40: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][2]);
-    c.vf[14][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
 }
 P41: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][1]);
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
 }
 P42: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
         rt.set_vi(4, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P43: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P44: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P45: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[14][1];
         const std::uint32_t l1 = c.vf[14][2];
-        c.vf[16][0] = l0;
-        c.vf[16][1] = l1;
+        store4v<3u>(c.vf[16], l0, l1, 0u, 0u);
     }
-    ++rt.now;
+    ++now;
 }
 P46: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[14][0]);
     {
         if (rt.qp) rt.commit_q();
     }
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P47: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[8], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[8], us, 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P48: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[13], c.vf[15], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[13], c.vf[15], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P49: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[13], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[13], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P50: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[15], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[23][0] = u0;
-    c.vf[23][1] = u1;
-    c.vf[23][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[15], c.vf[14], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
 }
 P51: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[10], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[10], c.vf[8], 7u);
     {
         const std::uint32_t l0 = c.vf[16][1];
         const std::uint32_t l1 = c.vf[16][2];
-        c.vf[17][0] = l0;
-        c.vf[17][1] = l1;
+        store4v<3u>(c.vf[17], l0, l1, 0u, 0u);
     }
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[20], uv);
+    ++now;
 }
 P52: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[16][0]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
         rt.set_vi(5, lv, false);
     }
-    c.vf[17][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
 }
 P53: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[13], c.vf[15], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vv_r(c.vf[13], c.vf[15], 7u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
         rt.set_vi(6, lv, false);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P54: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vv(uv, c.acc, c.vf[14], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vv_r(A, c.vf[14], c.vf[14], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P55: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[10]);
         rt.set_vi(8, lv, true);
     }
-    c.vf[20][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
 }
 P56: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[16], c.vf[22], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[16], c.vf[22], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[11]);
         rt.set_vi(9, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P57: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vv(uv, c.acc, c.vf[17], c.vf[23], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vv_r(A, c.vf[17], c.vf[23], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[12]);
         rt.set_vi(14, lv, true);
     }
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P58: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[13], c.vf[17], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[13], c.vf[17], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P59: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P60: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[22], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[22], c.vf[3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P61: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vv(uv, c.acc, c.vf[23], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vv_r(A, c.vf[23], c.vf[3], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
 }
 P62: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
         rt.set_vi(7, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P63: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[21][0]);
     {
         const std::uint32_t l3 = c.vf[21][0];
-        c.vf[8][3] = l3;
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
     }
-    c.vf[18][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
 }
 P64: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P65: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P66: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P67: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[3][0], c.vf[18][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P68: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P69: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P70: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P71: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[10]);
-        rt.write_vi(3, lv, false);
+        rt.write_vi(now, 3, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P72: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(3, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 3, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P73: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P111; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
 }
 P74: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P75: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P109; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P109; }
 }
 P76: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P77: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P87; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P87; }
 }
 P78: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(9, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P79: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P96; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
 }
 P80: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[12]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P81: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P82: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P83: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P84: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P111; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
 }
 P85: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P86: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P101; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P101; }
 }
 P87: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(14, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P88: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P80; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P80; }
 }
 P89: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[10]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P90: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P91: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P92: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P93: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P111; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
 }
 P94: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P95: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P101; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P101; }
 }
 P96: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[11]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P97: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P98: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P99: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P100: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P111; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
 }
 P101: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[20], c.vf[24], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[20], c.vf[24], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P102: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[24], c.vf[25], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[24], c.vf[25], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P103: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P104: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P105: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P106: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[8]);
-        rt.write_vi(9, lv, false);
+        rt.write_vi(now, 9, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P107: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(9, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P108: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P111; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
 }
 P109: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P110: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P111: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P112: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 113u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 113u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P113: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[4], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[4], c.vf[2], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P114: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[5][0], 0);
     const std::uint32_t u1 = itof(c.vf[5][1], 0);
     const std::uint32_t u2 = itof(c.vf[5][2], 0);
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[5], u0, u1, u2, 0u);
+    ++now;
 }
 P115: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[7][0], 0);
     const std::uint32_t u1 = itof(c.vf[7][1], 0);
     const std::uint32_t u2 = itof(c.vf[7][2], 0);
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[7], u0, u1, u2, 0u);
+    ++now;
 }
 P116: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[6][0], 0);
     const std::uint32_t u1 = itof(c.vf[6][1], 0);
     const std::uint32_t u2 = itof(c.vf[6][2], 0);
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
 }
 P117: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[23], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[23], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P118: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[23][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P119: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[23][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P120: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[23][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P121: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P122: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P124; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P124; }
 }
 P123: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[4], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[4], c.vf[2], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P124: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[7], c.vf[5], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[7], c.vf[5], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[12][0] = u0;
-    c.vf[12][1] = u1;
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[12], uv);
+    ++now;
 }
 P125: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[2], c.vf[5], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[2], c.vf[5], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
         rt.set_vi(3, lv, true);
     }
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P126: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[6], c.vf[5], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[6], c.vf[5], 7u);
     {
         c.I = 0x3F800054u;
     }
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P127: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::max(c.vf[0][0], c.I);
-    c.vf[1][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
 }
 P128: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[12][2]);
     const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[12][0]);
     const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[12][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P129: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[12][1], c.vf[4][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[12][2], c.vf[4][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[12][0], c.vf[4][1]);
-    c.vf[13][0] = u0;
-    c.vf[13][1] = u1;
-    c.vf[13][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[12][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[12][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[12][0], c.vf[4][1]);
+    store4v<7u>(c.vf[13], u0, u1, u2, 0u);
+    ++now;
 }
 P130: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[15][1], c.vf[11][2]);
     const std::uint32_t u1 = fr::mul(c.vf[15][2], c.vf[11][0]);
     const std::uint32_t u2 = fr::mul(c.vf[15][0], c.vf[11][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P131: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[11][1], c.vf[15][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[11][2], c.vf[15][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[11][0], c.vf[15][1]);
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[11][1], c.vf[15][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[11][2], c.vf[15][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[11][0], c.vf[15][1]);
     {
         c.I = 0xB727C5ACu;
     }
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[14], u0, u1, u2, 0u);
+    ++now;
 }
 P132: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::min(c.vf[0][1], c.I);
-    c.vf[1][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
 }
 P133: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[11], c.vf[13], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[11], c.vf[13], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
 }
 P134: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[15], c.vf[13], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[21][0] = u0;
-    c.vf[21][1] = u1;
-    c.vf[21][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[15], c.vf[13], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
 }
 P135: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[12], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[12], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P136: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[4], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[4], c.vf[14], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P137: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
-    c.vf[20][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
 }
 P138: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][1]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P139: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P140: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][1]);
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P141: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
-    c.vf[16][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
 }
 P142: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][2]);
-    c.vf[18][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
 }
 P143: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
-    c.vf[17][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
 }
 P144: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][2]);
     {
         c.I = 0x322BCC77u;
     }
-    c.vf[19][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
 }
 P145: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[16][0], c.I);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P146: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[16][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 7; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
     }
-    ++rt.now;
+    ++now;
 }
 P147: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[1], c.vf[16][0], 3u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[1], c.vf[16][0], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
 }
 P148: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[18][0], c.vf[19][0]);
-    c.vf[21][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P149: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P150: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P151: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P168; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P168; }
 }
 P152: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[18][0], c.vf[20][1]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P153: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[18][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P154: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[19][0], c.vf[20][1]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P155: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[21][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P156: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[17][0], c.vf[20][1]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[0]);
         rt.set_vi(8, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P157: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[17][0]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P158: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[17][0], us);
     {
@@ -1879,12 +1426,12 @@ P158: {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    c.vf[24][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P159: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[18][0], us);
     {
@@ -1892,497 +1439,349 @@ P159: {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P160: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[19][0], us);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P161: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[2], c.vf[0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r(c.vf[2], c.vf[0], 7u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P162: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[24][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[24][0], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] & c.vi[3]);
-        rt.write_vi(9, lv, true);
+        rt.write_vi(now, 9, lv, true);
     }
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P163: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[22][0]);
-    c.vf[24][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
 }
 P164: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
     {
-        taken = (rt.branch_vi(9, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[24][2] = u2;
-    rt.push_flags(lane_mac(u2, 2));
-    ++rt.now;
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
     bp = taken;
 }
 P165: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P168; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P168; }
 }
 P166: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P167: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P168: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
     ending = true;
 }
 P169: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 170u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 170u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P170: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[8][0], 0);
     const std::uint32_t u1 = itof(c.vf[8][1], 0);
     const std::uint32_t u2 = itof(c.vf[8][2], 0);
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
 }
 P171: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[10][0], 0);
     const std::uint32_t u1 = itof(c.vf[10][1], 0);
     const std::uint32_t u2 = itof(c.vf[10][2], 0);
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[10], u0, u1, u2, 0u);
+    ++now;
 }
 P172: {
-    rt.commit_q_due();
     const std::uint32_t u0 = itof(c.vf[9][0], 0);
     const std::uint32_t u1 = itof(c.vf[9][1], 0);
     const std::uint32_t u2 = itof(c.vf[9][2], 0);
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[9], u0, u1, u2, 0u);
+    ++now;
 }
 P173: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[23], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[23], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P174: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[8], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[8], c.vf[23][3], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P175: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[10], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[10], c.vf[23][3], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P176: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[9], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[9], c.vf[23][3], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P177: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P178: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P179: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[10], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[10], c.vf[8], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(2, lv, true);
     }
-    c.vf[12][0] = u0;
-    c.vf[12][1] = u1;
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[12], uv);
+    ++now;
 }
 P180: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[2], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[2], c.vf[8], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
         rt.set_vi(3, lv, true);
     }
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P181: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[9], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[9], c.vf[8], 7u);
     {
         c.I = 0x3F800054u;
     }
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P182: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::max(c.vf[0][0], c.I);
-    c.vf[1][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
 }
 P183: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[12][2]);
     const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[12][0]);
     const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[12][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P184: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[12][1], c.vf[4][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[12][2], c.vf[4][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[12][0], c.vf[4][1]);
-    c.vf[13][0] = u0;
-    c.vf[13][1] = u1;
-    c.vf[13][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[12][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[12][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[12][0], c.vf[4][1]);
+    store4v<7u>(c.vf[13], u0, u1, u2, 0u);
+    ++now;
 }
 P185: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[15][1], c.vf[11][2]);
     const std::uint32_t u1 = fr::mul(c.vf[15][2], c.vf[11][0]);
     const std::uint32_t u2 = fr::mul(c.vf[15][0], c.vf[11][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P186: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[11][1], c.vf[15][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[11][2], c.vf[15][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[11][0], c.vf[15][1]);
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[11][1], c.vf[15][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[11][2], c.vf[15][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[11][0], c.vf[15][1]);
     {
         c.I = 0xB727C5ACu;
     }
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[14], u0, u1, u2, 0u);
+    ++now;
 }
 P187: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::min(c.vf[0][1], c.I);
-    c.vf[1][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
 }
 P188: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[11], c.vf[13], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[11], c.vf[13], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
 }
 P189: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[15], c.vf[13], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[21][0] = u0;
-    c.vf[21][1] = u1;
-    c.vf[21][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[15], c.vf[13], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
 }
 P190: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[12], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[12], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P191: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[4], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[4], c.vf[14], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P192: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
-    c.vf[20][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
 }
 P193: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][1]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P194: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P195: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][1]);
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P196: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
-    c.vf[16][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
 }
 P197: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][2]);
-    c.vf[18][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
 }
 P198: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
-    c.vf[17][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
 }
 P199: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][2]);
     {
         c.I = 0x322BCC77u;
     }
-    c.vf[19][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
 }
 P200: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[16][0], c.I);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P201: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[16][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 7; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
     }
-    ++rt.now;
+    ++now;
 }
 P202: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[1], c.vf[16][0], 3u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[1], c.vf[16][0], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
 }
 P203: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[18][0], c.vf[19][0]);
-    c.vf[21][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P204: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P205: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P206: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P223; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P223; }
 }
 P207: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[18][0], c.vf[20][1]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P208: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[18][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P209: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[19][0], c.vf[20][1]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P210: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[21][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P211: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[17][0], c.vf[20][1]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[0]);
         rt.set_vi(8, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P212: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[17][0]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P213: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[17][0], us);
     {
@@ -2390,12 +1789,12 @@ P213: {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    c.vf[8][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
 }
 P214: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[18][0], us);
     {
@@ -2403,2327 +1802,4627 @@ P214: {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
         rt.set_vi(8, lv, false);
     }
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P215: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[19][0], us);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P216: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[2], c.vf[0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r(c.vf[2], c.vf[0], 7u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
-        rt.write_vi(8, lv, false);
+        rt.write_vi(now, 8, lv, false);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P217: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[8][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[8][0], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] & c.vi[3]);
-        rt.write_vi(9, lv, true);
+        rt.write_vi(now, 9, lv, true);
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P218: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[22][0]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P219: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
     {
-        taken = (rt.branch_vi(9, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[8][2] = u2;
-    rt.push_flags(lane_mac(u2, 2));
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
     bp = taken;
 }
 P220: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P223; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P223; }
 }
 P221: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P222: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P223: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
     ending = true;
 }
 P224: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 225u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 225u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P225: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[4], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[4], c.vf[1], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
         rt.set_vi(2, lv, true);
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P226: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[5], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[5], c.vf[1], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 64u);
         rt.set_vi(3, lv, true);
     }
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P227: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 32u);
         rt.set_vi(4, lv, true);
     }
-    c.vf[6][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
 }
 P228: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[0][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 4u);
         rt.set_vi(5, lv, true);
     }
-    c.vf[6][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
 }
 P229: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[3], c.vf[9], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[3], c.vf[9], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 8u);
         rt.set_vi(6, lv, true);
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P230: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[3], c.vf[10], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[3], c.vf[10], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P231: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P232: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P233: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P234: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::min(c.vf[9][0], c.vf[10][0]);
     const std::uint32_t u1 = fr::min(c.vf[9][1], c.vf[10][1]);
     const std::uint32_t u2 = fr::min(c.vf[9][2], c.vf[10][2]);
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[7], u0, u1, u2, 0u);
+    ++now;
 }
 P235: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::max(c.vf[9][0], c.vf[10][0]);
     const std::uint32_t u1 = fr::max(c.vf[9][1], c.vf[10][1]);
     const std::uint32_t u2 = fr::max(c.vf[9][2], c.vf[10][2]);
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
 }
 P236: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P237: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P238: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P239: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[8][0], c.vf[6][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P240: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][0]);
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P241: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][0]);
-    c.vf[6][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
 }
 P242: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][0]);
-    c.vf[6][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
 }
 P243: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
-        rt.write_vi(10, lv, false);
+        rt.write_vi(now, 10, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P244: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(11, lv, false);
+        rt.write_vi(now, 11, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P245: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[8][1], c.vf[6][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P246: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][1]);
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P247: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][1]);
     {
-        taken = (rt.branch_vi(10, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[6][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P248: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][1]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[6][1] = u1;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P269; }
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
 }
 P249: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(10, lv, false);
+        rt.write_vi(now, 10, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P250: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(11, lv, false);
+        rt.write_vi(now, 11, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P251: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[8][2], c.vf[6][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    rt.push_flags(lane_mac(u2, 2));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
 }
 P252: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][2]);
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P253: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][2]);
     {
-        taken = (rt.branch_vi(10, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[6][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P254: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][2]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[6][1] = u1;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P269; }
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
 }
 P255: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[4]);
-        rt.write_vi(11, lv, false);
+        rt.write_vi(now, 11, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P256: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
-        rt.write_vi(10, lv, false);
+        rt.write_vi(now, 10, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P257: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P258: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[0][3]);
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P259: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(10, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P260: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P269; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
 }
 P261: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[6][0], c.vf[0][0]);
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P262: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[5]);
-        rt.write_vi(10, lv, false);
+        rt.write_vi(now, 10, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P263: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + 4u);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P264: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] & c.vi[6]);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P265: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[10]);
-        rt.write_vi(10, lv, false);
+        rt.write_vi(now, 10, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P266: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(10, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P267: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P269; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
 }
 P268: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P269: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P270: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
     ending = true;
 }
 P271: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 272u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 272u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P272: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 240u);
         rt.set_vi(2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P273: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P274: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[0]);
         rt.set_vi(5, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P275: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + c.vi[0]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P276: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[1][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[1][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - 1u);
         rt.set_vi(6, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P277: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[1][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[1][1], 15u);
+    A = uv;
+    ++now;
 }
 P278: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[1][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[1][2], 15u);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P279: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
+    A = uv;
+    ++now;
 }
 P280: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[2][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[2][0], 15u);
+    A = uv;
+    ++now;
 }
 P281: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[2][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[2][1], 15u);
+    A = uv;
+    ++now;
 }
 P282: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[2][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[2][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P283: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P284: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[3][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[3][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P285: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[3][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[3][1], 15u);
+    A = uv;
+    ++now;
 }
 P286: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[3][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[3][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P287: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P288: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[4][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[4][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P289: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[4][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[4][1], 15u);
+    A = uv;
+    ++now;
 }
 P290: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[4][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[4][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P291: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P292: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[5][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[5][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P293: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[5][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[5][1], 15u);
+    A = uv;
+    ++now;
 }
 P294: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[5][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[5][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P295: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P296: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[6][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[6][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P297: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[6][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
 }
 P298: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[6][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[6][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P299: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P300: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[7][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[7][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P301: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[7][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
 }
 P302: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[7][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[7][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P303: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P304: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[8][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[8][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P305: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[8][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[8][1], 15u);
+    A = uv;
+    ++now;
 }
 P306: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[8][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[8][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P307: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.vf[12][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
 }
 P308: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P309: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][1]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P310: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][2]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
-        rt.write_vi(3, lv, false);
+        rt.write_vi(now, 3, lv, false);
     }
-    c.vf[11][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
 }
 P311: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
-        rt.write_vi(4, lv, true);
+        rt.write_vi(now, 4, lv, true);
     }
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P312: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
-        rt.write_vi(5, lv, true);
+        rt.write_vi(now, 5, lv, true);
     }
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
 }
 P313: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][1]);
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[10][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P314: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][2]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
-        rt.write_vi(1, lv, true);
+        rt.write_vi(now, 1, lv, true);
     }
-    c.vf[11][1] = u1;
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P320; }
+    store4v<2u>(c.vf[11], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P320; }
 }
 P315: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(6, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 6, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P316: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 192u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P275; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P275; }
 }
 P317: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(5, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P318: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P320; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P320; }
 }
 P319: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P320: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P321: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P322: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 323u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 323u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P323: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[1], c.vf[6], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[1], c.vf[6], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
 }
 P324: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[1], c.vf[7], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[1], c.vf[7], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P325: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[1], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P326: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[2], c.vf[7], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[2], c.vf[7], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P327: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[2], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[2], c.vf[8], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P328: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[3], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[3], c.vf[8], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
     bp = true;
 }
 P329: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[4], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P272; }
+    const V4 uv = fr4::add_vv_r(c.vf[4], c.vf[8], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P272; }
 }
 P330: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[1], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P331: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[2], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P332: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P333: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[4], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P334: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[5][1], c.vf[1][3]);
-    c.vf[5][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
 }
 P335: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[6][1], c.vf[1][3]);
-    c.vf[6][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
 }
 P336: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[7][1], c.vf[1][3]);
-    c.vf[7][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[7], 0u, u1, 0u, 0u);
+    ++now;
     bp = true;
 }
 P337: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[1][3]);
-    c.vf[8][1] = u1;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P272; }
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P272; }
 }
 P338: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); m[0] = c.vf[1][0]; m[1] = c.vf[1][1]; m[2] = c.vf[1][2]; m[3] = c.vf[1][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); store4<15u>(m, c.vf[1]); }
     }
-    ++rt.now;
+    ++now;
 }
 P339: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); m[0] = c.vf[2][0]; m[1] = c.vf[2][1]; m[2] = c.vf[2][2]; m[3] = c.vf[2][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); store4<15u>(m, c.vf[2]); }
     }
-    ++rt.now;
+    ++now;
 }
 P340: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[2], c.vf[2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::sub_vv_r(c.vf[2], c.vf[2], 15u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); m[0] = c.vf[3][0]; m[1] = c.vf[3][1]; m[2] = c.vf[3][2]; m[3] = c.vf[3][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); store4<15u>(m, c.vf[3]); }
     }
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    c.vf[2][3] = u3;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    store4<15u>(c.vf[2], uv);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P341: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 3u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P342: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(13, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P343: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
         rt.set_vi(14, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P344: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P345: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P346: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 347u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 347u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P347: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
         rt.set_vi(7, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P348: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] + c.vi[13]);
         rt.set_vi(12, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P349: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[2], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[2], c.vf[1], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[18][0] = l0;
-        c.vf[18][1] = l1;
-        c.vf[18][2] = l2;
-        c.vf[18][3] = l3;
+        store4v<15u>(c.vf[18], l0, l1, l2, l3);
     }
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[2], uv);
+    ++now;
 }
 P350: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
         rt.set_vi(15, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P351: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[14]);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P352: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P353: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[1], c.vf[18], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[1], c.vf[18], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + c.vi[13]);
         rt.set_vi(12, lv, true);
     }
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P354: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
     {
         const std::uint32_t l0 = c.vf[18][0];
         const std::uint32_t l1 = c.vf[18][1];
         const std::uint32_t l2 = c.vf[18][2];
         const std::uint32_t l3 = c.vf[18][3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P355: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[2], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[2], c.vf[2], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    c.vf[19][0] = u0;
-    c.vf[19][1] = u1;
-    c.vf[19][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[19], uv);
+    ++now;
 }
 P356: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P357: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[5][0], c.vf[5][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P358: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[5][2]);
-    c.vf[5][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[5][2]);
+    store4v<1u>(c.vf[5], u0, 0u, 0u, 0u);
+    ++now;
 }
 P359: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[19][0], c.vf[19][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P360: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[19][2]);
-    c.vf[19][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[19][2]);
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
 }
 P361: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[1], c.vf[6], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[1], c.vf[6], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P362: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[5][0], c.vf[1][3]);
-    c.vf[20][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P363: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[5][0], c.vf[0][0]);
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P364: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P365: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[7][0], c.vf[7][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P366: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[7][2]);
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[7][2]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[15]);
         rt.set_vi(5, lv, false);
     }
-    c.vf[7][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
 }
 P367: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[7][2]);
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[7][2]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] + c.vi[0]);
         rt.set_vi(3, lv, true);
     }
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P368: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[6], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[6], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P369: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[3][0]);
-    c.vf[24][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
 }
 P370: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[7][0], c.vf[1][3]);
-    c.vf[20][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P371: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[7][0], c.vf[3][0]);
-    c.vf[25][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
 }
 P372: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + 1u);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    c.vf[7][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
 }
 P373: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[8], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + c.vi[13]);
-        rt.write_vi(12, lv, true);
+        rt.write_vi(now, 12, lv, true);
     }
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P374: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[15]);
-        rt.write_vi(4, lv, false);
+        rt.write_vi(now, 4, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P375: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[25][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 7; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
     }
-    ++rt.now;
+    ++now;
 }
 P376: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[7][0]);
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(3, bp)) == true;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 3, bp)) == true;
     }
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P377: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P392; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P392; }
 }
 P378: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P379: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P380: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P381: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[1], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P382: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u3 = fr::mul(c.vf[24][3], us);
-    c.vf[23][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
 }
 P383: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P384: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P385: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[4], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P386: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[4], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[4], c.vf[23][3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P387: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[23][3], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P388: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P389: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[9][2]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[9][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P390: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P391: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[6], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[6], 7u);
     {
-        { std::uint32_t* m = rt.qw(c.vi[6]); m[0] = c.vf[22][0]; m[1] = c.vf[22][1]; m[2] = c.vf[22][2]; m[3] = c.vf[22][3]; }
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[22]); }
         const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
-        rt.write_vi(6, lv2, true);
+        rt.write_vi(now, 6, lv2, true);
     }
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P402; }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P402; }
 }
 P392: {
-    rt.commit_q_due();
     bool taken = false;
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[6], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[6], 7u);
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(7, bp)) == true;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 7, bp)) == true;
     }
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[4], uv);
+    ++now;
     bp = taken;
 }
 P393: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P402; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P402; }
 }
 P394: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P395: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[1], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P396: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P397: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P398: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P399: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P400: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[9][2]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[9][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P401: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P402: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P403: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[3][0]);
-    c.vf[24][3] = u3;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P405; }
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P405; }
 }
 P404: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(c.vi[6]); m[0] = c.vf[6][0]; m[1] = c.vf[6][1]; m[2] = c.vf[6][2]; m[3] = c.vf[6][3]; }
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[6]); }
         const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
-        rt.write_vi(6, lv2, true);
+        rt.write_vi(now, 6, lv2, true);
     }
-    ++rt.now;
+    ++now;
 }
 P405: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::sub(c.vf[9][0], c.vf[1][3]);
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(7, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 7, bp)) == false;
     }
-    c.vf[20][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
     bp = taken;
 }
 P406: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[9][0], c.vf[3][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] + c.vi[0]);
-        rt.write_vi(3, lv, true);
+        rt.write_vi(now, 3, lv, true);
     }
-    c.vf[25][0] = u0;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P372; }
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P372; }
 }
 P407: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::sub(c.vf[5][0], c.vf[7][0]);
     {
-        taken = (rt.branch_vi(5, bp) == rt.branch_vi(4, bp)) == true;
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 4, bp)) == true;
     }
-    c.vf[23][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P408: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[7][0]);
-    c.vf[24][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P428; }
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P428; }
 }
 P409: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P410: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P411: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[23][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 7; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
     }
-    ++rt.now;
+    ++now;
 }
 P412: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P413: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P414: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P415: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P416: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P417: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P418: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u3 = fr::mul(c.vf[24][3], us);
-    c.vf[23][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
 }
 P419: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P420: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P421: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[4], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P422: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[4], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[4], c.vf[23][3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P423: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[23][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[23][3], 7u);
+    store4<7u>(c.vf[22], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P424: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P425: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P426: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P427: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
-        { std::uint32_t* m = rt.qw(c.vi[6]); m[0] = c.vf[22][0]; m[1] = c.vf[22][1]; m[2] = c.vf[22][2]; m[3] = c.vf[22][3]; }
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[22]); }
         const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
-        rt.write_vi(6, lv2, true);
+        rt.write_vi(now, 6, lv2, true);
     }
-    ++rt.now;
+    ++now;
 }
 P428: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     bool taken = false;
     {
-        taken = (rt.branch_vi(5, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P429: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] + c.vi[0]);
         rt.set_vi(7, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P431; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P431; }
 }
 P430: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(c.vi[6]); m[0] = c.vf[18][0]; m[1] = c.vf[18][1]; m[2] = c.vf[18][2]; m[3] = c.vf[18][3]; }
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[18]); }
         const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
         rt.set_vi(6, lv2, true);
     }
-    ++rt.now;
+    ++now;
 }
 P431: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[19][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P432: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - c.vi[14]);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P433: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + c.vi[0]);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P434: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[14] + c.vi[0]);
         rt.set_vi(13, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P435: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] + c.vi[0]);
         rt.set_vi(14, lv, true);
     }
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P436: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 437u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 437u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P437: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P438: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P439: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P440: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] + c.vi[0]);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P441: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 3u);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
-    if (ending) { c.tpc = 442u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 442u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P442: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P443: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P444: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P445: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 3u);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P446: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 447u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 447u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P447: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P448: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 1u);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P449: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P450: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P451: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 452u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 452u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
     b3host::fatal("vu0 aot: 004787D0 ran past its last pair");
 }
 }
-// 00479610: 327 pairs, 197 flag pushes (17 kept), flag-slot commits at 21 pairs, VI history at 51 pairs
-bool run_00479610(Core& c, std::uint32_t* data, std::uint32_t entry) {
+bool run_004787D0_fast(Core& c, std::uint32_t* data, std::uint32_t entry) {
     Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
+    const std::uint64_t fb = rt.flag_commits; (void)fb;
+    bool bp = false, ending = false;
+    (void)bp; (void)ending;
+    switch (entry & 511u) {
+    case 0: goto P0;
+    case 5: goto P5;
+    case 12: goto P12;
+    case 24: goto P24;
+    case 39: goto P39;
+    case 113: goto P113;
+    case 114: goto P114;
+    case 123: goto P123;
+    case 124: goto P124;
+    case 170: goto P170;
+    case 179: goto P179;
+    case 251: goto P251;
+    case 292: goto P292;
+    case 301: goto P301;
+    case 307: goto P307;
+    case 315: goto P315;
+    case 323: goto P323;
+    case 330: goto P330;
+    case 338: goto P338;
+    case 347: goto P347;
+    case 362: goto P362;
+    case 437: goto P437;
+    case 442: goto P442;
+    case 447: goto P447;
+    default: return false;
+    }
+P0: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[6][0], 0);
+    const std::uint32_t u1 = itof(c.vf[6][1], 0);
+    const std::uint32_t u2 = itof(c.vf[6][2], 0);
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
+}
+P1: __attribute__((unused)); {
+    ++now;
+}
+P2: __attribute__((unused)); {
+    ++now;
+}
+P3: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = true;
+}
+P4: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[1][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P12; }
+}
+P5: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[4][0], 0);
+    const std::uint32_t u1 = itof(c.vf[4][1], 0);
+    const std::uint32_t u2 = itof(c.vf[4][2], 0);
+    store4v<7u>(c.vf[4], u0, u1, u2, 0u);
+    ++now;
+}
+P6: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[5][0], 0);
+    const std::uint32_t u1 = itof(c.vf[5][1], 0);
+    const std::uint32_t u2 = itof(c.vf[5][2], 0);
+    store4v<7u>(c.vf[5], u0, u1, u2, 0u);
+    ++now;
+}
+P7: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[6][0], 0);
+    const std::uint32_t u1 = itof(c.vf[6][1], 0);
+    const std::uint32_t u2 = itof(c.vf[6][2], 0);
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
+}
+P8: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P9: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[4], c.vf[1][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P10: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[5], c.vf[1][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P11: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[1][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P12: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[5], c.vf[4], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    store4<7u>(c.vf[20], uv);
+    ++now;
+}
+P13: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[6], c.vf[4], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
+        rt.set_vi(10, lv, true);
+    }
+    store4<7u>(c.vf[21], uv);
+    ++now;
+}
+P14: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[4], c.vf[2], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 68u);
+        rt.set_vi(11, lv, true);
+    }
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P15: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[5], c.vf[2], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 34u);
+        rt.set_vi(12, lv, true);
+    }
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P16: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[6], c.vf[2], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 238u);
+        rt.set_vi(13, lv, true);
+    }
+    store4<7u>(c.vf[12], uv);
+    ++now;
+}
+P17: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[20][1], c.vf[21][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[20][2], c.vf[21][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[20][0], c.vf[21][1]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 8u);
+        rt.set_vi(14, lv, true);
+    }
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P18: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[21][1], c.vf[20][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[21][2], c.vf[20][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[21][0], c.vf[20][1]);
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
+}
+P19: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P20: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[11], c.vf[11], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
+}
+P21: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[12], c.vf[12], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P22: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[8], c.vf[8], 7u);
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P23: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P24: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][0]);
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
+}
+P25: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][0]);
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
+}
+P26: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+}
+P27: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
+}
+P28: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][2]);
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
+}
+P29: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][1]);
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
+}
+P30: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][2]);
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
+}
+P31: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[10], c.vf[11], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P32: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[11], c.vf[12], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
+}
+P33: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[12], c.vf[10], 7u);
+    {
+        const std::uint32_t l0 = c.vf[13][1];
+        const std::uint32_t l1 = c.vf[13][2];
+        store4v<3u>(c.vf[15], l0, l1, 0u, 0u);
+    }
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P34: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[13][0]);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[7][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P35: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P36: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][0]);
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
+}
+P37: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][0]);
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
+}
+P38: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, true>(c.vf[13], c.vf[3], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P39: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P40: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[23][1], c.vf[23][2]);
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
+}
+P41: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[24][1]);
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
+}
+P42: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
+        rt.set_vi(4, lv, false);
+    }
+    ++now;
+}
+P43: __attribute__((unused)); {
+    ++now;
+}
+P44: __attribute__((unused)); {
+    ++now;
+}
+P45: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[14][1];
+        const std::uint32_t l1 = c.vf[14][2];
+        store4v<3u>(c.vf[16], l0, l1, 0u, 0u);
+    }
+    ++now;
+}
+P46: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[14][0]);
+    {
+        if (rt.qp) rt.commit_q();
+    }
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P47: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[8], us, 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P48: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[13], c.vf[15], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P49: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, false>(c.vf[13], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P50: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, false>(c.vf[15], c.vf[14], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
+}
+P51: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, false>(c.vf[10], c.vf[8], 7u);
+    {
+        const std::uint32_t l0 = c.vf[16][1];
+        const std::uint32_t l1 = c.vf[16][2];
+        store4v<3u>(c.vf[17], l0, l1, 0u, 0u);
+    }
+    store4<7u>(c.vf[20], uv);
+    ++now;
+}
+P52: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[16][0]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
+        rt.set_vi(5, lv, false);
+    }
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
+}
+P53: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[13], c.vf[15], 7u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
+        rt.set_vi(6, lv, false);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P54: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vv_r<false, false, false>(A, c.vf[14], c.vf[14], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P55: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[10]);
+        rt.set_vi(8, lv, true);
+    }
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
+}
+P56: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[16], c.vf[22], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[11]);
+        rt.set_vi(9, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P57: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vv_r<false, false, false>(A, c.vf[17], c.vf[23], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] & c.vi[12]);
+        rt.set_vi(14, lv, true);
+    }
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P58: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, false>(c.vf[13], c.vf[17], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P59: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P60: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, true>(c.vf[22], c.vf[3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P61: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vv_r<false, false, true>(A, c.vf[23], c.vf[3], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
+}
+P62: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
+        rt.set_vi(7, lv, false);
+    }
+    ++now;
+}
+P63: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[21][0]);
+    {
+        const std::uint32_t l3 = c.vf[21][0];
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
+    }
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
+}
+P64: __attribute__((unused)); {
+    ++now;
+}
+P65: __attribute__((unused)); {
+    ++now;
+}
+P66: __attribute__((unused)); {
+    ++now;
+}
+P67: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[3][0], c.vf[18][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P68: __attribute__((unused)); {
+    ++now;
+}
+P69: __attribute__((unused)); {
+    ++now;
+}
+P70: __attribute__((unused)); {
+    ++now;
+}
+P71: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[10]);
+        rt.write_vi(now, 3, lv, false);
+    }
+    ++now;
+}
+P72: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 3, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P73: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
+}
+P74: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P75: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P109; }
+}
+P76: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P77: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P87; }
+}
+P78: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P79: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
+}
+P80: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[12]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P81: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P82: __attribute__((unused)); {
+    ++now;
+}
+P83: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P84: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
+}
+P85: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P86: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P101; }
+}
+P87: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P88: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P80; }
+}
+P89: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[10]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P90: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P91: __attribute__((unused)); {
+    ++now;
+}
+P92: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P93: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
+}
+P94: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P95: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P101; }
+}
+P96: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] & c.vi[11]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P97: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] & c.vi[8]);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P98: __attribute__((unused)); {
+    ++now;
+}
+P99: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P100: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
+}
+P101: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[20], c.vf[24], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P102: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[24], c.vf[25], 7u);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P103: __attribute__((unused)); {
+    ++now;
+}
+P104: __attribute__((unused)); {
+    ++now;
+}
+P105: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[13]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    ++now;
+}
+P106: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[8]);
+        rt.write_vi(now, 9, lv, false);
+    }
+    ++now;
+}
+P107: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P108: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P111; }
+}
+P109: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P110: __attribute__((unused)); {
+    ++now;
+}
+P111: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P112: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 113u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P113: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[4], c.vf[2], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P114: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[5][0], 0);
+    const std::uint32_t u1 = itof(c.vf[5][1], 0);
+    const std::uint32_t u2 = itof(c.vf[5][2], 0);
+    store4v<7u>(c.vf[5], u0, u1, u2, 0u);
+    ++now;
+}
+P115: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[7][0], 0);
+    const std::uint32_t u1 = itof(c.vf[7][1], 0);
+    const std::uint32_t u2 = itof(c.vf[7][2], 0);
+    store4v<7u>(c.vf[7], u0, u1, u2, 0u);
+    ++now;
+}
+P116: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[6][0], 0);
+    const std::uint32_t u1 = itof(c.vf[6][1], 0);
+    const std::uint32_t u2 = itof(c.vf[6][2], 0);
+    store4v<7u>(c.vf[6], u0, u1, u2, 0u);
+    ++now;
+}
+P117: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[23], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P118: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[5], c.vf[23][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P119: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[7], c.vf[23][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P120: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[23][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P121: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P122: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P124; }
+}
+P123: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[4], c.vf[2], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P124: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[7], c.vf[5], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    store4<7u>(c.vf[12], uv);
+    ++now;
+}
+P125: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[2], c.vf[5], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
+        rt.set_vi(3, lv, true);
+    }
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P126: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[6], c.vf[5], 7u);
+    {
+        c.I = 0x3F800054u;
+    }
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P127: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::max(c.vf[0][0], c.I);
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
+}
+P128: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[12][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[12][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[12][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P129: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[12][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[12][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[12][0], c.vf[4][1]);
+    store4v<7u>(c.vf[13], u0, u1, u2, 0u);
+    ++now;
+}
+P130: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[15][1], c.vf[11][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[15][2], c.vf[11][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[15][0], c.vf[11][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P131: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[11][1], c.vf[15][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[11][2], c.vf[15][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[11][0], c.vf[15][1]);
+    {
+        c.I = 0xB727C5ACu;
+    }
+    store4v<7u>(c.vf[14], u0, u1, u2, 0u);
+    ++now;
+}
+P132: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::min(c.vf[0][1], c.I);
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
+}
+P133: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[11], c.vf[13], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
+}
+P134: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[15], c.vf[13], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
+}
+P135: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[12], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P136: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, false>(c.vf[4], c.vf[14], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P137: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
+}
+P138: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][1]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P139: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P140: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][1]);
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P141: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
+}
+P142: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][2]);
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
+}
+P143: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
+}
+P144: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][2]);
+    {
+        c.I = 0x322BCC77u;
+    }
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
+}
+P145: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[16][0], c.I);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P146: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[16][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
+    }
+    ++now;
+}
+P147: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[1], c.vf[16][0], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
+}
+P148: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[18][0], c.vf[19][0]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P149: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    ++now;
+}
+P150: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P151: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P168; }
+}
+P152: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[18][0], c.vf[20][1]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P153: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[18][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P154: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[19][0], c.vf[20][1]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P155: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[21][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P156: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[17][0], c.vf[20][1]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[0]);
+        rt.set_vi(8, lv, false);
+    }
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P157: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[17][0]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P158: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[17][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P159: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[18][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P160: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[19][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P161: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r<true, false>(c.vf[2], c.vf[0], 7u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P162: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[4], c.vf[24][0], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] & c.vi[3]);
+        rt.write_vi(now, 9, lv, true);
+    }
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P163: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[22][0]);
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
+}
+P164: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
+    {
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
+    bp = taken;
+}
+P165: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P168; }
+}
+P166: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P167: __attribute__((unused)); {
+    ++now;
+}
+P168: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+    ending = true;
+}
+P169: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 170u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P170: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[8][0], 0);
+    const std::uint32_t u1 = itof(c.vf[8][1], 0);
+    const std::uint32_t u2 = itof(c.vf[8][2], 0);
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
+}
+P171: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[10][0], 0);
+    const std::uint32_t u1 = itof(c.vf[10][1], 0);
+    const std::uint32_t u2 = itof(c.vf[10][2], 0);
+    store4v<7u>(c.vf[10], u0, u1, u2, 0u);
+    ++now;
+}
+P172: __attribute__((unused)); {
+    const std::uint32_t u0 = itof(c.vf[9][0], 0);
+    const std::uint32_t u1 = itof(c.vf[9][1], 0);
+    const std::uint32_t u2 = itof(c.vf[9][2], 0);
+    store4v<7u>(c.vf[9], u0, u1, u2, 0u);
+    ++now;
+}
+P173: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[23], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P174: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[8], c.vf[23][3], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P175: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[10], c.vf[23][3], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P176: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[9], c.vf[23][3], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P177: __attribute__((unused)); {
+    ++now;
+}
+P178: __attribute__((unused)); {
+    ++now;
+}
+P179: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[10], c.vf[8], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(2, lv, true);
+    }
+    store4<7u>(c.vf[12], uv);
+    ++now;
+}
+P180: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[2], c.vf[8], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 136u);
+        rt.set_vi(3, lv, true);
+    }
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P181: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[9], c.vf[8], 7u);
+    {
+        c.I = 0x3F800054u;
+    }
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P182: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::max(c.vf[0][0], c.I);
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
+}
+P183: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[12][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[12][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[12][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P184: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[12][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[12][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[12][0], c.vf[4][1]);
+    store4v<7u>(c.vf[13], u0, u1, u2, 0u);
+    ++now;
+}
+P185: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[15][1], c.vf[11][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[15][2], c.vf[11][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[15][0], c.vf[11][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P186: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[11][1], c.vf[15][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[11][2], c.vf[15][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[11][0], c.vf[15][1]);
+    {
+        c.I = 0xB727C5ACu;
+    }
+    store4v<7u>(c.vf[14], u0, u1, u2, 0u);
+    ++now;
+}
+P187: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::min(c.vf[0][1], c.I);
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
+}
+P188: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[11], c.vf[13], 7u);
+    store4<7u>(c.vf[20], uv);
+    ++now;
+}
+P189: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[15], c.vf[13], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
+}
+P190: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[12], c.vf[14], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P191: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, false>(c.vf[4], c.vf[14], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P192: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][1]);
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
+}
+P193: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][1]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P194: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][1]);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P195: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][1]);
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P196: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[20][0], c.vf[20][2]);
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
+}
+P197: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[21][0], c.vf[21][2]);
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
+}
+P198: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.vf[22][2]);
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
+}
+P199: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[3][0], c.vf[3][2]);
+    {
+        c.I = 0x322BCC77u;
+    }
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
+}
+P200: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[16][0], c.I);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P201: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[16][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
+    }
+    ++now;
+}
+P202: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[1], c.vf[16][0], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
+}
+P203: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[18][0], c.vf[19][0]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P204: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    ++now;
+}
+P205: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P206: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P223; }
+}
+P207: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[18][0], c.vf[20][1]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P208: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[18][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P209: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[19][0], c.vf[20][1]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P210: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[21][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P211: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[17][0], c.vf[20][1]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[0]);
+        rt.set_vi(8, lv, false);
+    }
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P212: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.vf[17][0]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P213: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[17][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
+}
+P214: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[18][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.set_vi(8, lv, false);
+    }
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P215: __attribute__((unused)); {
+    rt.commit_flags(now);
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[19][0], us);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P216: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r<true, false>(c.vf[2], c.vf[0], 7u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac | c.vi[8]);
+        rt.write_vi(now, 8, lv, false);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P217: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[4], c.vf[8][0], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] & c.vi[3]);
+        rt.write_vi(now, 9, lv, true);
+    }
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P218: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[22][0]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P219: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
+    {
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
+    bp = taken;
+}
+P220: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P223; }
+}
+P221: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(2, lv, true);
+    }
+    ++now;
+}
+P222: __attribute__((unused)); {
+    ++now;
+}
+P223: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+    ending = true;
+}
+P224: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 225u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P225: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[4], c.vf[1], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
+        rt.set_vi(2, lv, true);
+    }
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P226: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[5], c.vf[1], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 64u);
+        rt.set_vi(3, lv, true);
+    }
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P227: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 32u);
+        rt.set_vi(4, lv, true);
+    }
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
+}
+P228: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[0][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 4u);
+        rt.set_vi(5, lv, true);
+    }
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+}
+P229: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[3], c.vf[9], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 8u);
+        rt.set_vi(6, lv, true);
+    }
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P230: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[3], c.vf[10], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P231: __attribute__((unused)); {
+    ++now;
+}
+P232: __attribute__((unused)); {
+    ++now;
+}
+P233: __attribute__((unused)); {
+    ++now;
+}
+P234: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::min(c.vf[9][0], c.vf[10][0]);
+    const std::uint32_t u1 = fr::min(c.vf[9][1], c.vf[10][1]);
+    const std::uint32_t u2 = fr::min(c.vf[9][2], c.vf[10][2]);
+    store4v<7u>(c.vf[7], u0, u1, u2, 0u);
+    ++now;
+}
+P235: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::max(c.vf[9][0], c.vf[10][0]);
+    const std::uint32_t u1 = fr::max(c.vf[9][1], c.vf[10][1]);
+    const std::uint32_t u2 = fr::max(c.vf[9][2], c.vf[10][2]);
+    store4v<7u>(c.vf[8], u0, u1, u2, 0u);
+    ++now;
+}
+P236: __attribute__((unused)); {
+    ++now;
+}
+P237: __attribute__((unused)); {
+    ++now;
+}
+P238: __attribute__((unused)); {
+    ++now;
+}
+P239: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[8][0], c.vf[6][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P240: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][0]);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P241: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][0]);
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
+}
+P242: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][0]);
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+}
+P243: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.write_vi(now, 10, lv, false);
+    }
+    ++now;
+}
+P244: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 11, lv, false);
+    }
+    ++now;
+}
+P245: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[8][1], c.vf[6][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
+        rt.write_vi(now, 10, lv, true);
+    }
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P246: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][1]);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P247: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][1]);
+    {
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P248: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][1]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
+}
+P249: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 10, lv, false);
+    }
+    ++now;
+}
+P250: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 11, lv, false);
+    }
+    ++now;
+}
+P251: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[8][2], c.vf[6][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
+        rt.write_vi(now, 10, lv, true);
+    }
+    rt.push_flags(now, lane_mac(u2, 2));
+    ++now;
+}
+P252: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[7][2]);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P253: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::max(c.vf[6][0], c.vf[7][2]);
+    {
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<1u>(c.vf[6], u0, 0u, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P254: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::min(c.vf[6][1], c.vf[8][2]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
+}
+P255: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[4]);
+        rt.write_vi(now, 11, lv, false);
+    }
+    ++now;
+}
+P256: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[3]);
+        rt.write_vi(now, 10, lv, false);
+    }
+    ++now;
+}
+P257: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] | c.vi[11]);
+        rt.write_vi(now, 10, lv, true);
+    }
+    ++now;
+}
+P258: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[6][1], c.vf[0][3]);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P259: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P260: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
+}
+P261: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[6][0], c.vf[0][0]);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P262: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[5]);
+        rt.write_vi(now, 10, lv, false);
+    }
+    ++now;
+}
+P263: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + 4u);
+        rt.write_vi(now, 10, lv, true);
+    }
+    ++now;
+}
+P264: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] & c.vi[6]);
+        rt.write_vi(now, 10, lv, true);
+    }
+    ++now;
+}
+P265: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[10]);
+        rt.write_vi(now, 10, lv, false);
+    }
+    ++now;
+}
+P266: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 10, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P267: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P269; }
+}
+P268: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P269: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P270: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+    ending = true;
+}
+P271: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 272u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P272: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 240u);
+        rt.set_vi(2, lv, true);
+    }
+    ++now;
+}
+P273: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+}
+P274: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[0]);
+        rt.set_vi(5, lv, true);
+    }
+    ++now;
+}
+P275: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + c.vi[0]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P276: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[1][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - 1u);
+        rt.set_vi(6, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P277: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[1][1], 15u);
+    A = uv;
+    ++now;
+}
+P278: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[1][2], 15u);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P279: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    A = uv;
+    ++now;
+}
+P280: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[2][0], 15u);
+    A = uv;
+    ++now;
+}
+P281: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[2][1], 15u);
+    A = uv;
+    ++now;
+}
+P282: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[2][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P283: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P284: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[3][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P285: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[3][1], 15u);
+    A = uv;
+    ++now;
+}
+P286: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[3][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P287: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P288: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[4][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P289: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[4][1], 15u);
+    A = uv;
+    ++now;
+}
+P290: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[4][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P291: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P292: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<true, true, true>(A, c.vf[9], c.vf[5][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P293: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[5][1], 15u);
+    A = uv;
+    ++now;
+}
+P294: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[5][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P295: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P296: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[6][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P297: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
+}
+P298: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[6][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P299: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P300: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[7][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P301: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<true, true, true>(A, c.vf[10], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
+}
+P302: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[7][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P303: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P304: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[8][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P305: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[8][1], 15u);
+    A = uv;
+    ++now;
+}
+P306: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[8][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P307: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
+}
+P308: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P309: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][1]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P310: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][2]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.write_vi(now, 3, lv, false);
+    }
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
+}
+P311: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.write_vi(now, 4, lv, true);
+    }
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P312: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.write_vi(now, 5, lv, true);
+    }
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
+}
+P313: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][1]);
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P314: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][2]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.write_vi(now, 1, lv, true);
+    }
+    store4v<2u>(c.vf[11], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P320; }
+}
+P315: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 6, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P316: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 192u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P275; }
+}
+P317: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P318: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P320; }
+}
+P319: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P320: __attribute__((unused)); {
+    ++now;
+}
+P321: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P322: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 323u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P323: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[1], c.vf[6], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
+}
+P324: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[1], c.vf[7], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P325: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P326: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[2], c.vf[7], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P327: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[2], c.vf[8], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P328: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[3], c.vf[8], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+    bp = true;
+}
+P329: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[4], c.vf[8], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P272; }
+}
+P330: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[1], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P331: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[2], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P332: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P333: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[4], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P334: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[5][1], c.vf[1][3]);
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
+}
+P335: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[6][1], c.vf[1][3]);
+    store4v<2u>(c.vf[6], 0u, u1, 0u, 0u);
+    ++now;
+}
+P336: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[7][1], c.vf[1][3]);
+    store4v<2u>(c.vf[7], 0u, u1, 0u, 0u);
+    ++now;
+    bp = true;
+}
+P337: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[1][3]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P272; }
+}
+P338: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); store4<15u>(m, c.vf[1]); }
+    }
+    ++now;
+}
+P339: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); store4<15u>(m, c.vf[2]); }
+    }
+    ++now;
+}
+P340: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[2], c.vf[2], 15u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); store4<15u>(m, c.vf[3]); }
+    }
+    store4<15u>(c.vf[2], uv);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P341: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 3u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P342: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(13, lv, true);
+    }
+    ++now;
+}
+P343: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
+        rt.set_vi(14, lv, true);
+    }
+    ++now;
+}
+P344: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P345: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P346: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 347u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P347: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
+        rt.set_vi(7, lv, true);
+    }
+    ++now;
+}
+P348: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] + c.vi[13]);
+        rt.set_vi(12, lv, true);
+    }
+    ++now;
+}
+P349: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[2], c.vf[1], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[18], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[2], uv);
+    ++now;
+}
+P350: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
+        rt.set_vi(15, lv, true);
+    }
+    ++now;
+}
+P351: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[14]);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+}
+P352: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(8, lv, true);
+    }
+    ++now;
+}
+P353: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[1], c.vf[18], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + c.vi[13]);
+        rt.set_vi(12, lv, true);
+    }
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P354: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    {
+        const std::uint32_t l0 = c.vf[18][0];
+        const std::uint32_t l1 = c.vf[18][1];
+        const std::uint32_t l2 = c.vf[18][2];
+        const std::uint32_t l3 = c.vf[18][3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P355: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[2], c.vf[2], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[19], uv);
+    ++now;
+}
+P356: __attribute__((unused)); {
+    ++now;
+}
+P357: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[5][0], c.vf[5][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P358: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[5][2]);
+    store4v<1u>(c.vf[5], u0, 0u, 0u, 0u);
+    ++now;
+}
+P359: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[19][0], c.vf[19][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P360: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[19][2]);
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
+}
+P361: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[1], c.vf[6], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P362: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[5][0], c.vf[1][3]);
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P363: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[5][0], c.vf[0][0]);
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P364: __attribute__((unused)); {
+    ++now;
+}
+P365: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[7][0], c.vf[7][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P366: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[7][2]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[15]);
+        rt.set_vi(5, lv, false);
+    }
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
+}
+P367: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[7][2]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] + c.vi[0]);
+        rt.set_vi(3, lv, true);
+    }
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P368: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[6], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P369: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[3][0]);
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
+}
+P370: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[7][0], c.vf[1][3]);
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P371: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[7][0], c.vf[3][0]);
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+}
+P372: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + 1u);
+        rt.write_vi(now, 8, lv, true);
+    }
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
+}
+P373: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[8], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[8] + c.vi[13]);
+        rt.write_vi(now, 12, lv, true);
+    }
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P374: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[15]);
+        rt.write_vi(now, 4, lv, false);
+    }
+    ++now;
+}
+P375: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[25][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
+    }
+    ++now;
+}
+P376: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[7][0]);
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 3, bp)) == true;
+    }
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P377: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P392; }
+}
+P378: __attribute__((unused)); {
+    ++now;
+}
+P379: __attribute__((unused)); {
+    ++now;
+}
+P380: __attribute__((unused)); {
+    ++now;
+}
+P381: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P382: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u3 = fr::mul(c.vf[24][3], us);
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
+}
+P383: __attribute__((unused)); {
+    ++now;
+}
+P384: __attribute__((unused)); {
+    ++now;
+}
+P385: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P386: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, false>(A, c.vf[4], c.vf[23][3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P387: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, false>(A, c.vf[6], c.vf[23][3], 7u);
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P388: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P389: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[9][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P390: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P391: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, false>(c.vf[0], c.vf[6], 7u);
+    {
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[22]); }
+        const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
+        rt.write_vi(now, 6, lv2, true);
+    }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P402; }
+}
+P392: __attribute__((unused)); {
+    bool taken = false;
+    const V4 uv = fr4::add_vv_r<false, false>(c.vf[0], c.vf[6], 7u);
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 7, bp)) == true;
+    }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+    bp = taken;
+}
+P393: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P402; }
+}
+P394: __attribute__((unused)); {
+    ++now;
+}
+P395: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[1], c.vf[8], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P396: __attribute__((unused)); {
+    ++now;
+}
+P397: __attribute__((unused)); {
+    ++now;
+}
+P398: __attribute__((unused)); {
+    ++now;
+}
+P399: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P400: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[9][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P401: __attribute__((unused)); {
+    ++now;
+}
+P402: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P403: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[3][0]);
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P405; }
+}
+P404: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[6]); }
+        const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
+        rt.write_vi(now, 6, lv2, true);
+    }
+    ++now;
+}
+P405: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::sub(c.vf[9][0], c.vf[1][3]);
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 7, bp)) == false;
+    }
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+    bp = taken;
+}
+P406: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[9][0], c.vf[3][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] + c.vi[0]);
+        rt.write_vi(now, 3, lv, true);
+    }
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P372; }
+}
+P407: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::sub(c.vf[5][0], c.vf[7][0]);
+    {
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 4, bp)) == true;
+    }
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P408: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[1][3], c.vf[7][0]);
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P428; }
+}
+P409: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P410: __attribute__((unused)); {
+    ++now;
+}
+P411: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[23][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_div(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = (fr::clamp(n) & 0x7FFFFFFFu) ? 0x20u : 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
+    }
+    ++now;
+}
+P412: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P413: __attribute__((unused)); {
+    ++now;
+}
+P414: __attribute__((unused)); {
+    ++now;
+}
+P415: __attribute__((unused)); {
+    ++now;
+}
+P416: __attribute__((unused)); {
+    ++now;
+}
+P417: __attribute__((unused)); {
+    ++now;
+}
+P418: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u3 = fr::mul(c.vf[24][3], us);
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
+}
+P419: __attribute__((unused)); {
+    ++now;
+}
+P420: __attribute__((unused)); {
+    ++now;
+}
+P421: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, false>(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P422: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, false, false>(A, c.vf[4], c.vf[23][3], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P423: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[23][3], 7u);
+    store4<7u>(c.vf[22], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P424: __attribute__((unused)); {
+    ++now;
+}
+P425: __attribute__((unused)); {
+    ++now;
+}
+P426: __attribute__((unused)); {
+    ++now;
+}
+P427: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[22]); }
+        const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
+        rt.write_vi(now, 6, lv2, true);
+    }
+    ++now;
+}
+P428: __attribute__((unused)); {
+    rt.commit_flags(now);
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P429: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] + c.vi[0]);
+        rt.set_vi(7, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P431; }
+}
+P430: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(c.vi[6]); store4<15u>(m, c.vf[18]); }
+        const std::uint16_t lv2 = static_cast<std::uint16_t>(c.vi[6] + 1);
+        rt.set_vi(6, lv2, true);
+    }
+    ++now;
+}
+P431: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[19][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P432: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - c.vi[14]);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+}
+P433: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + c.vi[0]);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P434: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[14] + c.vi[0]);
+        rt.set_vi(13, lv, true);
+    }
+    ++now;
+}
+P435: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[7] + c.vi[0]);
+        rt.set_vi(14, lv, true);
+    }
+    ++now;
+    ending = true;
+}
+P436: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 437u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P437: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P438: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P439: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[13] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P440: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] + c.vi[0]);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+    ending = true;
+}
+P441: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 3u);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+    if (ending) { c.tpc = 442u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P442: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P443: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P444: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P445: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 3u);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+    ending = true;
+}
+P446: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 447u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P447: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[6] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P448: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] + 1u);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+}
+P449: __attribute__((unused)); {
+    ++now;
+}
+P450: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P451: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 452u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+    b3host::fatal("vu0 aot: 004787D0 ran past its last pair");
+}
+}
+bool run_004787D0(Core& c, std::uint32_t* data, std::uint32_t entry) {   // vu0fast: retail's entries run the fast form
+    switch (entry & 511u) {
+    case 0:
+    case 5:
+    case 12:
+    case 24:
+    case 39:
+    case 113:
+    case 114:
+    case 123:
+    case 124:
+    case 170:
+    case 179:
+    case 251:
+    case 292:
+    case 301:
+    case 307:
+    case 315:
+    case 323:
+    case 330:
+    case 338:
+    case 347:
+    case 362:
+    case 437:
+    case 442:
+    case 447:
+        return run_004787D0_fast(c, data, entry);
+    default:
+        return run_004787D0_safe(c, data, entry);
+    }
+}
+// 00479610: 327 pairs, 197 flag pushes (17 kept), flag-slot commits at 21 pairs, VI history at 51 pairs; fast form: 17 entries, 148 operand clamps skipped
+const RegMask kMasks_00479610[327] = {{0x0001FFFFu, 0x00001FF0u, 0x0003u, 0x0002u}, {0x0001FFFBu, 0x000017F0u, 0x0003u, 0x0002u}, {0x0001FFFBu, 0x000017F0u, 0x0001u, 0x0000u}, {0x0001FFFBu, 0x000017F0u, 0x0001u, 0x0000u}, {0x0001FFFBu, 0x000017F0u, 0x0001u, 0x0000u}, {0x0001FFFBu, 0x000017F0u, 0x0001u, 0x0000u}, {0x0001FFF3u, 0x000007F0u, 0x0001u, 0x0000u}, {0x0001F7F3u, 0x000007F0u, 0x0001u, 0x0000u}, {0x0001D7F3u, 0x000007F0u, 0x0001u, 0x0000u}, {0x000197F3u, 0x000007E0u, 0x0001u, 0x0000u}, {0x000117F3u, 0x000007C0u, 0x0001u, 0x0000u}, {0x000017F2u, 0x00000740u, 0x0001u, 0x0000u}, {0x000017F0u, 0x00000740u, 0x0001u, 0x0000u}, {0x000017F0u, 0x00000700u, 0x0001u, 0x0000u}, {0x000017E0u, 0x00000600u, 0x0001u, 0x0000u}, {0x00001740u, 0x00000400u, 0x0001u, 0x0000u}, {0x00001740u, 0x00000400u, 0x0001u, 0x0000u}, {0x00000700u, 0x00000000u, 0x0001u, 0x0000u}, {0x00000600u, 0x00000000u, 0x0001u, 0x0000u}, {0x00000400u, 0x00000000u, 0x0001u, 0x0000u}, {0x00000400u, 0x00000000u, 0x0001u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x0000007Eu, 0x00000000u, 0x000Fu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x000Fu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x000Eu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x000Eu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x000Eu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x000Eu, 0x000Eu}, {0x0000007Eu, 0x00000000u, 0x0006u, 0x0002u}, {0x0000007Cu, 0x00000000u, 0x0006u, 0x0002u}, {0x00000078u, 0x00000000u, 0x0006u, 0x0002u}, {0x00000070u, 0x00000000u, 0x0006u, 0x0002u}, {0x00000060u, 0x00000000u, 0x0006u, 0x0002u}, {0x00000040u, 0x00000000u, 0x0006u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0002u, 0x0002u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0xFFFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFEu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFCu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFCu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFCu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFFCu, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF8u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF8u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF8u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF8u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFF0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFE0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFE0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFE0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFE0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFC0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFC0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFC0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFFC0u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF80u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF80u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF80u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF80u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF00u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF00u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF00u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFF00u, 0x7FFFu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x005FFFFFu, 0x005FFE00u, 0x7FFDu, 0x7EFCu}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x000Du, 0x000Cu}, {0x00000000u, 0x00000000u, 0x000Cu, 0x000Cu}, {0x00000000u, 0x00000000u, 0x000Cu, 0x000Cu}, {0x00000000u, 0x00000000u, 0x000Cu, 0x000Cu}, {0x00000000u, 0x00000000u, 0x000Cu, 0x000Cu}, {0x00000000u, 0x00000000u, 0x0004u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x0000003Eu, 0x0000003Eu, 0x000Du, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x000Cu, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x000Cu, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x000Cu, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x000Cu, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x000Cu, 0x000Cu}, {0x0000003Eu, 0x0000003Eu, 0x0004u, 0x0004u}, {0x0000003Cu, 0x0000003Cu, 0x0004u, 0x0004u}, {0x00000038u, 0x00000038u, 0x0004u, 0x0004u}, {0x00000030u, 0x00000030u, 0x0004u, 0x0004u}, {0x00000020u, 0x00000020u, 0x0004u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0004u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x000007C0u, 0x000007C0u, 0x0004u, 0x0004u}, {0x00000780u, 0x00000780u, 0x0004u, 0x0004u}, {0x00000700u, 0x00000700u, 0x0004u, 0x0004u}, {0x00000600u, 0x00000600u, 0x0004u, 0x0004u}, {0x00000400u, 0x00000400u, 0x0004u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0004u, 0x0004u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0009u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}};
+bool run_00479610_safe(Core& c, std::uint32_t* data, std::uint32_t entry) {
+    Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
     const std::uint64_t fb = rt.flag_commits; (void)fb;
     bool bp = false, ending = false;
     (void)bp; (void)ending;
@@ -5058,3623 +6757,4586 @@ bool run_00479610(Core& c, std::uint32_t* data, std::uint32_t entry) {
     default: return false;
     }
 P0: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[2], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[2], c.vf[1], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P1: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[0], 6u);
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[0], 6u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4<6u>(c.vf[7], uv);
+    ++now;
 }
 P2: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[0], 5u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[0], 5u);
     {
         { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
     }
-    c.vf[12][0] = u0;
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4<5u>(c.vf[12], uv);
+    ++now;
 }
 P3: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[0], 3u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[0], 3u);
     {
         { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (71))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4<3u>(c.vf[9], uv);
+    ++now;
 }
 P4: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[11][0]);
     {
         { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (142))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
     }
-    c.vf[7][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
 }
 P5: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[11][1]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247))); m[0] = c.vf[3][0]; m[1] = c.vf[3][1]; m[2] = c.vf[3][2]; m[3] = c.vf[3][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247))); store4<15u>(m, c.vf[3]); }
     }
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P6: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][2]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (248))); m[0] = c.vf[4][0]; m[1] = c.vf[4][1]; m[2] = c.vf[4][2]; m[3] = c.vf[4][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (248))); store4<15u>(m, c.vf[4]); }
     }
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
 }
 P7: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[1], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (249))); m[0] = c.vf[13][0]; m[1] = c.vf[13][1]; m[2] = c.vf[13][2]; m[3] = c.vf[13][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (249))); store4<15u>(m, c.vf[13]); }
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P8: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[0][3], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (250))); m[0] = c.vf[14][0]; m[1] = c.vf[14][1]; m[2] = c.vf[14][2]; m[3] = c.vf[14][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (250))); store4<15u>(m, c.vf[14]); }
     }
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P9: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[9], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[9], c.vf[0][3], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (251))); m[0] = c.vf[15][0]; m[1] = c.vf[15][1]; m[2] = c.vf[15][2]; m[3] = c.vf[15][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (251))); store4<15u>(m, c.vf[15]); }
     }
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P10: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[12], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[12], c.vf[0][3], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (252))); m[0] = c.vf[16][0]; m[1] = c.vf[16][1]; m[2] = c.vf[16][2]; m[3] = c.vf[16][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (252))); store4<15u>(m, c.vf[16]); }
     }
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P11: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213))); m[0] = c.vf[1][0]; m[1] = c.vf[1][1]; m[2] = c.vf[1][2]; m[3] = c.vf[1][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213))); store4<15u>(m, c.vf[1]); }
     }
-    ++rt.now;
+    ++now;
 }
 P12: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[4], c.vf[9], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[4], c.vf[9], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214))); m[0] = c.vf[4][0]; m[1] = c.vf[4][1]; m[2] = c.vf[4][2]; m[3] = c.vf[4][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214))); store4<15u>(m, c.vf[4]); }
     }
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P13: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[4], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[4], c.vf[12], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215))); m[0] = c.vf[5][0]; m[1] = c.vf[5][1]; m[2] = c.vf[5][2]; m[3] = c.vf[5][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215))); store4<15u>(m, c.vf[5]); }
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P14: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[5], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[5], c.vf[12], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217))); m[0] = c.vf[7][0]; m[1] = c.vf[7][1]; m[2] = c.vf[7][2]; m[3] = c.vf[7][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217))); store4<15u>(m, c.vf[7]); }
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P15: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P16: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[6], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[6], c.vf[12], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216))); m[0] = c.vf[6][0]; m[1] = c.vf[6][1]; m[2] = c.vf[6][2]; m[3] = c.vf[6][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216))); store4<15u>(m, c.vf[6]); }
     }
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    store4<7u>(c.vf[10], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P17: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218))); m[0] = c.vf[8][0]; m[1] = c.vf[8][1]; m[2] = c.vf[8][2]; m[3] = c.vf[8][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218))); store4<15u>(m, c.vf[8]); }
     }
-    ++rt.now;
+    ++now;
 }
 P18: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219))); m[0] = c.vf[9][0]; m[1] = c.vf[9][1]; m[2] = c.vf[9][2]; m[3] = c.vf[9][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219))); store4<15u>(m, c.vf[9]); }
     }
-    ++rt.now;
+    ++now;
 }
 P19: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P20: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220))); m[0] = c.vf[10][0]; m[1] = c.vf[10][1]; m[2] = c.vf[10][2]; m[3] = c.vf[10][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220))); store4<15u>(m, c.vf[10]); }
     }
-    ++rt.now;
+    ++now;
 }
 P21: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P22: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P23: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 24u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 24u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P24: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] + 0u);
-        rt.write_vi(3, lv, true);
+        rt.write_vi(now, 3, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P25: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P26: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = static_cast<std::int16_t>(rt.branch_vi(3, bp)) <= 0;
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P27: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
-        rt.write_vi(3, lv, true);
+        rt.write_vi(now, 3, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P30; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P30; }
 }
 P28: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P29: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 6u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P26; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P26; }
 }
 P30: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0))); m[0] = c.vf[1][0]; m[1] = c.vf[1][1]; m[2] = c.vf[1][2]; m[3] = c.vf[1][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0))); store4<15u>(m, c.vf[1]); }
     }
-    ++rt.now;
+    ++now;
 }
 P31: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1))); m[0] = c.vf[2][0]; m[1] = c.vf[2][1]; m[2] = c.vf[2][2]; m[3] = c.vf[2][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1))); store4<15u>(m, c.vf[2]); }
     }
-    ++rt.now;
+    ++now;
 }
 P32: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2))); m[0] = c.vf[3][0]; m[1] = c.vf[3][1]; m[2] = c.vf[3][2]; m[3] = c.vf[3][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2))); store4<15u>(m, c.vf[3]); }
     }
-    ++rt.now;
+    ++now;
 }
 P33: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3))); m[0] = c.vf[4][0]; m[1] = c.vf[4][1]; m[2] = c.vf[4][2]; m[3] = c.vf[4][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3))); store4<15u>(m, c.vf[4]); }
     }
-    ++rt.now;
+    ++now;
 }
 P34: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4))); m[0] = c.vf[5][0]; m[1] = c.vf[5][1]; m[2] = c.vf[5][2]; m[3] = c.vf[5][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4))); store4<15u>(m, c.vf[5]); }
     }
-    ++rt.now;
+    ++now;
 }
 P35: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5))); m[0] = c.vf[6][0]; m[1] = c.vf[6][1]; m[2] = c.vf[6][2]; m[3] = c.vf[6][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5))); store4<15u>(m, c.vf[6]); }
     }
-    ++rt.now;
+    ++now;
 }
 P36: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] + 1u);
         rt.set_vi(1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P37: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P38: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 39u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 39u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P39: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P40: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P58; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P58; }
 }
 P41: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[15], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[15], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (249)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P42: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[16], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[16], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (250)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P43: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[17], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[17], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (251)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P44: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[18], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[18], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (252)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P45: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[5], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[5], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P46: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[1][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[1][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P47: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[1][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[1][2], 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P48: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[5], c.vf[2][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[5], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P49: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[2][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P50: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[2][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[16][0] = u0;
-    c.vf[16][1] = u1;
-    c.vf[16][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[2][2], 7u);
+    store4<7u>(c.vf[16], uv);
+    ++now;
 }
 P51: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[5], c.vf[3][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[5], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P52: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[3][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P53: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[3][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[17][0] = u0;
-    c.vf[17][1] = u1;
-    c.vf[17][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[3][2], 7u);
+    store4<7u>(c.vf[17], uv);
+    ++now;
 }
 P54: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[5], c.vf[4][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[5], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P55: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[4][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P56: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[4][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[4][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P57: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[8], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[18][0] = u0;
-    c.vf[18][1] = u1;
-    c.vf[18][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[8], c.vf[0][3], 7u);
+    store4<7u>(c.vf[18], uv);
+    ++now;
 }
 P58: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u0 = fr::max(c.vf[0][0], c.vf[0][3]);
     {
-        taken = (rt.branch_vi(15, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    c.vf[13][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P59: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (248)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[14][0] = l0;
-        c.vf[14][1] = l1;
-        c.vf[14][2] = l2;
-        c.vf[14][3] = l3;
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P109; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P109; }
 }
 P60: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P61: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P62: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P63: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[14], c.vf[18], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[14], c.vf[18], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[14], uv);
+    ++now;
 }
 P64: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[1][0], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[5][0] = l0;
-        c.vf[5][1] = l1;
-        c.vf[5][2] = l2;
-        c.vf[5][3] = l3;
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P65: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[1][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[1][1], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P66: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[1][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[1][2], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[7][0] = l0;
-        c.vf[7][1] = l1;
-        c.vf[7][2] = l2;
-        c.vf[7][3] = l3;
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P67: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    c.vf[1][0] = u0;
-    c.vf[1][1] = u1;
-    c.vf[1][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[1], uv);
+    ++now;
 }
 P68: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[14], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[14], c.vf[14], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(13, lv, true);
     }
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[14], uv);
+    ++now;
 }
 P69: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[2][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P70: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[2][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P71: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[2][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[2][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P72: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
 }
 P73: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[13][0], c.vf[14][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P74: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[13][0], c.vf[14][2]);
-    c.vf[14][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[13][0], c.vf[14][2]);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P75: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[3][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P76: {
-    rt.commit_q_due();
     bool taken = false;
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[3][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[3][1], 7u);
     {
-        taken = (rt.branch_vi(13, bp) == rt.branch_vi(15, bp)) == false;
+        taken = (rt.branch_vi(now, 13, bp) == rt.branch_vi(now, 15, bp)) == false;
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = taken;
 }
 P77: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[3][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P87; }
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[3][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P87; }
 }
 P78: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[14][3], c.vf[14][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 16u);
         rt.set_vi(14, lv, true);
     }
-    c.vf[14][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
 }
 P79: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P80: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[4][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P81: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[4][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P82: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[4][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[4][2], 7u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
-        rt.write_vi(14, lv, false);
+        rt.write_vi(now, 14, lv, false);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P83: {
-    rt.commit_q_due();
     bool taken = false;
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
-        taken = (rt.branch_vi(14, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[4], uv);
+    ++now;
     bp = taken;
 }
 P84: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[5][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P290; }
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P290; }
 }
 P85: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[5][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = true;
 }
 P86: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[5][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P96; }
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
 }
 P87: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[14][0], c.vf[14][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
         rt.set_vi(14, lv, true);
     }
-    c.vf[14][0] = u0;
-    rt.push_flags(lane_mac(u0, 0));
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
 }
 P88: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P89: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[4][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P90: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[4][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P91: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[4][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[4][2], 7u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
-        rt.write_vi(14, lv, false);
+        rt.write_vi(now, 14, lv, false);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P92: {
-    rt.commit_q_due();
     bool taken = false;
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
-        taken = (rt.branch_vi(14, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[4], uv);
+    ++now;
     bp = taken;
 }
 P93: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[5][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P290; }
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P290; }
 }
 P94: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[5][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = true;
 }
 P95: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[5][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P96; }
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
 }
 P96: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P97: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[6][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[6][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P98: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[6][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[6][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P99: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[6][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[6][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P100: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P101: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[7][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[7][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P102: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[7][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[7][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P103: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[7][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[7][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P104: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(9, lv, true);
     }
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P105: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[8][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[8][0], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
         rt.set_vi(2, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P106: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[8][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[8][1], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(10, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P107: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[8][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[8][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = true;
 }
 P108: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
         rt.set_vi(13, lv, true);
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P145; }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P145; }
 }
 P109: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P110: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P111: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P112: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P113: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[1][0], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[5][0] = l0;
-        c.vf[5][1] = l1;
-        c.vf[5][2] = l2;
-        c.vf[5][3] = l3;
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P114: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[1][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[1][1], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P115: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[1][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[1][2], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[7][0] = l0;
-        c.vf[7][1] = l1;
-        c.vf[7][2] = l2;
-        c.vf[7][3] = l3;
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P116: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    c.vf[1][0] = u0;
-    c.vf[1][1] = u1;
-    c.vf[1][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[1], uv);
+    ++now;
 }
 P117: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[2][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P118: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[2][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P119: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[2][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[2][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P120: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
 }
 P121: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[3][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P122: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[3][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P123: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[3][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[3][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P124: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P125: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[4][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P126: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[4][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P127: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[4][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[4][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P128: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P129: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[5][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P130: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[5][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P131: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[5][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P132: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P133: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[6][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[6][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P134: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[6][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[6][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P135: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[6][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[6][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P136: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P137: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[7][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[7][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P138: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[7][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[7][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P139: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[7][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[7][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P140: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P141: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[8][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[8][0], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(9, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P142: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[8][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[8][1], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
         rt.set_vi(2, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P143: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[8][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[8][2], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
         rt.set_vi(10, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P144: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
         rt.set_vi(13, lv, true);
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P145: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[9][0] = l0;
-        c.vf[9][1] = l1;
-        c.vf[9][2] = l2;
-        c.vf[9][3] = l3;
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P146: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[10][0] = l0;
-        c.vf[10][1] = l1;
-        c.vf[10][2] = l2;
-        c.vf[10][3] = l3;
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P147: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[11][0] = l0;
-        c.vf[11][1] = l1;
-        c.vf[11][2] = l2;
-        c.vf[11][3] = l3;
+        store4v<15u>(c.vf[11], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P148: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[12][0] = l0;
-        c.vf[12][1] = l1;
-        c.vf[12][2] = l2;
-        c.vf[12][3] = l3;
+        store4v<15u>(c.vf[12], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P149: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[13][0] = l0;
-        c.vf[13][1] = l1;
-        c.vf[13][2] = l2;
-        c.vf[13][3] = l3;
+        store4v<15u>(c.vf[13], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P150: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[14][0] = l0;
-        c.vf[14][1] = l1;
-        c.vf[14][2] = l2;
-        c.vf[14][3] = l3;
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P151: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 240u);
         rt.set_vi(14, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P152: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
         rt.set_vi(6, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P153: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[0]);
         rt.set_vi(5, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P154: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[14] + c.vi[0]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P155: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[1][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[1][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - 1u);
         rt.set_vi(6, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P156: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[1][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[1][1], 15u);
+    A = uv;
+    ++now;
 }
 P157: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[1][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[1][2], 15u);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P158: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
+    A = uv;
+    ++now;
 }
 P159: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[2][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[2][0], 15u);
+    A = uv;
+    ++now;
 }
 P160: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[2][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[2][1], 15u);
+    A = uv;
+    ++now;
 }
 P161: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[2][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[2][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P162: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P163: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[3][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[3][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P164: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[3][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[3][1], 15u);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[10] + (0)));
         const std::uint16_t lv = static_cast<std::uint16_t>(m[0]);
         rt.set_vi(11, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P165: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[3][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[3][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P166: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P167: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[4][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[4][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P168: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[4][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[4][1], 15u);
+    A = uv;
+    ++now;
 }
 P169: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[4][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[4][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P170: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P171: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[5][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[5][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P172: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[5][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[5][1], 15u);
+    A = uv;
+    ++now;
 }
 P173: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[5][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[5][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P174: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P175: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[6][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[6][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P176: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[6][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
 }
 P177: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[6][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[6][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P178: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P179: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[7][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[7][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P180: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[7][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
 }
 P181: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[7][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[7][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P182: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[12], c.vf[0][3], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::mul_vs_r(c.vf[12], c.vf[0][3], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P183: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[9], c.vf[8][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::msub_vs_r(A, c.vf[9], c.vf[8][0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    A = uv;
+    ++now;
 }
 P184: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[8][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[8][1], 15u);
+    A = uv;
+    ++now;
 }
 P185: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[11], c.vf[8][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r(A, c.vf[11], c.vf[8][2], 15u);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
         rt.set_vi(3, lv, false);
     }
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
 }
 P186: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
         rt.set_vi(4, lv, true);
     }
-    c.vf[12][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
 }
 P187: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
         rt.set_vi(5, lv, true);
     }
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P188: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][1]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P189: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][2]);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
-        rt.write_vi(3, lv, false);
+        rt.write_vi(now, 3, lv, false);
     }
-    c.vf[11][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
 }
 P190: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
-        rt.write_vi(4, lv, true);
+        rt.write_vi(now, 4, lv, true);
     }
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P191: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
-        rt.write_vi(5, lv, true);
+        rt.write_vi(now, 5, lv, true);
     }
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
 }
 P192: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][1]);
     {
-        taken = (rt.branch_vi(4, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[10][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P193: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][2]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 42u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    c.vf[11][1] = u1;
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P286; }
+    store4v<2u>(c.vf[11], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P286; }
 }
 P194: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(6, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 6, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P195: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 192u);
-        rt.write_vi(14, lv, true);
+        rt.write_vi(now, 14, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P154; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P154; }
 }
 P196: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(5, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P197: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P199; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P199; }
 }
 P198: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P199: {
-    rt.commit_q_due();
     bool taken = false;
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[0], 15u);
     {
-        taken = (rt.branch_vi(9, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    c.vf[20][2] = u2;
-    c.vf[20][3] = u3;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2) | lane_mac(u3, 3));
-    ++rt.now;
+    store4<15u>(c.vf[20], uv);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
     bp = taken;
 }
 P200: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + c.vi[11]);
-        rt.write_vi(12, lv, true);
+        rt.write_vi(now, 12, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P278; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
 }
 P201: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(8, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P202: {
-    rt.commit_q_due();
     {
         c.I = 0x43008000u;
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P215; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P215; }
 }
 P203: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[19][0] = u0;
-    c.vf[19][1] = u1;
-    c.vf[19][2] = u2;
-    ++rt.now;
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
+    store4<7u>(c.vf[19], uv);
+    ++now;
 }
 P204: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247)));
         const std::uint32_t l3 = m[3];
-        c.vf[19][3] = l3;
+        store4v<8u>(c.vf[19], 0u, 0u, 0u, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P205: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P206: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P207: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[19][0], c.vf[15][3]);
-    c.vf[19][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
 }
 P208: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[16][3]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(9, lv, true);
     }
-    c.vf[19][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
 }
 P209: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[19][2], c.vf[17][3]);
-    c.vf[19][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[19], 0u, 0u, u2, 0u);
+    ++now;
 }
 P210: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[15][2]);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P211: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[16][2]);
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P212: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[17][2]);
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P213: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[18][2]);
-    c.vf[18][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
     bp = true;
 }
 P214: {
-    rt.commit_q_due();
     const std::uint32_t u0 = ftoi(c.vf[19][0], 0);
     const std::uint32_t u1 = ftoi(c.vf[19][1], 0);
     const std::uint32_t u2 = ftoi(c.vf[19][2], 0);
     const std::uint32_t u3 = ftoi(c.vf[19][3], 0);
-    c.vf[19][0] = u0;
-    c.vf[19][1] = u1;
-    c.vf[19][2] = u2;
-    c.vf[19][3] = u3;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P278; }
+    store4v<15u>(c.vf[19], u0, u1, u2, u3);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
 }
 P215: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[19][0] = l0;
-        c.vf[19][1] = l1;
-        c.vf[19][2] = l2;
-        c.vf[19][3] = l3;
+        store4v<15u>(c.vf[19], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P216: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[15], c.vf[15], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[15], c.vf[15], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P217: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[16], c.vf[16], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vv_r(c.vf[16], c.vf[16], 7u);
     {
         c.I = 0x3C000000u;
     }
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P218: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[17], c.vf[17], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[17], c.vf[17], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
         rt.set_vi(9, lv, true);
     }
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P219: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[19][3], c.I);
-    c.vf[19][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[19], 0u, 0u, 0u, u3);
+    ++now;
 }
 P220: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P221: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[10][1]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P222: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[11][0], c.vf[11][1]);
     {
         c.I = 0x47800000u;
     }
-    c.vf[11][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
 }
 P223: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[19][3], c.I);
-    c.vf[19][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[19], 0u, 0u, 0u, u3);
+    ++now;
 }
 P224: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][2]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P225: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[10][2]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P226: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[11][0], c.vf[11][2]);
     {
         c.I = 0x3EAAAAABu;
     }
-    c.vf[11][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
 }
 P227: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[15][3], c.I);
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P228: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[16][3], c.I);
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[16][3], c.I);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[9][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P229: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[17][3], c.I);
-    c.vf[22][3] = u3;
-    ++rt.now;
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[17][3], c.I);
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
 }
 P230: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[15][2]);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P231: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[16][2]);
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P232: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[17][2]);
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P233: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[22][3]);
     {
         c.I = 0x3F000000u;
     }
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P234: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[22][3], c.I);
-    c.vf[22][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
 }
 P235: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[18][2]);
-    c.vf[18][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
 }
 P236: {
-    rt.commit_q_due();
     {
         c.I = 0x47800000u;
     }
-    ++rt.now;
+    ++now;
 }
 P237: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[22][0], c.I);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P238: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P239: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P240: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P241: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], us, 7u);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[10][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P242: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P243: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P244: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P245: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][0]);
-    c.vf[12][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
 }
 P246: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][1]);
-    c.vf[13][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
 }
 P247: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][2]);
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P248: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P249: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P250: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P251: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P252: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P253: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P254: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[16], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[16], us, 7u);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[11][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P255: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P256: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P257: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P258: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][0]);
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P259: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][1]);
-    c.vf[13][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
 }
 P260: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][2]);
-    c.vf[14][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
 }
 P261: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P262: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P263: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P264: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P265: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P266: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P267: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[17], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[17], us, 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P268: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[22][0]);
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P269: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[22][3]);
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P270: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P271: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][0]);
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
 }
 P272: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][1]);
-    c.vf[13][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
 }
 P273: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][2]);
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
 }
 P274: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P275: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[19], c.vf[12], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[19], c.vf[12], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P276: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vv(uv, c.acc, c.vf[19], c.vf[13], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vv_r(A, c.vf[19], c.vf[13], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
     bp = true;
 }
 P277: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vv(uv, c.acc, c.vf[19], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[19][0] = u0;
-    c.vf[19][1] = u1;
-    c.vf[19][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P278; }
+    const V4 uv = fr4::madd_vv_r(A, c.vf[19], c.vf[14], 7u);
+    store4<7u>(c.vf[19], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
 }
 P278: {
-    rt.commit_q_due();
     {
         const std::uint32_t l2 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[7])));
-        c.vf[18][2] = l2;
+        store4v<4u>(c.vf[18], 0u, 0u, l2, 0u);
     }
-    ++rt.now;
+    ++now;
 }
 P279: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (1))); m[0] = c.vf[15][0]; m[1] = c.vf[15][1]; m[2] = c.vf[15][2]; m[3] = c.vf[15][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (1))); store4<15u>(m, c.vf[15]); }
     }
-    ++rt.now;
+    ++now;
 }
 P280: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (2))); m[0] = c.vf[16][0]; m[1] = c.vf[16][1]; m[2] = c.vf[16][2]; m[3] = c.vf[16][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (2))); store4<15u>(m, c.vf[16]); }
     }
-    ++rt.now;
+    ++now;
 }
 P281: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (3))); m[0] = c.vf[17][0]; m[1] = c.vf[17][1]; m[2] = c.vf[17][2]; m[3] = c.vf[17][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (3))); store4<15u>(m, c.vf[17]); }
     }
-    ++rt.now;
+    ++now;
 }
 P282: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (4))); m[0] = c.vf[18][0]; m[1] = c.vf[18][1]; m[2] = c.vf[18][2]; m[3] = c.vf[18][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (4))); store4<15u>(m, c.vf[18]); }
     }
-    ++rt.now;
+    ++now;
 }
 P283: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (5))); m[0] = c.vf[19][0]; m[1] = c.vf[19][1]; m[2] = c.vf[19][2]; m[3] = c.vf[19][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (5))); store4<15u>(m, c.vf[19]); }
     }
-    ++rt.now;
+    ++now;
 }
 P284: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[11] + 5u);
-        rt.write_vi(11, lv, true);
+        rt.write_vi(now, 11, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P285: {
-    rt.commit_q_due();
     {
         { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[10] + (0))); m[0] = c.vi[11]; }
     }
-    ++rt.now;
+    ++now;
 }
 P286: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + 71u);
-        rt.write_vi(10, lv, true);
+        rt.write_vi(now, 10, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P287: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 6u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P288: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = static_cast<std::int16_t>(rt.branch_vi(13, bp)) > 0;
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 13, bp)) > 0;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P289: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] - 1u);
         rt.set_vi(13, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P145; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P145; }
 }
 P290: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P291: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 292u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 292u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P292: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P293: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = static_cast<std::int16_t>(rt.branch_vi(3, bp)) <= 0;
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P294: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
-        rt.write_vi(3, lv, true);
+        rt.write_vi(now, 3, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P297; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P297; }
 }
 P295: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P296: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 71u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P293; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P293; }
 }
 P297: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0)));
         const std::uint16_t lv = static_cast<std::uint16_t>(m[0]);
         rt.set_vi(2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P298: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P299: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P300: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 301u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 301u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P301: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P302: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = static_cast<std::int16_t>(rt.branch_vi(3, bp)) <= 0;
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P303: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
-        rt.write_vi(3, lv, true);
+        rt.write_vi(now, 3, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P306; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P306; }
 }
 P304: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P305: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 71u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P302; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P302; }
 }
 P306: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 0u);
         rt.set_vi(3, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P307: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P308: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P309: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P310: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P311: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[5][0] = l0;
-        c.vf[5][1] = l1;
-        c.vf[5][2] = l2;
-        c.vf[5][3] = l3;
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P312: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 5u);
         rt.set_vi(2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P313: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P314: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 315u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 315u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P315: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P316: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[7][0] = l0;
-        c.vf[7][1] = l1;
-        c.vf[7][2] = l2;
-        c.vf[7][3] = l3;
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P317: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P318: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[9][0] = l0;
-        c.vf[9][1] = l1;
-        c.vf[9][2] = l2;
-        c.vf[9][3] = l3;
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P319: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[10][0] = l0;
-        c.vf[10][1] = l1;
-        c.vf[10][2] = l2;
-        c.vf[10][3] = l3;
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P320: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 5u);
         rt.set_vi(2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P321: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P322: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 323u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 323u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P323: {
-    rt.commit_q_due();
     {
         { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[3] + (0))); m[0] = c.vi[0]; m[1] = c.vi[0]; m[2] = c.vi[0]; m[3] = c.vi[0]; }
     }
-    ++rt.now;
+    ++now;
 }
 P324: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P325: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P326: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 327u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 327u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
     b3host::fatal("vu0 aot: 00479610 ran past its last pair");
 }
 }
-// 0047F6D0: 417 pairs, 286 flag pushes (8 kept), flag-slot commits at 13 pairs, VI history at 36 pairs
-bool run_0047F6D0(Core& c, std::uint32_t* data, std::uint32_t entry) {
+bool run_00479610_fast(Core& c, std::uint32_t* data, std::uint32_t entry) {
     Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
+    const std::uint64_t fb = rt.flag_commits; (void)fb;
+    bool bp = false, ending = false;
+    (void)bp; (void)ending;
+    switch (entry & 511u) {
+    case 0: goto P0;
+    case 5: goto P5;
+    case 12: goto P12;
+    case 24: goto P24;
+    case 39: goto P39;
+    case 113: goto P113;
+    case 114: goto P114;
+    case 123: goto P123;
+    case 124: goto P124;
+    case 170: goto P170;
+    case 179: goto P179;
+    case 251: goto P251;
+    case 292: goto P292;
+    case 301: goto P301;
+    case 307: goto P307;
+    case 315: goto P315;
+    case 323: goto P323;
+    default: return false;
+    }
+P0: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[2], c.vf[1], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P1: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[0], c.vf[0], 6u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(1, lv, true);
+    }
+    store4<6u>(c.vf[7], uv);
+    ++now;
+}
+P2: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[0], c.vf[0], 5u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
+    }
+    store4<5u>(c.vf[12], uv);
+    ++now;
+}
+P3: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[0], c.vf[0], 3u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (71))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
+    }
+    store4<3u>(c.vf[9], uv);
+    ++now;
+}
+P4: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[11][0]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (142))); m[0] = c.vi[0]; m[1] = c.vi[0]; }
+    }
+    store4v<1u>(c.vf[7], u0, 0u, 0u, 0u);
+    ++now;
+}
+P5: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[11][1]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247))); store4<15u>(m, c.vf[3]); }
+    }
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P6: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][2]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (248))); store4<15u>(m, c.vf[4]); }
+    }
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+}
+P7: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[1], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (249))); store4<15u>(m, c.vf[13]); }
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P8: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[7], c.vf[0][3], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (250))); store4<15u>(m, c.vf[14]); }
+    }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P9: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[9], c.vf[0][3], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (251))); store4<15u>(m, c.vf[15]); }
+    }
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P10: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[12], c.vf[0][3], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (252))); store4<15u>(m, c.vf[16]); }
+    }
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P11: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213))); store4<15u>(m, c.vf[1]); }
+    }
+    ++now;
+}
+P12: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[4], c.vf[9], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214))); store4<15u>(m, c.vf[4]); }
+    }
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P13: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[4], c.vf[12], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215))); store4<15u>(m, c.vf[5]); }
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P14: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<true, true>(c.vf[5], c.vf[12], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217))); store4<15u>(m, c.vf[7]); }
+    }
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P15: __attribute__((unused)); {
+    ++now;
+}
+P16: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[6], c.vf[12], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216))); store4<15u>(m, c.vf[6]); }
+    }
+    store4<7u>(c.vf[10], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P17: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218))); store4<15u>(m, c.vf[8]); }
+    }
+    ++now;
+}
+P18: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219))); store4<15u>(m, c.vf[9]); }
+    }
+    ++now;
+}
+P19: __attribute__((unused)); {
+    ++now;
+}
+P20: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220))); store4<15u>(m, c.vf[10]); }
+    }
+    ++now;
+}
+P21: __attribute__((unused)); {
+    ++now;
+}
+P22: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P23: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 24u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P24: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] + 0u);
+        rt.write_vi(now, 3, lv, true);
+    }
+    ++now;
+}
+P25: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+}
+P26: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
+    }
+    ++now;
+    bp = taken;
+}
+P27: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
+        rt.write_vi(now, 3, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P30; }
+}
+P28: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P29: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 6u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P26; }
+}
+P30: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0))); store4<15u>(m, c.vf[1]); }
+    }
+    ++now;
+}
+P31: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1))); store4<15u>(m, c.vf[2]); }
+    }
+    ++now;
+}
+P32: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2))); store4<15u>(m, c.vf[3]); }
+    }
+    ++now;
+}
+P33: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3))); store4<15u>(m, c.vf[4]); }
+    }
+    ++now;
+}
+P34: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4))); store4<15u>(m, c.vf[5]); }
+    }
+    ++now;
+}
+P35: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5))); store4<15u>(m, c.vf[6]); }
+    }
+    ++now;
+}
+P36: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] + 1u);
+        rt.set_vi(1, lv, true);
+    }
+    ++now;
+}
+P37: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P38: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 39u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P39: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P40: __attribute__((unused)); {
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P58; }
+}
+P41: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[15], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (249)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P42: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[16], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (250)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P43: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[17], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (251)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P44: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[18], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (252)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P45: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[5], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P46: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[1][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P47: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[7], c.vf[1][2], 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P48: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[5], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P49: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P50: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[7], c.vf[2][2], 7u);
+    store4<7u>(c.vf[16], uv);
+    ++now;
+}
+P51: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[5], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P52: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P53: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[7], c.vf[3][2], 7u);
+    store4<7u>(c.vf[17], uv);
+    ++now;
+}
+P54: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[5], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P55: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[6], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P56: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[7], c.vf[4][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P57: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, false>(A, c.vf[8], c.vf[0][3], 7u);
+    store4<7u>(c.vf[18], uv);
+    ++now;
+}
+P58: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u0 = fr::max(c.vf[0][0], c.vf[0][3]);
+    {
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P59: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (248)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P109; }
+}
+P60: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P61: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P62: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P63: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[14], c.vf[18], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[14], uv);
+    ++now;
+}
+P64: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[1][0], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P65: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[1][1], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P66: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[1][2], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P67: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[1], uv);
+    ++now;
+}
+P68: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[14], c.vf[14], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(13, lv, true);
+    }
+    store4<7u>(c.vf[14], uv);
+    ++now;
+}
+P69: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P70: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P71: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[2][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P72: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
+}
+P73: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[13][0], c.vf[14][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P74: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[13][0], c.vf[14][2]);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P75: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P76: __attribute__((unused)); {
+    bool taken = false;
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[3][1], 7u);
+    {
+        taken = (rt.branch_vi(now, 13, bp) == rt.branch_vi(now, 15, bp)) == false;
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = taken;
+}
+P77: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[3][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P87; }
+}
+P78: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[14][3], c.vf[14][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 16u);
+        rt.set_vi(14, lv, true);
+    }
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+}
+P79: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P80: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P81: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P82: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[4][2], 7u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.write_vi(now, 14, lv, false);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P83: __attribute__((unused)); {
+    bool taken = false;
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+    bp = taken;
+}
+P84: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P290; }
+}
+P85: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = true;
+}
+P86: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
+}
+P87: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[14][0], c.vf[14][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 128u);
+        rt.set_vi(14, lv, true);
+    }
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    rt.push_flags(now, lane_mac(u0, 0));
+    ++now;
+}
+P88: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P89: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P90: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P91: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[4][2], 7u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.write_vi(now, 14, lv, false);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P92: __attribute__((unused)); {
+    bool taken = false;
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4<7u>(c.vf[4], uv);
+    ++now;
+    bp = taken;
+}
+P93: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P290; }
+}
+P94: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = true;
+}
+P95: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P96; }
+}
+P96: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P97: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[6][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P98: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[6][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P99: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[6][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P100: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P101: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[7][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P102: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[7][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P103: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[7][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P104: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(9, lv, true);
+    }
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P105: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[8][0], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
+        rt.set_vi(2, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P106: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[8][1], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(10, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P107: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[8][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = true;
+}
+P108: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
+        rt.set_vi(13, lv, true);
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P145; }
+}
+P109: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (213)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P110: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (214)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P111: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (215)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P112: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (216)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P113: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[1][0], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (217)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P114: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[16], c.vf[1][1], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (218)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P115: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[1][2], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (219)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P116: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (220)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    store4<7u>(c.vf[1], uv);
+    ++now;
+}
+P117: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P118: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P119: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[2][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P120: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
+}
+P121: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P122: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P123: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[17], c.vf[3][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P124: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P125: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[4][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P126: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[4][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P127: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[4][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P128: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P129: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[5][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P130: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[5][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P131: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[5][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P132: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P133: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[6][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P134: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[6][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P135: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[6][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P136: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P137: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[7][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P138: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[7][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P139: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[7][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P140: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P141: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], c.vf[8][0], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(9, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P142: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[8][1], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 229u);
+        rt.set_vi(2, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P143: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[17], c.vf[8][2], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.set_vi(10, lv, true);
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P144: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, false>(A, c.vf[18], c.vf[0][3], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[1] - 1u);
+        rt.set_vi(13, lv, true);
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P145: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P146: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P147: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[11], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P148: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[12], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P149: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[13], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P150: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P151: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 240u);
+        rt.set_vi(14, lv, true);
+    }
+    ++now;
+}
+P152: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.set_vi(6, lv, true);
+    }
+    ++now;
+}
+P153: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + c.vi[0]);
+        rt.set_vi(5, lv, true);
+    }
+    ++now;
+}
+P154: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[14] + c.vi[0]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P155: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[1][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[6] - 1u);
+        rt.set_vi(6, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P156: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[1][1], 15u);
+    A = uv;
+    ++now;
+}
+P157: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[1][2], 15u);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P158: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    A = uv;
+    ++now;
+}
+P159: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[2][0], 15u);
+    A = uv;
+    ++now;
+}
+P160: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[2][1], 15u);
+    A = uv;
+    ++now;
+}
+P161: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[2][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P162: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P163: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[3][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P164: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[3][1], 15u);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[10] + (0)));
+        const std::uint16_t lv = static_cast<std::uint16_t>(m[0]);
+        rt.set_vi(11, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P165: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[3][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P166: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P167: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[4][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P168: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[4][1], 15u);
+    A = uv;
+    ++now;
+}
+P169: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[4][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P170: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P171: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[5][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P172: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[5][1], 15u);
+    A = uv;
+    ++now;
+}
+P173: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[5][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P174: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P175: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[6][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P176: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
+}
+P177: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[6][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P178: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P179: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<true, true, true>(A, c.vf[9], c.vf[7][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P180: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
+}
+P181: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[7][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P182: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, false>(c.vf[12], c.vf[0][3], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P183: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[9], c.vf[8][0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    A = uv;
+    ++now;
+}
+P184: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[10], c.vf[8][1], 15u);
+    A = uv;
+    ++now;
+}
+P185: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[11], c.vf[8][2], 15u);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.set_vi(3, lv, false);
+    }
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+}
+P186: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.set_vi(4, lv, true);
+    }
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
+}
+P187: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.set_vi(5, lv, true);
+    }
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P188: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][1]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P189: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[13][2]);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[14]);
+        rt.write_vi(now, 3, lv, false);
+    }
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
+}
+P190: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[3]);
+        rt.write_vi(now, 4, lv, true);
+    }
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P191: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[5] | c.vi[3]);
+        rt.write_vi(now, 5, lv, true);
+    }
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
+}
+P192: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][1]);
+    {
+        taken = (rt.branch_vi(now, 4, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P193: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[14][2]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 42u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    store4v<2u>(c.vf[11], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P286; }
+}
+P194: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 6, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P195: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 192u);
+        rt.write_vi(now, 14, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P154; }
+}
+P196: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P197: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P199; }
+}
+P198: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    ++now;
+}
+P199: __attribute__((unused)); {
+    bool taken = false;
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[0], c.vf[0], 15u);
+    {
+        taken = (rt.branch_vi(now, 9, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    store4<15u>(c.vf[20], uv);
+    rt.push_flags(now, mac4<15u>(uv));
+    ++now;
+    bp = taken;
+}
+P200: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + c.vi[11]);
+        rt.write_vi(now, 12, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
+}
+P201: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 8, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P202: __attribute__((unused)); {
+    {
+        c.I = 0x43008000u;
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P215; }
+}
+P203: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    store4<7u>(c.vf[19], uv);
+    ++now;
+}
+P204: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247)));
+        const std::uint32_t l3 = m[3];
+        store4v<8u>(c.vf[19], 0u, 0u, 0u, l3);
+    }
+    ++now;
+}
+P205: __attribute__((unused)); {
+    ++now;
+}
+P206: __attribute__((unused)); {
+    ++now;
+}
+P207: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[19][0], c.vf[15][3]);
+    store4v<1u>(c.vf[19], u0, 0u, 0u, 0u);
+    ++now;
+}
+P208: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[16][3]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(9, lv, true);
+    }
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
+}
+P209: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[19][2], c.vf[17][3]);
+    store4v<4u>(c.vf[19], 0u, 0u, u2, 0u);
+    ++now;
+}
+P210: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[15][2]);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P211: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[16][2]);
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P212: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[17][2]);
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P213: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[18][2]);
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    bp = true;
+}
+P214: __attribute__((unused)); {
+    const std::uint32_t u0 = ftoi(c.vf[19][0], 0);
+    const std::uint32_t u1 = ftoi(c.vf[19][1], 0);
+    const std::uint32_t u2 = ftoi(c.vf[19][2], 0);
+    const std::uint32_t u3 = ftoi(c.vf[19][3], 0);
+    store4v<15u>(c.vf[19], u0, u1, u2, u3);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
+}
+P215: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (247)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[19], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P216: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[15], c.vf[15], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P217: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[16], c.vf[16], 7u);
+    {
+        c.I = 0x3C000000u;
+    }
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P218: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[17], c.vf[17], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 1u);
+        rt.set_vi(9, lv, true);
+    }
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P219: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[19][3], c.I);
+    store4v<8u>(c.vf[19], 0u, 0u, 0u, u3);
+    ++now;
+}
+P220: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][1]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P221: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[10][1]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P222: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[11][0], c.vf[11][1]);
+    {
+        c.I = 0x47800000u;
+    }
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
+}
+P223: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[19][3], c.I);
+    store4v<8u>(c.vf[19], 0u, 0u, 0u, u3);
+    ++now;
+}
+P224: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[9][0], c.vf[9][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P225: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[10][2]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P226: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[11][0], c.vf[11][2]);
+    {
+        c.I = 0x3EAAAAABu;
+    }
+    store4v<1u>(c.vf[11], u0, 0u, 0u, 0u);
+    ++now;
+}
+P227: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[15][3], c.I);
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P228: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[16][3], c.I);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[9][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P229: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[17][3], c.I);
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
+}
+P230: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[15][2]);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P231: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[16][2]);
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P232: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[17][2]);
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P233: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[22][3]);
+    {
+        c.I = 0x3F000000u;
+    }
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P234: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[22][3], c.I);
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
+}
+P235: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[20][3], c.vf[18][2]);
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
+}
+P236: __attribute__((unused)); {
+    {
+        c.I = 0x47800000u;
+    }
+    ++now;
+}
+P237: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[22][0], c.I);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P238: __attribute__((unused)); {
+    ++now;
+}
+P239: __attribute__((unused)); {
+    ++now;
+}
+P240: __attribute__((unused)); {
+    ++now;
+}
+P241: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[15], us, 7u);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[10][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P242: __attribute__((unused)); {
+    ++now;
+}
+P243: __attribute__((unused)); {
+    ++now;
+}
+P244: __attribute__((unused)); {
+    ++now;
+}
+P245: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][0]);
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
+}
+P246: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][1]);
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
+}
+P247: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[9][2]);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P248: __attribute__((unused)); {
+    ++now;
+}
+P249: __attribute__((unused)); {
+    ++now;
+}
+P250: __attribute__((unused)); {
+    ++now;
+}
+P251: __attribute__((unused)); {
+    ++now;
+}
+P252: __attribute__((unused)); {
+    ++now;
+}
+P253: __attribute__((unused)); {
+    ++now;
+}
+P254: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[16], us, 7u);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[11][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P255: __attribute__((unused)); {
+    ++now;
+}
+P256: __attribute__((unused)); {
+    ++now;
+}
+P257: __attribute__((unused)); {
+    ++now;
+}
+P258: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][0]);
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P259: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][1]);
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
+}
+P260: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[10][2]);
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
+}
+P261: __attribute__((unused)); {
+    ++now;
+}
+P262: __attribute__((unused)); {
+    ++now;
+}
+P263: __attribute__((unused)); {
+    ++now;
+}
+P264: __attribute__((unused)); {
+    ++now;
+}
+P265: __attribute__((unused)); {
+    ++now;
+}
+P266: __attribute__((unused)); {
+    ++now;
+}
+P267: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[17], us, 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P268: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[22][0]);
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P269: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[22][3]);
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P270: __attribute__((unused)); {
+    ++now;
+}
+P271: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][0]);
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
+}
+P272: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][1]);
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
+}
+P273: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[11][2]);
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
+}
+P274: __attribute__((unused)); {
+    ++now;
+}
+P275: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[19], c.vf[12], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P276: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vv_r<false, true, true>(A, c.vf[19], c.vf[13], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+    bp = true;
+}
+P277: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vv_r<false, true, true>(A, c.vf[19], c.vf[14], 7u);
+    store4<7u>(c.vf[19], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P278; }
+}
+P278: __attribute__((unused)); {
+    {
+        const std::uint32_t l2 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[7])));
+        store4v<4u>(c.vf[18], 0u, 0u, l2, 0u);
+    }
+    ++now;
+}
+P279: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (1))); store4<15u>(m, c.vf[15]); }
+    }
+    ++now;
+}
+P280: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (2))); store4<15u>(m, c.vf[16]); }
+    }
+    ++now;
+}
+P281: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (3))); store4<15u>(m, c.vf[17]); }
+    }
+    ++now;
+}
+P282: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (4))); store4<15u>(m, c.vf[18]); }
+    }
+    ++now;
+}
+P283: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[12] + (5))); store4<15u>(m, c.vf[19]); }
+    }
+    ++now;
+}
+P284: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[11] + 5u);
+        rt.write_vi(now, 11, lv, true);
+    }
+    ++now;
+}
+P285: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[10] + (0))); m[0] = c.vi[11]; }
+    }
+    ++now;
+}
+P286: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[10] + 71u);
+        rt.write_vi(now, 10, lv, true);
+    }
+    ++now;
+}
+P287: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 6u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+}
+P288: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 13, bp)) > 0;
+    }
+    ++now;
+    bp = taken;
+}
+P289: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[13] - 1u);
+        rt.set_vi(13, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P145; }
+}
+P290: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P291: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 292u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P292: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+}
+P293: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
+    }
+    ++now;
+    bp = taken;
+}
+P294: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
+        rt.write_vi(now, 3, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P297; }
+}
+P295: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P296: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 71u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P293; }
+}
+P297: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (0)));
+        const std::uint16_t lv = static_cast<std::uint16_t>(m[0]);
+        rt.set_vi(2, lv, true);
+    }
+    ++now;
+}
+P298: __attribute__((unused)); {
+    ++now;
+}
+P299: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P300: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 301u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P301: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+}
+P302: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = static_cast<std::int16_t>(rt.branch_vi(now, 3, bp)) <= 0;
+    }
+    ++now;
+    bp = taken;
+}
+P303: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] - 1u);
+        rt.write_vi(now, 3, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P306; }
+}
+P304: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P305: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 71u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P302; }
+}
+P306: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 0u);
+        rt.set_vi(3, lv, true);
+    }
+    ++now;
+}
+P307: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P308: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P309: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P310: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P311: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P312: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 5u);
+        rt.set_vi(2, lv, true);
+    }
+    ++now;
+}
+P313: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P314: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 315u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P315: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P316: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P317: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (3)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P318: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (4)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P319: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[2] + (5)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P320: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[2] + 5u);
+        rt.set_vi(2, lv, true);
+    }
+    ++now;
+}
+P321: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P322: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 323u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P323: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[3] + (0))); m[0] = c.vi[0]; m[1] = c.vi[0]; m[2] = c.vi[0]; m[3] = c.vi[0]; }
+    }
+    ++now;
+}
+P324: __attribute__((unused)); {
+    ++now;
+}
+P325: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P326: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 327u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+    b3host::fatal("vu0 aot: 00479610 ran past its last pair");
+}
+}
+bool run_00479610(Core& c, std::uint32_t* data, std::uint32_t entry) {   // vu0fast: retail's entries run the fast form
+    switch (entry & 511u) {
+    case 0:
+    case 5:
+    case 12:
+    case 24:
+    case 39:
+    case 113:
+    case 114:
+    case 123:
+    case 124:
+    case 170:
+    case 179:
+    case 251:
+    case 292:
+    case 301:
+    case 307:
+    case 315:
+    case 323:
+        return run_00479610_fast(c, data, entry);
+    default:
+        return run_00479610_safe(c, data, entry);
+    }
+}
+// 0047F6D0: 417 pairs, 286 flag pushes (8 kept), flag-slot commits at 13 pairs, VI history at 36 pairs; fast form: 21 entries, 66 operand clamps skipped
+const RegMask kMasks_0047F6D0[417] = {{0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x03FFFFFFu, 0x03FFFFFEu, 0x000Fu, 0x0006u}, {0x00004FFEu, 0x00004FFEu, 0x0001u, 0x0000u}, {0x00004FFCu, 0x00004FFCu, 0x0001u, 0x0000u}, {0x00004FF8u, 0x00004FF8u, 0x0001u, 0x0000u}, {0x00004FF0u, 0x00004FF0u, 0x0001u, 0x0000u}, {0x00004FE0u, 0x00004FE0u, 0x0001u, 0x0000u}, {0x00004FC0u, 0x00004FC0u, 0x0001u, 0x0000u}, {0x00004F80u, 0x00004F80u, 0x0001u, 0x0000u}, {0x00004F00u, 0x00004F00u, 0x0001u, 0x0000u}, {0x00004E00u, 0x00004E00u, 0x0001u, 0x0000u}, {0x00004C00u, 0x00004C00u, 0x0001u, 0x0000u}, {0x00004800u, 0x00004800u, 0x0001u, 0x0000u}, {0x00004000u, 0x00004000u, 0x0001u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x000003FFu, 0x000003E0u, 0xC3FFu, 0xC18Eu}, {0x000003FFu, 0x000003E0u, 0xC3FFu, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3FFu, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3F7u, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3F7u, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003E0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003FFu, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F7u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F7u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F3u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F3u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC3B7u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC397u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC397u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC397u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC397u, 0xC186u}, {0x000003F1u, 0x000003C0u, 0xC397u, 0xC184u}, {0x000003F1u, 0x000003C0u, 0xC395u, 0xC184u}, {0x000003F1u, 0x000003C0u, 0xC395u, 0xC184u}, {0x000003F1u, 0x000003C0u, 0xC395u, 0xC184u}, {0x000003C1u, 0x000003C0u, 0xC395u, 0xC180u}, {0x000003C1u, 0x000003C0u, 0xC385u, 0x4180u}, {0x000003C1u, 0x000003C0u, 0xC385u, 0x4180u}, {0x000003C1u, 0x000003C0u, 0xC385u, 0x4180u}, {0x000001C1u, 0x000001C0u, 0x4381u, 0x4180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4181u, 0x0180u}, {0x000001C1u, 0x000001C0u, 0x4101u, 0x0100u}, {0x000001C1u, 0x000001C0u, 0x4101u, 0x0100u}, {0x000001C1u, 0x000001C0u, 0x0101u, 0x0100u}, {0x000001C1u, 0x000001C0u, 0x0101u, 0x0100u}, {0x000001C1u, 0x000001C0u, 0x0101u, 0x0100u}, {0x00000181u, 0x00000180u, 0x0101u, 0x0100u}, {0x00000100u, 0x00000100u, 0x0101u, 0x0100u}, {0x00000100u, 0x00000100u, 0x0000u, 0x0000u}, {0x00000100u, 0x00000100u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}};
+bool run_0047F6D0_safe(Core& c, std::uint32_t* data, std::uint32_t entry) {
+    Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
     const std::uint64_t fb = rt.flag_commits; (void)fb;
     bool bp = false, ending = false;
     (void)bp; (void)ending;
@@ -9099,3393 +11761,5170 @@ bool run_0047F6D0(Core& c, std::uint32_t* data, std::uint32_t entry) {
     default: return false;
     }
 P0: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[3], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[3], c.vf[3], 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 32u);
         rt.set_vi(2, lv, true);
     }
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P1: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[1], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[23][0] = u0;
-    c.vf[23][1] = u1;
-    c.vf[23][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[1], c.vf[1], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
 }
 P2: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[2], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[2], c.vf[2], 7u);
     {
         c.I = 0x3EDBAB86u;
     }
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P3: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P4: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[25][1], c.vf[25][0]);
     {
         c.I = 0x3F02FC69u;
     }
-    c.vf[19][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
 }
 P5: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
     {
         c.I = 0x3EDBAB86u;
     }
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P6: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 5u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u2 = uv[2];
-    c.vf[16][0] = u0;
-    c.vf[16][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 5u);
+    store4<5u>(c.vf[16], uv);
+    ++now;
 }
 P7: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[0][1], c.I);
     {
         c.I = 0x3F02FC69u;
     }
-    c.vf[16][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
 }
 P8: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
     {
         { const std::uint32_t n = c.vf[0][0], d = c.vf[19][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           (void)n; rt.qn = fr::vu_sqrt(d); if ((d & 0x80000000u) && (d & 0x7FFFFFFFu)) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 7; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
     }
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P9: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); m[0] = c.vf[15][0]; m[1] = c.vf[15][1]; m[2] = c.vf[15][2]; m[3] = c.vf[15][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); store4<15u>(m, c.vf[15]); }
     }
-    ++rt.now;
+    ++now;
 }
 P10: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[0][1], c.vf[0][1]);
     {
         c.I = 0x35FFFFB4u;
     }
-    c.vf[19][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
 }
 P11: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[0][2], c.I);
     {
         c.I = 0x3EDBAB86u;
     }
-    c.vf[19][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[19], 0u, 0u, u2, 0u);
+    ++now;
 }
 P12: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 3u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 3u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); m[0] = c.vf[16][0]; m[1] = c.vf[16][1]; m[2] = c.vf[16][2]; m[3] = c.vf[16][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); store4<15u>(m, c.vf[16]); }
     }
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    ++rt.now;
+    store4<3u>(c.vf[15], uv);
+    ++now;
 }
 P13: {
-    rt.commit_q_due();
     {
         c.I = 0x3F3E3D71u;
     }
-    ++rt.now;
+    ++now;
 }
 P14: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.I);
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P15: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[19], us, 6u);
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[19], us, 6u);
     {
         c.I = 0x3F02FC69u;
     }
-    c.vf[19][1] = u1;
-    c.vf[19][2] = u2;
-    rt.push_flags(lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    store4<6u>(c.vf[19], uv);
+    rt.push_flags(now, mac4<6u>(uv));
+    ++now;
 }
 P16: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P17: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P18: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P19: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         rt.flag_read(fb);
         const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
-        rt.write_vi(1, lv, false);
+        rt.write_vi(now, 1, lv, false);
     }
-    ++rt.now;
+    ++now;
 }
 P20: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(1, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 1, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P21: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); m[0] = c.vf[15][0]; m[1] = c.vf[15][1]; m[2] = c.vf[15][2]; m[3] = c.vf[15][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); store4<15u>(m, c.vf[15]); }
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P54; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P54; }
 }
 P22: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[23][2]);
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
 }
 P23: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[0][3], c.vf[0][3]);
-    c.vf[8][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
 }
 P24: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P25: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P26: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[8][2]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P27: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[8][3], c.vf[25][1]);
-    c.vf[8][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
 }
 P28: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P29: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P30: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P31: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[8][3], c.vf[25][0]);
-    c.vf[8][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
 }
 P32: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P33: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P34: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P35: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[0][0], c.vf[2][2]);
-    c.vf[8][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
 }
 P36: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[0][0], c.vf[1][2]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P37: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P38: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P39: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[8][0], us);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[8][3]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[8][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
 }
 P40: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u0 = fr::mul(c.vf[9][0], us);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P41: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P42: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[19][1]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P43: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P44: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P45: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P46: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[25][2]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P47: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P48: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[3][1]);
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
 }
 P49: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
 }
 P50: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P51: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P52: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u2 = fr::mul(c.vf[8][2], us);
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
     bp = true;
 }
 P53: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], us);
-    c.vf[9][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P73; }
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P73; }
 }
 P54: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[24][1], c.vf[24][0]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P55: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][0]);
-    c.vf[8][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
 }
 P56: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
-    c.vf[9][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
 }
 P57: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P58: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[8][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P59: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[19][1]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P60: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P61: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P62: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P63: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[25][2]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P64: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P65: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P66: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P67: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[2][0]);
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
 }
 P68: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[2][1]);
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
 }
 P69: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P70: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P71: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u2 = fr::mul(c.vf[8][2], us);
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
 }
 P72: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], us);
-    c.vf[9][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
 }
 P73: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[8][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P74: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P75: {
-    rt.commit_q_due();
     {
         c.I = 0x3F02FC69u;
     }
-    ++rt.now;
+    ++now;
 }
 P76: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         c.I = 0x3F62DFC6u;
     }
-    c.vf[16][0] = u0;
-    c.vf[16][1] = u1;
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[16], uv);
+    ++now;
 }
 P77: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P78: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P79: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P80: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P81: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); m[0] = c.vf[16][0]; m[1] = c.vf[16][1]; m[2] = c.vf[16][2]; m[3] = c.vf[16][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); store4<15u>(m, c.vf[16]); }
     }
-    ++rt.now;
+    ++now;
 }
 P82: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[0][1], c.vf[19][1]);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P83: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[3][2]);
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
 }
 P84: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P85: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P86: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u1 = fr::mul(c.vf[8][1], us);
-    c.vf[8][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
 }
 P87: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
     const std::uint32_t u1 = fr::mul(c.vf[9][1], us);
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
 }
 P88: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P89: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P90: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P91: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[8], c.vf[9], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[8], c.vf[9], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P92: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[9], c.vf[9], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[9], c.vf[9], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P93: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vv(uv, c.acc, c.vf[8], c.vf[8], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vv_r(A, c.vf[8], c.vf[8], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P94: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P95: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[10], c.vf[10], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vv_r(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P96: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[8][0]);
     {
         const std::uint32_t l3 = c.vf[9][0];
-        c.vf[1][3] = l3;
+        store4v<8u>(c.vf[1], 0u, 0u, 0u, l3);
     }
-    c.vf[20][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[20], 0u, 0u, u2, 0u);
+    ++now;
 }
 P97: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[11][1]);
     {
         c.I = 0x3E800000u;
     }
-    c.vf[20][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
 }
 P98: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
     {
         const std::uint32_t l3 = c.vf[10][0];
-        c.vf[21][3] = l3;
+        store4v<8u>(c.vf[21], 0u, 0u, 0u, l3);
     }
-    c.vf[20][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[20], 0u, u1, 0u, 0u);
+    ++now;
 }
 P99: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[8][0], c.vf[10][1]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P100: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[8][1]);
     {
         c.I = 0x3F800000u;
     }
-    c.vf[20][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[20], 0u, 0u, u2, 0u);
+    ++now;
 }
 P101: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[20][0], c.I);
     {
         c.I = 0x3F400000u;
     }
-    c.vf[20][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
 }
 P102: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[20][1], c.I);
-    c.vf[20][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[20], 0u, u1, 0u, 0u);
+    ++now;
 }
 P103: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[1][3], c.vf[8][1]);
-    c.vf[20][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[20], 0u, 0u, 0u, u3);
+    ++now;
 }
 P104: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[8][1], c.vf[11][0]);
     {
         const std::uint32_t l1 = c.vf[8][2];
-        c.vf[2][1] = l1;
+        store4v<2u>(c.vf[2], 0u, l1, 0u, 0u);
     }
-    c.vf[21][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[21], 0u, u1, 0u, 0u);
+    ++now;
 }
 P105: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[11][2], c.vf[11][0]);
-    c.vf[21][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[21], 0u, 0u, u2, 0u);
+    ++now;
 }
 P106: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[21][3], c.vf[11][2]);
     {
         const std::uint32_t l3 = c.vf[9][0];
-        c.vf[22][3] = l3;
+        store4v<8u>(c.vf[22], 0u, 0u, 0u, l3);
     }
-    c.vf[21][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[21], 0u, 0u, 0u, u3);
+    ++now;
 }
 P107: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[10][2]);
-    c.vf[22][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
 }
 P108: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[10][1], c.vf[10][0]);
     {
         const std::uint32_t l0 = c.vf[2][1];
-        c.vf[2][0] = l0;
+        store4v<1u>(c.vf[2], l0, 0u, 0u, 0u);
     }
-    c.vf[22][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[22], 0u, u1, 0u, 0u);
+    ++now;
 }
 P109: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[8][0], c.vf[9][1]);
-    c.vf[1][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
 }
 P110: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[9][0]);
     {
         const std::uint32_t l1 = c.vf[8][2];
-        c.vf[23][1] = l1;
+        store4v<2u>(c.vf[23], 0u, l1, 0u, 0u);
     }
-    c.vf[1][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
 }
 P111: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[10][2], c.vf[11][0]);
     {
         const std::uint32_t l0 = c.vf[8][1];
         const std::uint32_t l1 = c.vf[8][2];
-        c.vf[24][0] = l0;
-        c.vf[24][1] = l1;
+        store4v<3u>(c.vf[24], l0, l1, 0u, 0u);
     }
-    c.vf[22][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[22], 0u, 0u, u2, 0u);
+    ++now;
 }
 P112: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[22][3], c.vf[9][2]);
     {
         const std::uint32_t l3 = c.vf[2][0];
-        c.vf[2][3] = l3;
+        store4v<8u>(c.vf[2], 0u, 0u, 0u, l3);
     }
-    c.vf[22][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
 }
 P113: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[1][0], c.vf[9][2]);
-    c.vf[23][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
 }
 P114: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[23][1], c.vf[1][0]);
-    c.vf[23][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
 }
 P115: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[1][1]);
-    c.vf[23][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[23], 0u, 0u, u2, 0u);
+    ++now;
 }
 P116: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[2][3], c.vf[1][1]);
     {
         const std::uint32_t l3 = c.vf[24][0];
-        c.vf[24][3] = l3;
+        store4v<8u>(c.vf[24], 0u, 0u, 0u, l3);
     }
-    c.vf[23][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
 }
 P117: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[9][0], c.vf[8][2]);
     {
         const std::uint32_t l0 = c.vf[8][1];
-        c.vf[25][0] = l0;
+        store4v<1u>(c.vf[25], l0, 0u, 0u, 0u);
     }
-    c.vf[24][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P118: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[24][1], c.vf[8][0]);
-    c.vf[24][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
 }
 P119: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[8][0]);
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
 }
 P120: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[24][3], c.vf[9][2]);
-    c.vf[24][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
 }
 P121: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[22][2], c.vf[9][1]);
-    c.vf[1][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[1], 0u, 0u, u2, 0u);
+    ++now;
 }
 P122: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[25][0], c.vf[8][2]);
-    c.vf[25][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
 }
 P123: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[10][1], c.vf[8][2]);
-    c.vf[25][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[25], 0u, u1, 0u, 0u);
+    ++now;
 }
 P124: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[10][1]);
-    c.vf[25][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[25], 0u, 0u, u2, 0u);
+    ++now;
 }
 P125: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[1][2]);
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P126: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[21][3], c.vf[20][1]);
-    c.vf[25][3] = u3;
-    ++rt.now;
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[21][3], c.vf[20][1]);
+    store4v<8u>(c.vf[25], 0u, 0u, 0u, u3);
+    ++now;
 }
 P127: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[22][3]);
-    c.vf[12][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
 }
 P128: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[24][0]);
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P129: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[24][2]);
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
 }
 P130: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[23][2]);
-    c.vf[12][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[12], 0u, 0u, 0u, u3);
+    ++now;
 }
 P131: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[12][0], c.vf[23][1]);
     {
         const std::uint32_t l0 = c.vf[21][1];
-        c.vf[3][0] = l0;
+        store4v<1u>(c.vf[3], l0, 0u, 0u, 0u);
     }
-    c.vf[12][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
 }
 P132: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[12][1], c.vf[23][0]);
-    c.vf[12][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
 }
 P133: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[8][2], c.vf[22][1]);
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P134: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[22][1], c.vf[9][2]);
-    c.vf[3][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
 }
 P135: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[12][2], c.vf[23][3]);
-    c.vf[12][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
 }
 P136: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[12][3], c.vf[24][1]);
     {
         const std::uint32_t l3 = c.vf[3][0];
-        c.vf[3][3] = l3;
+        store4v<8u>(c.vf[3], 0u, 0u, 0u, l3);
     }
-    c.vf[12][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[12], 0u, 0u, 0u, u3);
+    ++now;
 }
 P137: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[21][1]);
     {
         c.I = 0x3E800000u;
     }
-    c.vf[13][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
 }
 P138: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[3][2], c.I);
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P139: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[20][0]);
-    c.vf[13][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
 }
 P140: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[21][2]);
-    c.acc[1] = u1;
-    ++rt.now;
+    A = v4_blend<2u>(A, v4_set(0u, u1, 0u, 0u));
+    ++now;
 }
 P141: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[3][1], c.I);
-    c.vf[3][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
 }
 P142: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[3][3], c.vf[8][2]);
-    c.vf[13][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[13], 0u, 0u, 0u, u3);
+    ++now;
 }
 P143: {
-    rt.commit_q_due();
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[20][1], c.vf[22][0]);
-    c.vf[13][1] = u1;
-    ++rt.now;
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[20][1], c.vf[22][0]);
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
 }
 P144: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[13][2], c.vf[3][2]);
     {
         c.I = 0xBEDDB3D7u;
     }
-    c.vf[13][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
 }
 P145: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[13][0], c.I);
-    c.vf[13][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
 }
 P146: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::add(c.vf[13][3], c.vf[3][1]);
-    c.vf[13][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[13], 0u, 0u, 0u, u3);
+    ++now;
 }
 P147: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[21][3], c.vf[9][1]);
-    c.vf[14][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
 }
 P148: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[10][2], c.vf[10][1]);
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
 }
 P149: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[20][1], c.vf[22][2]);
-    c.vf[1][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
 }
 P150: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[10][2]);
     {
         c.I = 0xBF800000u;
     }
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P151: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[14][3], c.I);
     {
         const std::uint32_t l1 = c.vf[10][2];
-        c.vf[4][1] = l1;
+        store4v<2u>(c.vf[4], 0u, l1, 0u, 0u);
     }
-    c.vf[14][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
 }
 P152: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[4][2], c.vf[9][0]);
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
 }
 P153: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[11][2]);
     {
         c.I = 0x3E800000u;
     }
-    c.vf[4][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
 }
 P154: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[14][0], c.I);
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P155: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[4][1], c.vf[20][0]);
-    c.vf[14][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
 }
 P156: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[11][2]);
     {
         c.I = 0x3F000000u;
     }
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
 }
 P157: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[4][2], c.I);
     {
         const std::uint32_t l3 = c.vf[11][0];
-        c.vf[15][3] = l3;
+        store4v<8u>(c.vf[15], 0u, 0u, 0u, l3);
     }
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
 }
 P158: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[14][0], c.vf[4][3]);
     {
         c.I = 0x3EDDB3D7u;
     }
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P159: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[14][1], c.I);
-    c.vf[14][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
 }
 P160: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[14][3], c.vf[1][1]);
-    c.vf[14][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
 }
 P161: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[14][2], c.vf[4][2]);
     {
         c.I = 0xBF000000u;
     }
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
 }
 P162: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[15][3], c.I);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P163: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[23][0]);
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P164: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[24][0], c.vf[11][1]);
     {
         const std::uint32_t l3 = c.vf[9][0];
-        c.vf[1][3] = l3;
+        store4v<8u>(c.vf[1], 0u, 0u, 0u, l3);
     }
-    c.vf[4][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[4], u0, 0u, 0u, 0u);
+    ++now;
 }
 P165: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[23][2]);
-    c.vf[15][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[15], u0, 0u, 0u, 0u);
+    ++now;
 }
 P166: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[24][1], c.vf[11][1]);
     {
         c.I = 0x3F5DB3D7u;
     }
-    c.vf[4][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[4], 0u, u1, 0u, 0u);
+    ++now;
 }
 P167: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[25][1], c.I);
-    c.vf[15][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
 }
 P168: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[15][2], c.vf[4][0]);
     {
         const std::uint32_t l2 = c.vf[1][3];
-        c.vf[16][2] = l2;
+        store4v<4u>(c.vf[16], 0u, 0u, l2, 0u);
     }
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P169: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[24][3], c.vf[10][0]);
     {
         const std::uint32_t l3 = c.vf[11][0];
-        c.vf[16][3] = l3;
+        store4v<8u>(c.vf[16], 0u, 0u, 0u, l3);
     }
-    c.vf[4][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
 }
 P170: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[15][3], c.vf[25][1]);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P171: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[15][0], c.vf[4][1]);
     {
         c.I = 0x3EDDB3D7u;
     }
-    c.vf[15][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[15], u0, 0u, 0u, 0u);
+    ++now;
 }
 P172: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[16][2], c.vf[10][1]);
     {
         const std::uint32_t l3 = c.vf[11][0];
-        c.vf[17][3] = l3;
+        store4v<8u>(c.vf[17], 0u, 0u, 0u, l3);
     }
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P173: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[21][0], c.I);
     {
         c.I = 0x3F400000u;
     }
-    c.vf[16][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
 }
 P174: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[16][3], c.vf[20][0]);
     {
         const std::uint32_t l2 = c.vf[22][3];
-        c.vf[17][2] = l2;
+        store4v<4u>(c.vf[17], 0u, 0u, l2, 0u);
     }
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P175: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
     {
         const std::uint32_t l1 = c.vf[25][2];
-        c.vf[17][1] = l1;
+        store4v<2u>(c.vf[17], 0u, l1, 0u, 0u);
     }
-    c.vf[16][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
 }
 P176: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[15][3], c.vf[4][3]);
     {
         c.I = 0x3F5DB3D7u;
     }
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P177: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[16][2], c.I);
     {
         c.I = 0xBEDDB3D7u;
     }
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P178: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[16][3], c.I);
     {
         c.I = 0x3E800000u;
     }
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P179: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[16][1], c.I);
-    c.vf[16][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
 }
 P180: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[11][1], c.vf[24][2]);
-    c.vf[2][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[2], 0u, u1, 0u, 0u);
+    ++now;
 }
 P181: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[23][3]);
-    c.vf[17][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
 }
 P182: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[17][3], c.vf[25][2]);
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P183: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[17][2], c.vf[11][1]);
     {
         c.I = 0xBF5DB3D7u;
     }
-    c.vf[17][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
 }
 P184: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[17][1], c.I);
-    c.vf[17][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[17], 0u, u1, 0u, 0u);
+    ++now;
 }
 P185: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[17][0], c.vf[2][1]);
-    c.vf[17][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
 }
 P186: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[25][0]);
     {
         c.I = 0x3F000000u;
     }
-    c.vf[2][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[2], u0, 0u, 0u, 0u);
+    ++now;
 }
 P187: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[11][2]);
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P188: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[11][2], c.vf[10][1]);
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P189: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[17][3], c.I);
     {
         const std::uint32_t l0 = c.vf[20][1];
-        c.vf[4][0] = l0;
+        store4v<1u>(c.vf[4], l0, 0u, 0u, 0u);
     }
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P190: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[17][2], c.vf[23][1]);
     {
         const std::uint32_t l1 = c.vf[11][2];
-        c.vf[18][1] = l1;
+        store4v<2u>(c.vf[18], 0u, l1, 0u, 0u);
     }
-    c.vf[17][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
 }
 P191: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[10][2]);
-    c.vf[3][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[3], 0u, 0u, 0u, u3);
+    ++now;
 }
 P192: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[3][2], c.vf[9][0]);
     {
         c.I = 0xBE800000u;
     }
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P193: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[17][3], c.vf[2][0]);
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P194: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[3][0], c.I);
     {
         const std::uint32_t l3 = c.vf[4][0];
-        c.vf[18][3] = l3;
+        store4v<8u>(c.vf[18], 0u, 0u, 0u, l3);
     }
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P195: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[18][1], c.vf[20][0]);
-    c.vf[18][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[18], 0u, u1, 0u, 0u);
+    ++now;
 }
 P196: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[10][2]);
     {
         c.I = 0x3F000000u;
     }
-    c.vf[18][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[18], 0u, 0u, u2, 0u);
+    ++now;
 }
 P197: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[3][2], c.I);
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P198: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[18][3], c.vf[21][2]);
-    c.vf[18][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
 }
 P199: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[22][0]);
-    c.vf[3][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
 }
 P200: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::sub(c.vf[3][0], c.vf[3][3]);
     {
         c.I = 0xBEDDB3D7u;
     }
-    c.vf[18][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
 }
 P201: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[18][1], c.I);
-    c.vf[18][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[18], 0u, u1, 0u, 0u);
+    ++now;
 }
 P202: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::sub(c.vf[18][2], c.vf[3][2]);
-    c.vf[18][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[18], 0u, 0u, u2, 0u);
+    ++now;
 }
 P203: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[18][3], c.vf[3][1]);
-    c.vf[18][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
 }
 P204: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[14], c.vf[6][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[14], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
 }
 P205: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[15], c.vf[6][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[15], c.vf[6][2], 15u);
+    A = uv;
+    ++now;
 }
 P206: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[7][0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[7][0], 15u);
+    A = uv;
+    ++now;
 }
 P207: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[7][1], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    c.acc[3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
 }
 P208: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[7][2], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    c.vf[11][3] = u3;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[7][2], 15u);
+    store4<15u>(c.vf[11], uv);
+    ++now;
 }
 P209: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[12][0], c.vf[5][1]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P210: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[5][2]);
-    c.vf[14][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
 }
 P211: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[12][1], c.vf[6][0]);
-    c.vf[14][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
 }
 P212: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[5][1], c.vf[25][0]);
-    c.vf[10][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
 }
 P213: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[5][2]);
-    c.vf[15][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
 }
 P214: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[14][2]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P215: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[6][0], c.vf[24][3]);
-    c.vf[14][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
 }
 P216: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[12][2], c.vf[5][1]);
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
 }
 P217: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[5][2]);
-    c.vf[14][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
 }
 P218: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[14][1]);
-    c.vf[10][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
 }
 P219: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[10][1], c.vf[15][1]);
-    c.vf[10][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
 }
 P220: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[12][3], c.vf[6][0]);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P221: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[25][3], c.vf[7][2]);
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P222: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[13][1], c.vf[6][1]);
-    c.vf[16][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
 }
 P223: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::sub(c.vf[10][1], c.vf[14][0]);
-    c.vf[10][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
 }
 P224: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[10][2], c.vf[14][3]);
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
 }
 P225: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[13][2], c.vf[6][2]);
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P226: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[13][0], c.vf[7][0]);
-    c.vf[16][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
 }
 P227: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[13][3], c.vf[7][1]);
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P228: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[10][2], c.vf[15][3]);
-    c.vf[10][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
 }
 P229: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[0][3], c.vf[16][1]);
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][1]);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P230: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[0][3], c.vf[16][2]);
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][2]);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P231: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[0][3], c.vf[16][0]);
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][0]);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    c.acc[3] = u3;
-    ++rt.now;
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
 }
 P232: {
-    rt.commit_q_due();
-    const std::uint32_t u3 = fr::madd(c.acc[3], c.vf[0][3], c.vf[16][3]);
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][3]);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    c.vf[10][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[10], 0u, 0u, 0u, u3);
+    ++now;
 }
 P233: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[1][0], c.vf[11][3]);
-    c.vf[1][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
 }
 P234: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[1][1], c.vf[10][3]);
-    c.vf[1][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
 }
 P235: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[1][2], c.vf[11][2]);
-    c.vf[1][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[1], 0u, 0u, u2, 0u);
+    ++now;
 }
 P236: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[4][3], c.vf[5][0]);
-    c.vf[4][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
 }
 P237: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[1][3], c.vf[10][2]);
-    c.vf[1][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[1], 0u, 0u, 0u, u3);
+    ++now;
 }
 P238: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[2][0], c.vf[10][3]);
-    c.vf[2][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[2], u0, 0u, 0u, 0u);
+    ++now;
 }
 P239: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[2][1], c.vf[11][3]);
-    c.vf[2][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[2], 0u, u1, 0u, 0u);
+    ++now;
 }
 P240: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[2][2], c.vf[11][0]);
-    c.vf[2][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[2], 0u, 0u, u2, 0u);
+    ++now;
 }
 P241: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[2][3], c.vf[10][0]);
-    c.vf[2][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[2], 0u, 0u, 0u, u3);
+    ++now;
 }
 P242: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[3][0], c.vf[11][2]);
-    c.vf[3][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
 }
 P243: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[3][1], c.vf[11][0]);
-    c.vf[3][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
 }
 P244: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[3][2], c.vf[11][1]);
-    c.vf[3][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
 }
 P245: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[3][3], c.vf[10][1]);
     {
         c.I = 0x3E7DA72Au;
     }
-    c.vf[3][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[3], 0u, 0u, 0u, u3);
+    ++now;
 }
 P246: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
-    c.vf[5][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
 }
 P247: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[4][0], c.vf[10][2]);
-    c.vf[4][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[4], u0, 0u, 0u, 0u);
+    ++now;
 }
 P248: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::mul(c.vf[4][1], c.vf[10][0]);
-    c.vf[4][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[4], 0u, u1, 0u, 0u);
+    ++now;
 }
 P249: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::mul(c.vf[4][2], c.vf[10][1]);
-    c.vf[4][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
     bp = true;
 }
 P250: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::sub(c.vf[4][3], c.vf[5][1]);
-    c.vf[4][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P352; }
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P352; }
 }
 P251: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); m[0] = c.vf[1][0]; m[1] = c.vf[1][1]; m[2] = c.vf[1][2]; m[3] = c.vf[1][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); store4<15u>(m, c.vf[1]); }
     }
-    c.vf[4][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
 }
 P252: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[13], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[13], c.vf[4], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); m[0] = c.vf[2][0]; m[1] = c.vf[2][1]; m[2] = c.vf[2][2]; m[3] = c.vf[2][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); store4<15u>(m, c.vf[2]); }
     }
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P253: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[1], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); m[0] = c.vf[3][0]; m[1] = c.vf[3][1]; m[2] = c.vf[3][2]; m[3] = c.vf[3][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); store4<15u>(m, c.vf[3]); }
     }
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P254: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[2], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); m[0] = c.vf[8][0]; m[1] = c.vf[8][1]; m[2] = c.vf[8][2]; m[3] = c.vf[8][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); store4<15u>(m, c.vf[8]); }
     }
-    c.vf[16][0] = u0;
-    c.vf[16][1] = u1;
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[16], uv);
+    ++now;
 }
 P255: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vv(uv, c.vf[0], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vv_r(c.vf[0], c.vf[3], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (3))); m[0] = c.vf[4][0]; m[1] = c.vf[4][1]; m[2] = c.vf[4][2]; m[3] = c.vf[4][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (3))); store4<15u>(m, c.vf[4]); }
     }
-    c.vf[17][0] = u0;
-    c.vf[17][1] = u1;
-    c.vf[17][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[17], uv);
+    ++now;
 }
 P256: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[24], c.vf[24], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vv_r(c.vf[24], c.vf[24], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); m[0] = c.vf[9][0]; m[1] = c.vf[9][1]; m[2] = c.vf[9][2]; m[3] = c.vf[9][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); store4<15u>(m, c.vf[9]); }
     }
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P257: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); m[0] = c.vf[10][0]; m[1] = c.vf[10][1]; m[2] = c.vf[10][2]; m[3] = c.vf[10][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); store4<15u>(m, c.vf[10]); }
     }
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P258: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[4], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); m[0] = c.vf[11][0]; m[1] = c.vf[11][1]; m[2] = c.vf[11][2]; m[3] = c.vf[11][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); store4<15u>(m, c.vf[11]); }
     }
-    c.vf[18][0] = u0;
-    c.vf[18][1] = u1;
-    c.vf[18][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[18], uv);
+    ++now;
 }
 P259: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P260: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P261: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[25][2]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[25][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P262: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P263: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[2][0]);
-    c.vf[15][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
 }
 P264: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
-    c.vf[15][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
 }
 P265: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[1][1]);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[16][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
 }
 P266: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][1]);
-    c.vf[16][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
 }
 P267: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[1][2]);
-    c.vf[17][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
 }
 P268: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[2][2]);
-    c.vf[17][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[17], 0u, u1, 0u, 0u);
+    ++now;
 }
 P269: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P270: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[18][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[18][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P271: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[18][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[18][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P272: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[18][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[18][0] = u0;
-    c.vf[18][1] = u1;
-    c.vf[18][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[18][2], 7u);
+    store4<7u>(c.vf[18], uv);
+    ++now;
 }
 P273: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[13][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[13][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P274: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[13][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[13][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P275: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[13][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[13][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P276: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[18], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[13][0] = u0;
-    c.vf[13][1] = u1;
-    c.vf[13][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[13], uv);
+    ++now;
 }
 P277: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P278: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[24], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[24], us, 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P279: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][0]);
-    c.vf[15][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
 }
 P280: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][1]);
-    c.vf[16][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
 }
 P281: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][2]);
-    c.vf[17][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
 }
 P282: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[12][1], c.vf[24][2]);
     const std::uint32_t u1 = fr::mul(c.vf[12][2], c.vf[24][0]);
     const std::uint32_t u2 = fr::mul(c.vf[12][0], c.vf[24][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P283: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[24][1], c.vf[12][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[24][2], c.vf[12][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[24][0], c.vf[12][1]);
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[24][1], c.vf[12][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[24][2], c.vf[12][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[24][0], c.vf[12][1]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); m[3] = c.vf[15][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); store4<8u>(m, c.vf[15]); }
     }
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    store4v<7u>(c.vf[22], u0, u1, u2, 0u);
+    ++now;
 }
 P284: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[15], c.vf[14][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[15], c.vf[14][0], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); m[3] = c.vf[16][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); store4<8u>(m, c.vf[16]); }
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P285: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[16], c.vf[14][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::madd_vs_r(A, c.vf[16], c.vf[14][1], 7u);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); m[3] = c.vf[17][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); store4<8u>(m, c.vf[17]); }
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P286: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[17], c.vf[14][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[17], c.vf[14][2], 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
 }
 P287: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[22], c.vf[22], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[25][0] = u0;
-    c.vf[25][1] = u1;
-    c.vf[25][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[22], c.vf[22], 7u);
+    store4<7u>(c.vf[25], uv);
+    ++now;
 }
 P288: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P289: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P290: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P291: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P292: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[25][2]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[25][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P293: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P294: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P295: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P296: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P297: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[14], c.vf[14], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[15][0] = u0;
-    c.vf[15][1] = u1;
-    c.vf[15][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[14], c.vf[14], 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
 }
 P298: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P299: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P300: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P301: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[15][0], c.vf[15][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P302: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[21][0], c.vf[15][2]);
-    c.vf[21][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[15][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
 }
 P303: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P304: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P305: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P306: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P307: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P308: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P309: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[22], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::mul_vs_r(c.vf[22], us, 7u);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.vf[22][0] = u0;
-    c.vf[22][1] = u1;
-    c.vf[22][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[22], uv);
+    ++now;
 }
 P310: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P311: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P312: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P313: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[24][1], c.vf[22][2]);
     const std::uint32_t u1 = fr::mul(c.vf[24][2], c.vf[22][0]);
     const std::uint32_t u2 = fr::mul(c.vf[24][0], c.vf[22][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P314: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[22][1], c.vf[24][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[22][2], c.vf[24][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[22][0], c.vf[24][1]);
-    c.vf[23][0] = u0;
-    c.vf[23][1] = u1;
-    c.vf[23][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[22][1], c.vf[24][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[22][2], c.vf[24][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[22][0], c.vf[24][1]);
+    store4v<7u>(c.vf[23], u0, u1, u2, 0u);
+    ++now;
 }
 P315: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[21][0] = u0;
-    c.vf[21][1] = u1;
-    c.vf[21][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[4], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
 }
 P316: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P317: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[22][0];
         const std::uint32_t l1 = c.vf[22][1];
         const std::uint32_t l2 = c.vf[22][2];
         const std::uint32_t l3 = c.vf[22][3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P318: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[23][0];
         const std::uint32_t l1 = c.vf[23][1];
         const std::uint32_t l2 = c.vf[23][2];
         const std::uint32_t l3 = c.vf[23][3];
-        c.vf[9][0] = l0;
-        c.vf[9][1] = l1;
-        c.vf[9][2] = l2;
-        c.vf[9][3] = l3;
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P319: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[24][0];
         const std::uint32_t l1 = c.vf[24][1];
         const std::uint32_t l2 = c.vf[24][2];
         const std::uint32_t l3 = c.vf[24][3];
-        c.vf[10][0] = l0;
-        c.vf[10][1] = l1;
-        c.vf[10][2] = l2;
-        c.vf[10][3] = l3;
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P320: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P321: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P322: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[14], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[14], us, 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
 }
 P323: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P324: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[9][0]);
-    c.vf[22][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[22], 0u, u1, 0u, 0u);
+    ++now;
 }
 P325: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[10][0]);
-    c.vf[22][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[22], 0u, 0u, u2, 0u);
+    ++now;
 }
 P326: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[8][1]);
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (16))); m[0] = c.vf[14][0]; m[1] = c.vf[14][1]; m[2] = c.vf[14][2]; m[3] = c.vf[14][3]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (16))); store4<15u>(m, c.vf[14]); }
     }
-    c.vf[23][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
 }
 P327: {
-    rt.commit_q_due();
     const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[10][1]);
-    c.vf[23][2] = u2;
-    ++rt.now;
+    store4v<4u>(c.vf[23], 0u, 0u, u2, 0u);
+    ++now;
 }
 P328: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[8][2]);
-    c.vf[24][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P329: {
-    rt.commit_q_due();
     const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[9][2]);
     {
         const std::uint32_t l2 = c.vf[0][3];
-        c.vf[20][2] = l2;
+        store4v<4u>(c.vf[20], 0u, 0u, l2, 0u);
     }
-    c.vf[24][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
 }
 P330: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vs(uv, c.vf[0], c.vf[0][3], 3u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    c.vf[20][0] = u0;
-    c.vf[20][1] = u1;
-    ++rt.now;
+    const V4 uv = fr4::sub_vs_r(c.vf[0], c.vf[0][3], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
 }
 P331: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[22], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[22], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P332: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[23], c.vf[1][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[23], c.vf[1][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P333: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[24], c.vf[1][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[24], c.vf[1][2], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P334: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[22], c.vf[2][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[22], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P335: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[23], c.vf[2][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[23], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P336: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[24], c.vf[2][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[24], c.vf[2][2], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P337: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[22], c.vf[3][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[22], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P338: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[23], c.vf[3][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[23], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P339: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[24], c.vf[3][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[24], c.vf[3][2], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P340: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[8], c.vf[20], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[8], c.vf[20], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P341: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[9], c.vf[20], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[9], c.vf[20], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P342: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[10], c.vf[20], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[10], c.vf[20], 7u);
+    store4<7u>(c.vf[10], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P343: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P344: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); m[0] = c.vf[8][0]; m[1] = c.vf[8][1]; m[2] = c.vf[8][2]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); store4<7u>(m, c.vf[8]); }
     }
-    ++rt.now;
+    ++now;
 }
 P345: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); m[0] = c.vf[9][0]; m[1] = c.vf[9][1]; m[2] = c.vf[9][2]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); store4<7u>(m, c.vf[9]); }
     }
-    ++rt.now;
+    ++now;
 }
 P346: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     bool taken = false;
     {
-        taken = (rt.branch_vi(3, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 3, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P347: {
-    rt.commit_q_due();
     {
-        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); m[0] = c.vf[10][0]; m[1] = c.vf[10][1]; m[2] = c.vf[10][2]; }
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); store4<7u>(m, c.vf[10]); }
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P0; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P0; }
 }
 P348: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[1][0] = l0;
-        c.vf[1][1] = l1;
-        c.vf[1][2] = l2;
-        c.vf[1][3] = l3;
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P349: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[2][0] = l0;
-        c.vf[2][1] = l1;
-        c.vf[2][2] = l2;
-        c.vf[2][3] = l3;
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P350: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[3][0] = l0;
-        c.vf[3][1] = l1;
-        c.vf[3][2] = l2;
-        c.vf[3][3] = l3;
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P351: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[4][0] = l0;
-        c.vf[4][1] = l1;
-        c.vf[4][2] = l2;
-        c.vf[4][3] = l3;
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P352: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[5][0] = l0;
-        c.vf[5][1] = l1;
-        c.vf[5][2] = l2;
-        c.vf[5][3] = l3;
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P353: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P354: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[7][0] = l0;
-        c.vf[7][1] = l1;
-        c.vf[7][2] = l2;
-        c.vf[7][3] = l3;
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P355: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (3)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[8][0] = l0;
-        c.vf[8][1] = l1;
-        c.vf[8][2] = l2;
-        c.vf[8][3] = l3;
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P356: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[9][0] = l0;
-        c.vf[9][1] = l1;
-        c.vf[9][2] = l2;
-        c.vf[9][3] = l3;
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P357: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[10][0] = l0;
-        c.vf[10][1] = l1;
-        c.vf[10][2] = l2;
-        c.vf[10][3] = l3;
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P358: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[11][0] = l0;
-        c.vf[11][1] = l1;
-        c.vf[11][2] = l2;
-        c.vf[11][3] = l3;
+        store4v<15u>(c.vf[11], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P359: {
-    rt.commit_q_due();
     {
         const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (16)));
         const std::uint32_t l0 = m[0];
         const std::uint32_t l1 = m[1];
         const std::uint32_t l2 = m[2];
         const std::uint32_t l3 = m[3];
-        c.vf[14][0] = l0;
-        c.vf[14][1] = l1;
-        c.vf[14][2] = l2;
-        c.vf[14][3] = l3;
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P360: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P361: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 362u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 362u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
 }
 P362: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vf[4][2]);
         rt.set_vi(3, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P363: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[4][0], c.vf[4][1]);
     {
         c.I = 0x43000000u;
     }
-    c.vf[5][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[5], u0, 0u, 0u, 0u);
+    ++now;
 }
 P364: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] & c.vi[4]);
         rt.set_vi(15, lv, true);
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P365: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::sub_vv(uv, c.vf[0], c.vf[0], 15u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    const std::uint32_t u3 = uv[3];
+    const V4 uv = fr4::sub_vv_r(c.vf[0], c.vf[0], 15u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 252u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    c.vf[9][3] = u3;
-    ++rt.now;
+    store4<15u>(c.vf[9], uv);
+    ++now;
 }
 P366: {
-    rt.commit_q_due();
     {
         const std::uint32_t l1 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[6])));
-        c.vf[5][1] = l1;
+        store4v<2u>(c.vf[5], 0u, l1, 0u, 0u);
     }
-    ++rt.now;
+    ++now;
 }
 P367: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[15] & c.vi[2]);
-        rt.write_vi(15, lv, true);
+        rt.write_vi(now, 15, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P368: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P369: {
-    rt.commit_q_due();
     bool taken = false;
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][0]);
     {
-        taken = (rt.branch_vi(15, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    c.vf[8][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
     bp = taken;
 }
 P370: {
-    rt.commit_q_due();
     const std::uint32_t u1 = itof(c.vf[5][1], 0);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 768u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    c.vf[5][1] = u1;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P375; }
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P375; }
 }
 P371: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
     {
         c.I = 0x43400000u;
     }
-    c.vf[6][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
 }
 P372: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         const std::uint32_t l3 = c.vf[0][0];
-        c.vf[8][3] = l3;
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
     }
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P373: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
-    c.vf[7][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    ++now;
     bp = true;
 }
 P374: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P381; }
+    store4<7u>(c.vf[7], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
 }
 P375: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[2]);
-        rt.write_vi(15, lv, true);
+        rt.write_vi(now, 15, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P376: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[3][0];
         const std::uint32_t l1 = c.vf[3][1];
         const std::uint32_t l2 = c.vf[3][2];
         const std::uint32_t l3 = c.vf[3][3];
-        c.vf[7][0] = l0;
-        c.vf[7][1] = l1;
-        c.vf[7][2] = l2;
-        c.vf[7][3] = l3;
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
     }
-    ++rt.now;
+    ++now;
 }
 P377: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(15, bp) == rt.branch_vi(0, bp)) == true;
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P378: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[2][0];
         const std::uint32_t l1 = c.vf[2][1];
         const std::uint32_t l2 = c.vf[2][2];
         const std::uint32_t l3 = c.vf[2][3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P381; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
 }
 P379: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P380: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = c.vf[1][0];
         const std::uint32_t l1 = c.vf[1][1];
         const std::uint32_t l2 = c.vf[1][2];
         const std::uint32_t l3 = c.vf[1][3];
-        c.vf[6][0] = l0;
-        c.vf[6][1] = l1;
-        c.vf[6][2] = l2;
-        c.vf[6][3] = l3;
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P381; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
 }
 P381: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 4u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P382: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 66u);
-        rt.write_vi(1, lv, true);
+        rt.write_vi(now, 1, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P383: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(5, bp) == rt.branch_vi(2, bp)) == false;
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 2, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P384: {
-    rt.commit_q_due();
     {
         const std::uint32_t l2 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[1])));
-        c.vf[9][2] = l2;
+        store4v<4u>(c.vf[9], 0u, 0u, l2, 0u);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P391; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P391; }
 }
 P385: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][1]);
     {
         const std::uint32_t l3 = c.vf[0][0];
-        c.vf[8][3] = l3;
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
     }
-    c.vf[6][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
 }
 P386: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][1]);
     {
         c.I = 0x41A00000u;
     }
-    c.vf[7][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    ++now;
 }
 P387: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 68u);
         rt.set_vi(1, lv, true);
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P388: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[1])));
-        c.vf[9][0] = l0;
+        store4v<1u>(c.vf[9], l0, 0u, 0u, 0u);
     }
-    ++rt.now;
+    ++now;
 }
 P389: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     bp = true;
 }
 P390: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 88u);
         rt.set_vi(8, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P412; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
 }
 P391: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u1 = fr::mul(c.vf[5][1], c.vf[4][1]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
-        rt.write_vi(2, lv, true);
+        rt.write_vi(now, 2, lv, true);
     }
-    c.vf[9][1] = u1;
-    rt.push_flags(lane_mac(u1, 1));
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
 }
 P392: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[2]);
-        rt.write_vi(15, lv, true);
+        rt.write_vi(now, 15, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P393: {
-    rt.commit_q_due();
     {
         const std::uint32_t l0 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[9])));
-        c.vf[9][0] = l0;
+        store4v<1u>(c.vf[9], l0, 0u, 0u, 0u);
     }
-    ++rt.now;
+    ++now;
 }
 P394: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 48u);
-        rt.write_vi(14, lv, true);
+        rt.write_vi(now, 14, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P395: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     bool taken = false;
     const std::uint32_t u1 = ftoi(c.vf[9][1], 0);
     {
-        taken = (rt.branch_vi(15, bp) == rt.branch_vi(2, bp)) == false;
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 2, bp)) == false;
     }
-    c.vf[9][1] = u1;
-    ++rt.now;
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
     bp = taken;
 }
 P396: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[9] & c.vi[14]);
-        rt.write_vi(14, lv, true);
+        rt.write_vi(now, 14, lv, true);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P405; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P405; }
 }
 P397: {
-    rt.commit_q_due();
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 106u);
-        rt.write_vi(8, lv, true);
+        rt.write_vi(now, 8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P398: {
-    rt.commit_q_due();
     bool taken = false;
     {
-        taken = (rt.branch_vi(14, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P399: {
-    rt.commit_q_due();
     {
         const std::uint32_t l3 = c.vf[0][0];
-        c.vf[8][3] = l3;
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P403; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P403; }
 }
 P400: {
-    rt.commit_q_due();
     {
         c.I = 0x43000000u;
     }
-    ++rt.now;
+    ++now;
 }
 P401: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
-    c.vf[6][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
     bp = true;
 }
 P402: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
-    c.vf[7][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P412; }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
 }
 P403: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
-    c.vf[6][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
     bp = true;
 }
 P404: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
-        rt.write_vi(7, lv, true);
+        rt.write_vi(now, 7, lv, true);
     }
-    c.vf[7][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P412; }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
 }
 P405: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P406: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     bool taken = false;
     {
-        taken = (rt.branch_vi(14, bp) == rt.branch_vi(0, bp)) == false;
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
     }
-    ++rt.now;
+    ++now;
     bp = taken;
 }
 P407: {
-    rt.commit_q_due();
     {
         c.I = 0x41A00000u;
     }
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P411; }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P411; }
 }
 P408: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[0], c.I, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vs_r(c.vf[0], c.I, 7u);
     {
         c.I = 0x43000000u;
     }
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P409: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
-    c.vf[6][3] = u3;
-    ++rt.now;
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
     bp = true;
 }
 P410: {
-    rt.commit_q_due();
     const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 88u);
         rt.set_vi(8, lv, true);
     }
-    c.vf[7][3] = u3;
-    rt.push_flags(lane_mac(u3, 3));
-    ++rt.now;
-    if (bp) { bp = false; if (rt.now > kMaxPairs) cycle_limit(); goto P412; }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
 }
 P411: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     {
         const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 84u);
         rt.set_vi(8, lv, true);
     }
-    ++rt.now;
+    ++now;
 }
 P412: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P413: {
-    rt.commit_flags();
-    rt.commit_q_due();
+    rt.commit_flags(now);
     const std::uint32_t u0 = ftoi(c.vf[8][0], 0);
     const std::uint32_t u1 = ftoi(c.vf[8][1], 0);
     const std::uint32_t u2 = ftoi(c.vf[8][2], 0);
     const std::uint32_t u3 = ftoi(c.vf[8][3], 0);
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    c.vf[8][3] = u3;
-    ++rt.now;
+    store4v<15u>(c.vf[8], u0, u1, u2, u3);
+    ++now;
 }
 P414: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
 }
 P415: {
-    rt.commit_flags();
-    rt.commit_q_due();
-    ++rt.now;
+    rt.commit_flags(now);
+    ++now;
     ending = true;
 }
 P416: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 417u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 417u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
     b3host::fatal("vu0 aot: 0047F6D0 ran past its last pair");
 }
 }
-// 004839E0: 150 pairs, 80 flag pushes (1 kept), flag-slot commits at 0 pairs, VI history at 0 pairs
-bool run_004839E0(Core& c, std::uint32_t* data, std::uint32_t entry) {
+bool run_0047F6D0_fast(Core& c, std::uint32_t* data, std::uint32_t entry) {
     Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
+    const std::uint64_t fb = rt.flag_commits; (void)fb;
+    bool bp = false, ending = false;
+    (void)bp; (void)ending;
+    switch (entry & 511u) {
+    case 0: goto P0;
+    case 5: goto P5;
+    case 12: goto P12;
+    case 24: goto P24;
+    case 39: goto P39;
+    case 113: goto P113;
+    case 114: goto P114;
+    case 123: goto P123;
+    case 124: goto P124;
+    case 170: goto P170;
+    case 179: goto P179;
+    case 251: goto P251;
+    case 292: goto P292;
+    case 301: goto P301;
+    case 307: goto P307;
+    case 315: goto P315;
+    case 323: goto P323;
+    case 330: goto P330;
+    case 338: goto P338;
+    case 347: goto P347;
+    case 362: goto P362;
+    default: return false;
+    }
+P0: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[3], c.vf[3], 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 32u);
+        rt.set_vi(2, lv, true);
+    }
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P1: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[1], c.vf[1], 7u);
+    store4<7u>(c.vf[23], uv);
+    ++now;
+}
+P2: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[2], c.vf[2], 7u);
+    {
+        c.I = 0x3EDBAB86u;
+    }
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P3: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P4: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[25][1], c.vf[25][0]);
+    {
+        c.I = 0x3F02FC69u;
+    }
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
+}
+P5: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    {
+        c.I = 0x3EDBAB86u;
+    }
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P6: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 5u);
+    store4<5u>(c.vf[16], uv);
+    ++now;
+}
+P7: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[0][1], c.I);
+    {
+        c.I = 0x3F02FC69u;
+    }
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
+}
+P8: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    {
+        { const std::uint32_t n = c.vf[0][0], d = c.vf[19][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          (void)n; rt.qn = fr::vu_sqrt(d); if ((d & 0x80000000u) && (d & 0x7FFFFFFFu)) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 7; }
+    }
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P9: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); store4<15u>(m, c.vf[15]); }
+    }
+    ++now;
+}
+P10: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[0][1], c.vf[0][1]);
+    {
+        c.I = 0x35FFFFB4u;
+    }
+    store4v<2u>(c.vf[19], 0u, u1, 0u, 0u);
+    ++now;
+}
+P11: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[0][2], c.I);
+    {
+        c.I = 0x3EDBAB86u;
+    }
+    store4v<4u>(c.vf[19], 0u, 0u, u2, 0u);
+    ++now;
+}
+P12: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 3u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); store4<15u>(m, c.vf[16]); }
+    }
+    store4<3u>(c.vf[15], uv);
+    ++now;
+}
+P13: __attribute__((unused)); {
+    {
+        c.I = 0x3F3E3D71u;
+    }
+    ++now;
+}
+P14: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.I);
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P15: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::add_vs_r<true, true>(c.vf[19], us, 6u);
+    {
+        c.I = 0x3F02FC69u;
+    }
+    store4<6u>(c.vf[19], uv);
+    rt.push_flags(now, mac4<6u>(uv));
+    ++now;
+}
+P16: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P17: __attribute__((unused)); {
+    ++now;
+}
+P18: __attribute__((unused)); {
+    ++now;
+}
+P19: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        rt.flag_read(fb);
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.mac & c.vi[2]);
+        rt.write_vi(now, 1, lv, false);
+    }
+    ++now;
+}
+P20: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 1, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P21: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); store4<15u>(m, c.vf[15]); }
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P54; }
+}
+P22: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[24][2], c.vf[23][2]);
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
+}
+P23: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[0][3], c.vf[0][3]);
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
+}
+P24: __attribute__((unused)); {
+    ++now;
+}
+P25: __attribute__((unused)); {
+    ++now;
+}
+P26: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[8][2]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P27: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[8][3], c.vf[25][1]);
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
+}
+P28: __attribute__((unused)); {
+    ++now;
+}
+P29: __attribute__((unused)); {
+    ++now;
+}
+P30: __attribute__((unused)); {
+    ++now;
+}
+P31: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[8][3], c.vf[25][0]);
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
+}
+P32: __attribute__((unused)); {
+    ++now;
+}
+P33: __attribute__((unused)); {
+    ++now;
+}
+P34: __attribute__((unused)); {
+    ++now;
+}
+P35: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[0][0], c.vf[2][2]);
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
+}
+P36: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[0][0], c.vf[1][2]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P37: __attribute__((unused)); {
+    ++now;
+}
+P38: __attribute__((unused)); {
+    ++now;
+}
+P39: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[8][0], us);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[8][3]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
+}
+P40: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u0 = fr::mul(c.vf[9][0], us);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P41: __attribute__((unused)); {
+    ++now;
+}
+P42: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[19][1]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P43: __attribute__((unused)); {
+    ++now;
+}
+P44: __attribute__((unused)); {
+    ++now;
+}
+P45: __attribute__((unused)); {
+    ++now;
+}
+P46: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[25][2]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P47: __attribute__((unused)); {
+    ++now;
+}
+P48: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[3][1]);
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
+}
+P49: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+}
+P50: __attribute__((unused)); {
+    ++now;
+}
+P51: __attribute__((unused)); {
+    ++now;
+}
+P52: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u2 = fr::mul(c.vf[8][2], us);
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
+    bp = true;
+}
+P53: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], us);
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P73; }
+}
+P54: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[24][1], c.vf[24][0]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P55: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][0]);
+    store4v<1u>(c.vf[8], u0, 0u, 0u, 0u);
+    ++now;
+}
+P56: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    store4v<1u>(c.vf[9], u0, 0u, 0u, 0u);
+    ++now;
+}
+P57: __attribute__((unused)); {
+    ++now;
+}
+P58: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[8][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P59: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[19][1], c.vf[19][1]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P60: __attribute__((unused)); {
+    ++now;
+}
+P61: __attribute__((unused)); {
+    ++now;
+}
+P62: __attribute__((unused)); {
+    ++now;
+}
+P63: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[8][1], c.vf[25][2]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P64: __attribute__((unused)); {
+    ++now;
+}
+P65: __attribute__((unused)); {
+    ++now;
+}
+P66: __attribute__((unused)); {
+    ++now;
+}
+P67: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[2][0]);
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
+}
+P68: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[2][1]);
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+}
+P69: __attribute__((unused)); {
+    ++now;
+}
+P70: __attribute__((unused)); {
+    ++now;
+}
+P71: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u2 = fr::mul(c.vf[8][2], us);
+    store4v<4u>(c.vf[8], 0u, 0u, u2, 0u);
+    ++now;
+}
+P72: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], us);
+    store4v<4u>(c.vf[9], 0u, 0u, u2, 0u);
+    ++now;
+}
+P73: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[8][1]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P74: __attribute__((unused)); {
+    ++now;
+}
+P75: __attribute__((unused)); {
+    {
+        c.I = 0x3F02FC69u;
+    }
+    ++now;
+}
+P76: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        c.I = 0x3F62DFC6u;
+    }
+    store4<7u>(c.vf[16], uv);
+    ++now;
+}
+P77: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P78: __attribute__((unused)); {
+    ++now;
+}
+P79: __attribute__((unused)); {
+    ++now;
+}
+P80: __attribute__((unused)); {
+    ++now;
+}
+P81: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); store4<15u>(m, c.vf[16]); }
+    }
+    ++now;
+}
+P82: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[0][1], c.vf[19][1]);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P83: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[3][2]);
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
+}
+P84: __attribute__((unused)); {
+    ++now;
+}
+P85: __attribute__((unused)); {
+    ++now;
+}
+P86: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u1 = fr::mul(c.vf[8][1], us);
+    store4v<2u>(c.vf[8], 0u, u1, 0u, 0u);
+    ++now;
+}
+P87: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const std::uint32_t u1 = fr::mul(c.vf[9][1], us);
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
+}
+P88: __attribute__((unused)); {
+    ++now;
+}
+P89: __attribute__((unused)); {
+    ++now;
+}
+P90: __attribute__((unused)); {
+    ++now;
+}
+P91: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[8], c.vf[9], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P92: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[9], c.vf[9], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P93: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vv_r<false, false, false>(A, c.vf[8], c.vf[8], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P94: __attribute__((unused)); {
+    ++now;
+}
+P95: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, false>(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P96: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[8][0]);
+    {
+        const std::uint32_t l3 = c.vf[9][0];
+        store4v<8u>(c.vf[1], 0u, 0u, 0u, l3);
+    }
+    store4v<4u>(c.vf[20], 0u, 0u, u2, 0u);
+    ++now;
+}
+P97: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[11][1]);
+    {
+        c.I = 0x3E800000u;
+    }
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
+}
+P98: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
+    {
+        const std::uint32_t l3 = c.vf[10][0];
+        store4v<8u>(c.vf[21], 0u, 0u, 0u, l3);
+    }
+    store4v<2u>(c.vf[20], 0u, u1, 0u, 0u);
+    ++now;
+}
+P99: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[8][0], c.vf[10][1]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P100: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[8][1]);
+    {
+        c.I = 0x3F800000u;
+    }
+    store4v<4u>(c.vf[20], 0u, 0u, u2, 0u);
+    ++now;
+}
+P101: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[20][0], c.I);
+    {
+        c.I = 0x3F400000u;
+    }
+    store4v<1u>(c.vf[20], u0, 0u, 0u, 0u);
+    ++now;
+}
+P102: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[20][1], c.I);
+    store4v<2u>(c.vf[20], 0u, u1, 0u, 0u);
+    ++now;
+}
+P103: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[1][3], c.vf[8][1]);
+    store4v<8u>(c.vf[20], 0u, 0u, 0u, u3);
+    ++now;
+}
+P104: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[8][1], c.vf[11][0]);
+    {
+        const std::uint32_t l1 = c.vf[8][2];
+        store4v<2u>(c.vf[2], 0u, l1, 0u, 0u);
+    }
+    store4v<2u>(c.vf[21], 0u, u1, 0u, 0u);
+    ++now;
+}
+P105: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[11][2], c.vf[11][0]);
+    store4v<4u>(c.vf[21], 0u, 0u, u2, 0u);
+    ++now;
+}
+P106: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[21][3], c.vf[11][2]);
+    {
+        const std::uint32_t l3 = c.vf[9][0];
+        store4v<8u>(c.vf[22], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[21], 0u, 0u, 0u, u3);
+    ++now;
+}
+P107: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[10][2]);
+    store4v<1u>(c.vf[22], u0, 0u, 0u, 0u);
+    ++now;
+}
+P108: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[10][1], c.vf[10][0]);
+    {
+        const std::uint32_t l0 = c.vf[2][1];
+        store4v<1u>(c.vf[2], l0, 0u, 0u, 0u);
+    }
+    store4v<2u>(c.vf[22], 0u, u1, 0u, 0u);
+    ++now;
+}
+P109: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[8][0], c.vf[9][1]);
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
+}
+P110: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[9][0]);
+    {
+        const std::uint32_t l1 = c.vf[8][2];
+        store4v<2u>(c.vf[23], 0u, l1, 0u, 0u);
+    }
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
+}
+P111: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[10][2], c.vf[11][0]);
+    {
+        const std::uint32_t l0 = c.vf[8][1];
+        const std::uint32_t l1 = c.vf[8][2];
+        store4v<3u>(c.vf[24], l0, l1, 0u, 0u);
+    }
+    store4v<4u>(c.vf[22], 0u, 0u, u2, 0u);
+    ++now;
+}
+P112: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[22][3], c.vf[9][2]);
+    {
+        const std::uint32_t l3 = c.vf[2][0];
+        store4v<8u>(c.vf[2], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[22], 0u, 0u, 0u, u3);
+    ++now;
+}
+P113: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[1][0], c.vf[9][2]);
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
+}
+P114: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[23][1], c.vf[1][0]);
+    store4v<2u>(c.vf[23], 0u, u1, 0u, 0u);
+    ++now;
+}
+P115: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[1][1]);
+    store4v<4u>(c.vf[23], 0u, 0u, u2, 0u);
+    ++now;
+}
+P116: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[2][3], c.vf[1][1]);
+    {
+        const std::uint32_t l3 = c.vf[24][0];
+        store4v<8u>(c.vf[24], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[23], 0u, 0u, 0u, u3);
+    ++now;
+}
+P117: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[9][0], c.vf[8][2]);
+    {
+        const std::uint32_t l0 = c.vf[8][1];
+        store4v<1u>(c.vf[25], l0, 0u, 0u, 0u);
+    }
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P118: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[24][1], c.vf[8][0]);
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
+}
+P119: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[8][0]);
+    store4v<4u>(c.vf[24], 0u, 0u, u2, 0u);
+    ++now;
+}
+P120: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[24][3], c.vf[9][2]);
+    store4v<8u>(c.vf[24], 0u, 0u, 0u, u3);
+    ++now;
+}
+P121: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[22][2], c.vf[9][1]);
+    store4v<4u>(c.vf[1], 0u, 0u, u2, 0u);
+    ++now;
+}
+P122: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[25][0], c.vf[8][2]);
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+}
+P123: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[10][1], c.vf[8][2]);
+    store4v<2u>(c.vf[25], 0u, u1, 0u, 0u);
+    ++now;
+}
+P124: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[10][1]);
+    store4v<4u>(c.vf[25], 0u, 0u, u2, 0u);
+    ++now;
+}
+P125: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[1][2]);
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P126: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[21][3], c.vf[20][1]);
+    store4v<8u>(c.vf[25], 0u, 0u, 0u, u3);
+    ++now;
+}
+P127: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[22][3]);
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
+}
+P128: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[24][0]);
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P129: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[24][2]);
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
+}
+P130: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[23][2]);
+    store4v<8u>(c.vf[12], 0u, 0u, 0u, u3);
+    ++now;
+}
+P131: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[12][0], c.vf[23][1]);
+    {
+        const std::uint32_t l0 = c.vf[21][1];
+        store4v<1u>(c.vf[3], l0, 0u, 0u, 0u);
+    }
+    store4v<1u>(c.vf[12], u0, 0u, 0u, 0u);
+    ++now;
+}
+P132: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[12][1], c.vf[23][0]);
+    store4v<2u>(c.vf[12], 0u, u1, 0u, 0u);
+    ++now;
+}
+P133: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[8][2], c.vf[22][1]);
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P134: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[22][1], c.vf[9][2]);
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
+}
+P135: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[12][2], c.vf[23][3]);
+    store4v<4u>(c.vf[12], 0u, 0u, u2, 0u);
+    ++now;
+}
+P136: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[12][3], c.vf[24][1]);
+    {
+        const std::uint32_t l3 = c.vf[3][0];
+        store4v<8u>(c.vf[3], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[12], 0u, 0u, 0u, u3);
+    ++now;
+}
+P137: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[9][2], c.vf[21][1]);
+    {
+        c.I = 0x3E800000u;
+    }
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
+}
+P138: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[3][2], c.I);
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P139: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[20][0]);
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
+}
+P140: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[21][2]);
+    A = v4_blend<2u>(A, v4_set(0u, u1, 0u, 0u));
+    ++now;
+}
+P141: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[3][1], c.I);
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
+}
+P142: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[3][3], c.vf[8][2]);
+    store4v<8u>(c.vf[13], 0u, 0u, 0u, u3);
+    ++now;
+}
+P143: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[20][1], c.vf[22][0]);
+    store4v<2u>(c.vf[13], 0u, u1, 0u, 0u);
+    ++now;
+}
+P144: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[13][2], c.vf[3][2]);
+    {
+        c.I = 0xBEDDB3D7u;
+    }
+    store4v<4u>(c.vf[13], 0u, 0u, u2, 0u);
+    ++now;
+}
+P145: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[13][0], c.I);
+    store4v<1u>(c.vf[13], u0, 0u, 0u, 0u);
+    ++now;
+}
+P146: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::add(c.vf[13][3], c.vf[3][1]);
+    store4v<8u>(c.vf[13], 0u, 0u, 0u, u3);
+    ++now;
+}
+P147: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[21][3], c.vf[9][1]);
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
+}
+P148: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[10][2], c.vf[10][1]);
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
+}
+P149: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[20][1], c.vf[22][2]);
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
+}
+P150: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[10][2]);
+    {
+        c.I = 0xBF800000u;
+    }
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P151: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[14][3], c.I);
+    {
+        const std::uint32_t l1 = c.vf[10][2];
+        store4v<2u>(c.vf[4], 0u, l1, 0u, 0u);
+    }
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
+}
+P152: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[4][2], c.vf[9][0]);
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
+}
+P153: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[11][2]);
+    {
+        c.I = 0x3E800000u;
+    }
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
+}
+P154: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[14][0], c.I);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P155: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[4][1], c.vf[20][0]);
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
+}
+P156: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[11][2]);
+    {
+        c.I = 0x3F000000u;
+    }
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
+}
+P157: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[4][2], c.I);
+    {
+        const std::uint32_t l3 = c.vf[11][0];
+        store4v<8u>(c.vf[15], 0u, 0u, 0u, l3);
+    }
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
+}
+P158: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[14][0], c.vf[4][3]);
+    {
+        c.I = 0x3EDDB3D7u;
+    }
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P159: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[14][1], c.I);
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
+}
+P160: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[14][3], c.vf[1][1]);
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
+}
+P161: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[14][2], c.vf[4][2]);
+    {
+        c.I = 0xBF000000u;
+    }
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
+}
+P162: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[15][3], c.I);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P163: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[0][2], c.vf[23][0]);
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P164: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[24][0], c.vf[11][1]);
+    {
+        const std::uint32_t l3 = c.vf[9][0];
+        store4v<8u>(c.vf[1], 0u, 0u, 0u, l3);
+    }
+    store4v<1u>(c.vf[4], u0, 0u, 0u, 0u);
+    ++now;
+}
+P165: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[23][2]);
+    store4v<1u>(c.vf[15], u0, 0u, 0u, 0u);
+    ++now;
+}
+P166: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[24][1], c.vf[11][1]);
+    {
+        c.I = 0x3F5DB3D7u;
+    }
+    store4v<2u>(c.vf[4], 0u, u1, 0u, 0u);
+    ++now;
+}
+P167: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[25][1], c.I);
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
+}
+P168: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[15][2], c.vf[4][0]);
+    {
+        const std::uint32_t l2 = c.vf[1][3];
+        store4v<4u>(c.vf[16], 0u, 0u, l2, 0u);
+    }
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P169: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[24][3], c.vf[10][0]);
+    {
+        const std::uint32_t l3 = c.vf[11][0];
+        store4v<8u>(c.vf[16], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
+}
+P170: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[15][3], c.vf[25][1]);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P171: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[15][0], c.vf[4][1]);
+    {
+        c.I = 0x3EDDB3D7u;
+    }
+    store4v<1u>(c.vf[15], u0, 0u, 0u, 0u);
+    ++now;
+}
+P172: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[16][2], c.vf[10][1]);
+    {
+        const std::uint32_t l3 = c.vf[11][0];
+        store4v<8u>(c.vf[17], 0u, 0u, 0u, l3);
+    }
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P173: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[21][0], c.I);
+    {
+        c.I = 0x3F400000u;
+    }
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
+}
+P174: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[16][3], c.vf[20][0]);
+    {
+        const std::uint32_t l2 = c.vf[22][3];
+        store4v<4u>(c.vf[17], 0u, 0u, l2, 0u);
+    }
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P175: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
+    {
+        const std::uint32_t l1 = c.vf[25][2];
+        store4v<2u>(c.vf[17], 0u, l1, 0u, 0u);
+    }
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
+}
+P176: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[15][3], c.vf[4][3]);
+    {
+        c.I = 0x3F5DB3D7u;
+    }
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P177: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[16][2], c.I);
+    {
+        c.I = 0xBEDDB3D7u;
+    }
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P178: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[16][3], c.I);
+    {
+        c.I = 0x3E800000u;
+    }
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P179: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[16][1], c.I);
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
+}
+P180: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[11][1], c.vf[24][2]);
+    store4v<2u>(c.vf[2], 0u, u1, 0u, 0u);
+    ++now;
+}
+P181: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[23][3]);
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
+}
+P182: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[17][3], c.vf[25][2]);
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P183: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[17][2], c.vf[11][1]);
+    {
+        c.I = 0xBF5DB3D7u;
+    }
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
+}
+P184: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[17][1], c.I);
+    store4v<2u>(c.vf[17], 0u, u1, 0u, 0u);
+    ++now;
+}
+P185: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[17][0], c.vf[2][1]);
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
+}
+P186: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[10][0], c.vf[25][0]);
+    {
+        c.I = 0x3F000000u;
+    }
+    store4v<1u>(c.vf[2], u0, 0u, 0u, 0u);
+    ++now;
+}
+P187: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[21][0], c.vf[11][2]);
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P188: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[11][2], c.vf[10][1]);
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P189: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[17][3], c.I);
+    {
+        const std::uint32_t l0 = c.vf[20][1];
+        store4v<1u>(c.vf[4], l0, 0u, 0u, 0u);
+    }
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P190: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[17][2], c.vf[23][1]);
+    {
+        const std::uint32_t l1 = c.vf[11][2];
+        store4v<2u>(c.vf[18], 0u, l1, 0u, 0u);
+    }
+    store4v<4u>(c.vf[17], 0u, 0u, u2, 0u);
+    ++now;
+}
+P191: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[10][2]);
+    store4v<8u>(c.vf[3], 0u, 0u, 0u, u3);
+    ++now;
+}
+P192: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[3][2], c.vf[9][0]);
+    {
+        c.I = 0xBE800000u;
+    }
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P193: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[17][3], c.vf[2][0]);
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P194: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[3][0], c.I);
+    {
+        const std::uint32_t l3 = c.vf[4][0];
+        store4v<8u>(c.vf[18], 0u, 0u, 0u, l3);
+    }
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P195: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[18][1], c.vf[20][0]);
+    store4v<2u>(c.vf[18], 0u, u1, 0u, 0u);
+    ++now;
+}
+P196: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[10][2]);
+    {
+        c.I = 0x3F000000u;
+    }
+    store4v<4u>(c.vf[18], 0u, 0u, u2, 0u);
+    ++now;
+}
+P197: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[3][2], c.I);
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P198: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[18][3], c.vf[21][2]);
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
+}
+P199: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[22][0]);
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
+}
+P200: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::sub(c.vf[3][0], c.vf[3][3]);
+    {
+        c.I = 0xBEDDB3D7u;
+    }
+    store4v<1u>(c.vf[18], u0, 0u, 0u, 0u);
+    ++now;
+}
+P201: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[18][1], c.I);
+    store4v<2u>(c.vf[18], 0u, u1, 0u, 0u);
+    ++now;
+}
+P202: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::sub(c.vf[18][2], c.vf[3][2]);
+    store4v<4u>(c.vf[18], 0u, 0u, u2, 0u);
+    ++now;
+}
+P203: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[18][3], c.vf[3][1]);
+    store4v<8u>(c.vf[18], 0u, 0u, 0u, u3);
+    ++now;
+}
+P204: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[14], c.vf[6][1], 15u);
+    A = uv;
+    ++now;
+}
+P205: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[15], c.vf[6][2], 15u);
+    A = uv;
+    ++now;
+}
+P206: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[16], c.vf[7][0], 15u);
+    A = uv;
+    ++now;
+}
+P207: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[17], c.vf[7][1], 15u);
+    A = uv;
+    ++now;
+}
+P208: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[18], c.vf[7][2], 15u);
+    store4<15u>(c.vf[11], uv);
+    ++now;
+}
+P209: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[12][0], c.vf[5][1]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P210: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[20][2], c.vf[5][2]);
+    store4v<4u>(c.vf[14], 0u, 0u, u2, 0u);
+    ++now;
+}
+P211: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[12][1], c.vf[6][0]);
+    store4v<2u>(c.vf[14], 0u, u1, 0u, 0u);
+    ++now;
+}
+P212: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[5][1], c.vf[25][0]);
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
+}
+P213: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[9][1], c.vf[5][2]);
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
+}
+P214: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[14][2]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P215: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[6][0], c.vf[24][3]);
+    store4v<1u>(c.vf[14], u0, 0u, 0u, 0u);
+    ++now;
+}
+P216: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[12][2], c.vf[5][1]);
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
+}
+P217: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[20][3], c.vf[5][2]);
+    store4v<8u>(c.vf[14], 0u, 0u, 0u, u3);
+    ++now;
+}
+P218: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[10][0], c.vf[14][1]);
+    store4v<1u>(c.vf[10], u0, 0u, 0u, 0u);
+    ++now;
+}
+P219: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[10][1], c.vf[15][1]);
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
+}
+P220: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[12][3], c.vf[6][0]);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P221: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[25][3], c.vf[7][2]);
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P222: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[13][1], c.vf[6][1]);
+    store4v<2u>(c.vf[16], 0u, u1, 0u, 0u);
+    ++now;
+}
+P223: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::sub(c.vf[10][1], c.vf[14][0]);
+    store4v<2u>(c.vf[10], 0u, u1, 0u, 0u);
+    ++now;
+}
+P224: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[10][2], c.vf[14][3]);
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
+}
+P225: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[13][2], c.vf[6][2]);
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P226: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[13][0], c.vf[7][0]);
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
+}
+P227: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[13][3], c.vf[7][1]);
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P228: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[10][2], c.vf[15][3]);
+    store4v<4u>(c.vf[10], 0u, 0u, u2, 0u);
+    ++now;
+}
+P229: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][1]);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P230: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][2]);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P231: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][0]);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    A = v4_blend<8u>(A, v4_set(0u, 0u, 0u, u3));
+    ++now;
+}
+P232: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::madd(v4_lane<3>(A), c.vf[0][3], c.vf[16][3]);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    store4v<8u>(c.vf[10], 0u, 0u, 0u, u3);
+    ++now;
+}
+P233: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[1][0], c.vf[11][3]);
+    store4v<1u>(c.vf[1], u0, 0u, 0u, 0u);
+    ++now;
+}
+P234: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[1][1], c.vf[10][3]);
+    store4v<2u>(c.vf[1], 0u, u1, 0u, 0u);
+    ++now;
+}
+P235: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[1][2], c.vf[11][2]);
+    store4v<4u>(c.vf[1], 0u, 0u, u2, 0u);
+    ++now;
+}
+P236: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[4][3], c.vf[5][0]);
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
+}
+P237: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[1][3], c.vf[10][2]);
+    store4v<8u>(c.vf[1], 0u, 0u, 0u, u3);
+    ++now;
+}
+P238: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[2][0], c.vf[10][3]);
+    store4v<1u>(c.vf[2], u0, 0u, 0u, 0u);
+    ++now;
+}
+P239: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[2][1], c.vf[11][3]);
+    store4v<2u>(c.vf[2], 0u, u1, 0u, 0u);
+    ++now;
+}
+P240: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[2][2], c.vf[11][0]);
+    store4v<4u>(c.vf[2], 0u, 0u, u2, 0u);
+    ++now;
+}
+P241: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[2][3], c.vf[10][0]);
+    store4v<8u>(c.vf[2], 0u, 0u, 0u, u3);
+    ++now;
+}
+P242: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[3][0], c.vf[11][2]);
+    store4v<1u>(c.vf[3], u0, 0u, 0u, 0u);
+    ++now;
+}
+P243: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[3][1], c.vf[11][0]);
+    store4v<2u>(c.vf[3], 0u, u1, 0u, 0u);
+    ++now;
+}
+P244: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[3][2], c.vf[11][1]);
+    store4v<4u>(c.vf[3], 0u, 0u, u2, 0u);
+    ++now;
+}
+P245: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[3][3], c.vf[10][1]);
+    {
+        c.I = 0x3E7DA72Au;
+    }
+    store4v<8u>(c.vf[3], 0u, 0u, 0u, u3);
+    ++now;
+}
+P246: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[11][1], c.I);
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
+}
+P247: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[4][0], c.vf[10][2]);
+    store4v<1u>(c.vf[4], u0, 0u, 0u, 0u);
+    ++now;
+}
+P248: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::mul(c.vf[4][1], c.vf[10][0]);
+    store4v<2u>(c.vf[4], 0u, u1, 0u, 0u);
+    ++now;
+}
+P249: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::mul(c.vf[4][2], c.vf[10][1]);
+    store4v<4u>(c.vf[4], 0u, 0u, u2, 0u);
+    ++now;
+    bp = true;
+}
+P250: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::sub(c.vf[4][3], c.vf[5][1]);
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P352; }
+}
+P251: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0))); store4<15u>(m, c.vf[1]); }
+    }
+    store4v<8u>(c.vf[4], 0u, 0u, 0u, u3);
+    ++now;
+}
+P252: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<true, true>(c.vf[13], c.vf[4], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1))); store4<15u>(m, c.vf[2]); }
+    }
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P253: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[1], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2))); store4<15u>(m, c.vf[3]); }
+    }
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P254: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[2], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4))); store4<15u>(m, c.vf[8]); }
+    }
+    store4<7u>(c.vf[16], uv);
+    ++now;
+}
+P255: __attribute__((unused)); {
+    const V4 uv = fr4::add_vv_r<false, true>(c.vf[0], c.vf[3], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (3))); store4<15u>(m, c.vf[4]); }
+    }
+    store4<7u>(c.vf[17], uv);
+    ++now;
+}
+P256: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[24], c.vf[24], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5))); store4<15u>(m, c.vf[9]); }
+    }
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P257: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6))); store4<15u>(m, c.vf[10]); }
+    }
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P258: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, true>(c.vf[0], c.vf[4], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7))); store4<15u>(m, c.vf[11]); }
+    }
+    store4<7u>(c.vf[18], uv);
+    ++now;
+}
+P259: __attribute__((unused)); {
+    ++now;
+}
+P260: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P261: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[25][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P262: __attribute__((unused)); {
+    ++now;
+}
+P263: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[2][0]);
+    store4v<2u>(c.vf[15], 0u, u1, 0u, 0u);
+    ++now;
+}
+P264: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][0]);
+    store4v<4u>(c.vf[15], 0u, 0u, u2, 0u);
+    ++now;
+}
+P265: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[1][1]);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4v<1u>(c.vf[16], u0, 0u, 0u, 0u);
+    ++now;
+}
+P266: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[3][1]);
+    store4v<4u>(c.vf[16], 0u, 0u, u2, 0u);
+    ++now;
+}
+P267: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[1][2]);
+    store4v<1u>(c.vf[17], u0, 0u, 0u, 0u);
+    ++now;
+}
+P268: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[2][2]);
+    store4v<2u>(c.vf[17], 0u, u1, 0u, 0u);
+    ++now;
+}
+P269: __attribute__((unused)); {
+    ++now;
+}
+P270: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, false>(c.vf[15], c.vf[18][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P271: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, false>(A, c.vf[16], c.vf[18][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P272: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, false>(A, c.vf[17], c.vf[18][2], 7u);
+    store4<7u>(c.vf[18], uv);
+    ++now;
+}
+P273: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[15], c.vf[13][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P274: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[16], c.vf[13][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P275: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[17], c.vf[13][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P276: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, false>(A, c.vf[18], c.vf[0][3], 7u);
+    store4<7u>(c.vf[13], uv);
+    ++now;
+}
+P277: __attribute__((unused)); {
+    ++now;
+}
+P278: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[24], us, 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P279: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][0]);
+    store4v<8u>(c.vf[15], 0u, 0u, 0u, u3);
+    ++now;
+}
+P280: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][1]);
+    store4v<8u>(c.vf[16], 0u, 0u, 0u, u3);
+    ++now;
+}
+P281: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[13][2]);
+    store4v<8u>(c.vf[17], 0u, 0u, 0u, u3);
+    ++now;
+}
+P282: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[12][1], c.vf[24][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[12][2], c.vf[24][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[12][0], c.vf[24][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P283: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[24][1], c.vf[12][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[24][2], c.vf[12][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[24][0], c.vf[12][1]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); store4<8u>(m, c.vf[15]); }
+    }
+    store4v<7u>(c.vf[22], u0, u1, u2, 0u);
+    ++now;
+}
+P284: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[15], c.vf[14][0], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); store4<8u>(m, c.vf[16]); }
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P285: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[16], c.vf[14][1], 7u);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); store4<8u>(m, c.vf[17]); }
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P286: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[17], c.vf[14][2], 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
+}
+P287: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[22], c.vf[22], 7u);
+    store4<7u>(c.vf[25], uv);
+    ++now;
+}
+P288: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P289: __attribute__((unused)); {
+    ++now;
+}
+P290: __attribute__((unused)); {
+    ++now;
+}
+P291: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[25][0], c.vf[25][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P292: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[25][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P293: __attribute__((unused)); {
+    ++now;
+}
+P294: __attribute__((unused)); {
+    ++now;
+}
+P295: __attribute__((unused)); {
+    ++now;
+}
+P296: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P297: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[14], c.vf[14], 7u);
+    store4<7u>(c.vf[15], uv);
+    ++now;
+}
+P298: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P299: __attribute__((unused)); {
+    ++now;
+}
+P300: __attribute__((unused)); {
+    ++now;
+}
+P301: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[15][0], c.vf[15][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P302: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[21][0], c.vf[15][2]);
+    store4v<1u>(c.vf[21], u0, 0u, 0u, 0u);
+    ++now;
+}
+P303: __attribute__((unused)); {
+    ++now;
+}
+P304: __attribute__((unused)); {
+    ++now;
+}
+P305: __attribute__((unused)); {
+    ++now;
+}
+P306: __attribute__((unused)); {
+    ++now;
+}
+P307: __attribute__((unused)); {
+    ++now;
+}
+P308: __attribute__((unused)); {
+    ++now;
+}
+P309: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[22], us, 7u);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[21][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    store4<7u>(c.vf[22], uv);
+    ++now;
+}
+P310: __attribute__((unused)); {
+    ++now;
+}
+P311: __attribute__((unused)); {
+    ++now;
+}
+P312: __attribute__((unused)); {
+    ++now;
+}
+P313: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[24][1], c.vf[22][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[24][2], c.vf[22][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[24][0], c.vf[22][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P314: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[22][1], c.vf[24][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[22][2], c.vf[24][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[22][0], c.vf[24][1]);
+    store4v<7u>(c.vf[23], u0, u1, u2, 0u);
+    ++now;
+}
+P315: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, true>(c.vf[0], c.vf[4], 7u);
+    store4<7u>(c.vf[21], uv);
+    ++now;
+}
+P316: __attribute__((unused)); {
+    ++now;
+}
+P317: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[22][0];
+        const std::uint32_t l1 = c.vf[22][1];
+        const std::uint32_t l2 = c.vf[22][2];
+        const std::uint32_t l3 = c.vf[22][3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P318: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[23][0];
+        const std::uint32_t l1 = c.vf[23][1];
+        const std::uint32_t l2 = c.vf[23][2];
+        const std::uint32_t l3 = c.vf[23][3];
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P319: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[24][0];
+        const std::uint32_t l1 = c.vf[24][1];
+        const std::uint32_t l2 = c.vf[24][2];
+        const std::uint32_t l3 = c.vf[24][3];
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P320: __attribute__((unused)); {
+    ++now;
+}
+P321: __attribute__((unused)); {
+    ++now;
+}
+P322: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[14], us, 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
+}
+P323: __attribute__((unused)); {
+    ++now;
+}
+P324: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[9][0]);
+    store4v<2u>(c.vf[22], 0u, u1, 0u, 0u);
+    ++now;
+}
+P325: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[10][0]);
+    store4v<4u>(c.vf[22], 0u, 0u, u2, 0u);
+    ++now;
+}
+P326: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[8][1]);
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (16))); store4<15u>(m, c.vf[14]); }
+    }
+    store4v<1u>(c.vf[23], u0, 0u, 0u, 0u);
+    ++now;
+}
+P327: __attribute__((unused)); {
+    const std::uint32_t u2 = fr::add(c.vf[0][2], c.vf[10][1]);
+    store4v<4u>(c.vf[23], 0u, 0u, u2, 0u);
+    ++now;
+}
+P328: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[8][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P329: __attribute__((unused)); {
+    const std::uint32_t u1 = fr::add(c.vf[0][1], c.vf[9][2]);
+    {
+        const std::uint32_t l2 = c.vf[0][3];
+        store4v<4u>(c.vf[20], 0u, 0u, l2, 0u);
+    }
+    store4v<2u>(c.vf[24], 0u, u1, 0u, 0u);
+    ++now;
+}
+P330: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vs_r<false, false>(c.vf[0], c.vf[0][3], 3u);
+    store4<3u>(c.vf[20], uv);
+    ++now;
+}
+P331: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[22], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P332: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[23], c.vf[1][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P333: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[24], c.vf[1][2], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P334: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[22], c.vf[2][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P335: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[23], c.vf[2][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P336: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[24], c.vf[2][2], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P337: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[22], c.vf[3][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P338: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[23], c.vf[3][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P339: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[24], c.vf[3][2], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P340: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[8], c.vf[20], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P341: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[9], c.vf[20], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P342: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, true>(c.vf[10], c.vf[20], 7u);
+    store4<7u>(c.vf[10], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P343: __attribute__((unused)); {
+    ++now;
+}
+P344: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8))); store4<7u>(m, c.vf[8]); }
+    }
+    ++now;
+}
+P345: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9))); store4<7u>(m, c.vf[9]); }
+    }
+    ++now;
+}
+P346: __attribute__((unused)); {
+    rt.commit_flags(now);
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 3, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P347: __attribute__((unused)); {
+    {
+        { std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10))); store4<7u>(m, c.vf[10]); }
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P0; }
+}
+P348: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (4)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[1], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P349: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (5)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[2], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P350: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (6)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[3], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P351: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (7)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[4], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P352: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (0)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[5], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P353: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (1)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P354: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (2)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P355: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (3)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[8], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P356: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (8)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[9], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P357: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (9)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[10], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P358: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (10)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[11], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P359: __attribute__((unused)); {
+    {
+        const std::uint32_t* m = rt.qw(static_cast<std::uint32_t>(c.vi[0] + (16)));
+        const std::uint32_t l0 = m[0];
+        const std::uint32_t l1 = m[1];
+        const std::uint32_t l2 = m[2];
+        const std::uint32_t l3 = m[3];
+        store4v<15u>(c.vf[14], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P360: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P361: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 362u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+}
+P362: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vf[4][2]);
+        rt.set_vi(3, lv, true);
+    }
+    ++now;
+}
+P363: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[4][0], c.vf[4][1]);
+    {
+        c.I = 0x43000000u;
+    }
+    store4v<1u>(c.vf[5], u0, 0u, 0u, 0u);
+    ++now;
+}
+P364: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[3] & c.vi[4]);
+        rt.set_vi(15, lv, true);
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P365: __attribute__((unused)); {
+    const V4 uv = fr4::sub_vv_r<false, false>(c.vf[0], c.vf[0], 15u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 252u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    store4<15u>(c.vf[9], uv);
+    ++now;
+}
+P366: __attribute__((unused)); {
+    {
+        const std::uint32_t l1 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[6])));
+        store4v<2u>(c.vf[5], 0u, l1, 0u, 0u);
+    }
+    ++now;
+}
+P367: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[15] & c.vi[2]);
+        rt.write_vi(now, 15, lv, true);
+    }
+    ++now;
+}
+P368: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 0u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    ++now;
+}
+P369: __attribute__((unused)); {
+    bool taken = false;
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][0]);
+    {
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    store4v<8u>(c.vf[8], 0u, 0u, 0u, u3);
+    ++now;
+    bp = taken;
+}
+P370: __attribute__((unused)); {
+    const std::uint32_t u1 = itof(c.vf[5][1], 0);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 768u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    store4v<2u>(c.vf[5], 0u, u1, 0u, 0u);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P375; }
+}
+P371: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
+    {
+        c.I = 0x43400000u;
+    }
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
+}
+P372: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        const std::uint32_t l3 = c.vf[0][0];
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
+    }
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P373: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    ++now;
+    bp = true;
+}
+P374: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    store4<7u>(c.vf[7], uv);
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
+}
+P375: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[2]);
+        rt.write_vi(now, 15, lv, true);
+    }
+    ++now;
+}
+P376: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[3][0];
+        const std::uint32_t l1 = c.vf[3][1];
+        const std::uint32_t l2 = c.vf[3][2];
+        const std::uint32_t l3 = c.vf[3][3];
+        store4v<15u>(c.vf[7], l0, l1, l2, l3);
+    }
+    ++now;
+}
+P377: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 0, bp)) == true;
+    }
+    ++now;
+    bp = taken;
+}
+P378: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[2][0];
+        const std::uint32_t l1 = c.vf[2][1];
+        const std::uint32_t l2 = c.vf[2][2];
+        const std::uint32_t l3 = c.vf[2][3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
+}
+P379: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P380: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = c.vf[1][0];
+        const std::uint32_t l1 = c.vf[1][1];
+        const std::uint32_t l2 = c.vf[1][2];
+        const std::uint32_t l3 = c.vf[1][3];
+        store4v<15u>(c.vf[6], l0, l1, l2, l3);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P381; }
+}
+P381: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 4u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    ++now;
+}
+P382: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 66u);
+        rt.write_vi(now, 1, lv, true);
+    }
+    ++now;
+}
+P383: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 5, bp) == rt.branch_vi(now, 2, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P384: __attribute__((unused)); {
+    {
+        const std::uint32_t l2 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[1])));
+        store4v<4u>(c.vf[9], 0u, 0u, l2, 0u);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P391; }
+}
+P385: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][1]);
+    {
+        const std::uint32_t l3 = c.vf[0][0];
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
+    }
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
+}
+P386: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[5][1]);
+    {
+        c.I = 0x41A00000u;
+    }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    ++now;
+}
+P387: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 68u);
+        rt.set_vi(1, lv, true);
+    }
+    store4<7u>(c.vf[8], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P388: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[1])));
+        store4v<1u>(c.vf[9], l0, 0u, 0u, 0u);
+    }
+    ++now;
+}
+P389: __attribute__((unused)); {
+    ++now;
+    bp = true;
+}
+P390: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 88u);
+        rt.set_vi(8, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
+}
+P391: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u1 = fr::mul(c.vf[5][1], c.vf[4][1]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.write_vi(now, 2, lv, true);
+    }
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    rt.push_flags(now, lane_mac(u1, 1));
+    ++now;
+}
+P392: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[4] & c.vi[2]);
+        rt.write_vi(now, 15, lv, true);
+    }
+    ++now;
+}
+P393: __attribute__((unused)); {
+    {
+        const std::uint32_t l0 = static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(c.vi[9])));
+        store4v<1u>(c.vf[9], l0, 0u, 0u, 0u);
+    }
+    ++now;
+}
+P394: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 48u);
+        rt.write_vi(now, 14, lv, true);
+    }
+    ++now;
+}
+P395: __attribute__((unused)); {
+    rt.commit_flags(now);
+    bool taken = false;
+    const std::uint32_t u1 = ftoi(c.vf[9][1], 0);
+    {
+        taken = (rt.branch_vi(now, 15, bp) == rt.branch_vi(now, 2, bp)) == false;
+    }
+    store4v<2u>(c.vf[9], 0u, u1, 0u, 0u);
+    ++now;
+    bp = taken;
+}
+P396: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[9] & c.vi[14]);
+        rt.write_vi(now, 14, lv, true);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P405; }
+}
+P397: __attribute__((unused)); {
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 106u);
+        rt.write_vi(now, 8, lv, true);
+    }
+    ++now;
+}
+P398: __attribute__((unused)); {
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P399: __attribute__((unused)); {
+    {
+        const std::uint32_t l3 = c.vf[0][0];
+        store4v<8u>(c.vf[8], 0u, 0u, 0u, l3);
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P403; }
+}
+P400: __attribute__((unused)); {
+    {
+        c.I = 0x43000000u;
+    }
+    ++now;
+}
+P401: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
+    bp = true;
+}
+P402: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
+}
+P403: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
+    bp = true;
+}
+P404: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.vf[0][0]);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 2u);
+        rt.write_vi(now, 7, lv, true);
+    }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
+}
+P405: __attribute__((unused)); {
+    ++now;
+}
+P406: __attribute__((unused)); {
+    rt.commit_flags(now);
+    bool taken = false;
+    {
+        taken = (rt.branch_vi(now, 14, bp) == rt.branch_vi(now, 0, bp)) == false;
+    }
+    ++now;
+    bp = taken;
+}
+P407: __attribute__((unused)); {
+    {
+        c.I = 0x41A00000u;
+    }
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P411; }
+}
+P408: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const V4 uv = fr4::add_vs_r<false, true>(c.vf[0], c.I, 7u);
+    {
+        c.I = 0x43000000u;
+    }
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P409: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    store4v<8u>(c.vf[6], 0u, 0u, 0u, u3);
+    ++now;
+    bp = true;
+}
+P410: __attribute__((unused)); {
+    const std::uint32_t u3 = fr::mul(c.vf[0][3], c.I);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 88u);
+        rt.set_vi(8, lv, true);
+    }
+    store4v<8u>(c.vf[7], 0u, 0u, 0u, u3);
+    rt.push_flags(now, lane_mac(u3, 3));
+    ++now;
+    if (bp) { bp = false; if (now > kMaxPairs) cycle_limit(); goto P412; }
+}
+P411: __attribute__((unused)); {
+    rt.commit_flags(now);
+    {
+        const std::uint16_t lv = static_cast<std::uint16_t>(c.vi[0] + 84u);
+        rt.set_vi(8, lv, true);
+    }
+    ++now;
+}
+P412: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P413: __attribute__((unused)); {
+    rt.commit_flags(now);
+    const std::uint32_t u0 = ftoi(c.vf[8][0], 0);
+    const std::uint32_t u1 = ftoi(c.vf[8][1], 0);
+    const std::uint32_t u2 = ftoi(c.vf[8][2], 0);
+    const std::uint32_t u3 = ftoi(c.vf[8][3], 0);
+    store4v<15u>(c.vf[8], u0, u1, u2, u3);
+    ++now;
+}
+P414: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+}
+P415: __attribute__((unused)); {
+    rt.commit_flags(now);
+    ++now;
+    ending = true;
+}
+P416: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 417u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+    b3host::fatal("vu0 aot: 0047F6D0 ran past its last pair");
+}
+}
+bool run_0047F6D0(Core& c, std::uint32_t* data, std::uint32_t entry) {   // vu0fast: retail's entries run the fast form
+    switch (entry & 511u) {
+    case 0:
+    case 5:
+    case 12:
+    case 24:
+    case 39:
+    case 113:
+    case 114:
+    case 123:
+    case 124:
+    case 170:
+    case 179:
+    case 251:
+    case 292:
+    case 301:
+    case 307:
+    case 315:
+    case 323:
+    case 330:
+    case 338:
+    case 347:
+    case 362:
+        return run_0047F6D0_fast(c, data, entry);
+    default:
+        return run_0047F6D0_safe(c, data, entry);
+    }
+}
+// 004839E0: 150 pairs, 80 flag pushes (1 kept), flag-slot commits at 0 pairs, VI history at 0 pairs; fast form: 9 entries, 59 operand clamps skipped
+const RegMask kMasks_004839E0[150] = {{0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x03007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFFu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FFCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FBCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FBCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FBCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007FBCu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007F3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007F3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007F3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007F3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007E3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007A3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007A3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007A3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x01007A3Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x0100783Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x0100783Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x0100783Cu, 0x0000u, 0x0000u}, {0x030FFFFDu, 0x0100783Cu, 0x0000u, 0x0000u}, {0x030F7FFDu, 0x0100703Cu, 0x0000u, 0x0000u}, {0x030F7FFDu, 0x0100703Cu, 0x0000u, 0x0000u}, {0x030F7FFDu, 0x0100703Cu, 0x0000u, 0x0000u}, {0x030F7FFDu, 0x0100703Cu, 0x0000u, 0x0000u}, {0x030E7FFDu, 0x0100603Cu, 0x0000u, 0x0000u}, {0x030E7FFDu, 0x0100603Cu, 0x0000u, 0x0000u}, {0x030E7FFDu, 0x0100603Cu, 0x0000u, 0x0000u}, {0x030E7FFDu, 0x0100603Cu, 0x0000u, 0x0000u}, {0x030C7FFDu, 0x0100403Cu, 0x0000u, 0x0000u}, {0x030C7FFDu, 0x0100403Cu, 0x0000u, 0x0000u}, {0x030C7FFDu, 0x0100403Cu, 0x0000u, 0x0000u}, {0x030C7FFDu, 0x0100403Cu, 0x0000u, 0x0000u}, {0x03087FFDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030877FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030867FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030847FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100003Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030807FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x0100002Cu, 0x0000u, 0x0000u}, {0x030803FDu, 0x01000024u, 0x0000u, 0x0000u}, {0x030803FDu, 0x01000024u, 0x0000u, 0x0000u}, {0x030803FDu, 0x01000024u, 0x0000u, 0x0000u}, {0x030803FDu, 0x01000024u, 0x0000u, 0x0000u}, {0x030803FDu, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x030803E5u, 0x01000024u, 0x0000u, 0x0000u}, {0x010803E5u, 0x00000024u, 0x0000u, 0x0000u}, {0x010803E5u, 0x00000024u, 0x0000u, 0x0000u}, {0x010803E5u, 0x00000024u, 0x0000u, 0x0000u}, {0x010803E5u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803E4u, 0x00000024u, 0x0000u, 0x0000u}, {0x000803A4u, 0x00000024u, 0x0000u, 0x0000u}, {0x00080324u, 0x00000024u, 0x0000u, 0x0000u}, {0x00080224u, 0x00000024u, 0x0000u, 0x0000u}, {0x00000004u, 0x00000004u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}, {0x00000000u, 0x00000000u, 0x0000u, 0x0000u}};
+bool run_004839E0_safe(Core& c, std::uint32_t* data, std::uint32_t entry) {
+    Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
     const std::uint64_t fb = rt.flag_commits; (void)fb;
     bool bp = false, ending = false;
     (void)bp; (void)ending;
@@ -12643,1213 +17082,1343 @@ bool run_004839E0(Core& c, std::uint32_t* data, std::uint32_t entry) {
     default: return false;
     }
 P0: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[5], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[5], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P1: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[5], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[5], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P2: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[19][2], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P3: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[4], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P4: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[4], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[4], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P5: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[6], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[6], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P6: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[10], c.vf[0][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[10], c.vf[0][3], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P7: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[2], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[2], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P8: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[2], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[2], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P9: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[1][0], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
 }
 P10: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[10], c.vf[10], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P11: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
-    c.vf[25][0] = u0;
-    ++rt.now;
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
 }
 P12: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[4], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P13: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[4], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[4], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P14: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[1][0], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P15: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P16: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[25][0], c.vf[24][2]);
-    c.vf[24][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P17: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[6], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::add_vs_r(c.vf[6], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P18: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[6], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[6], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P19: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[1][0], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P20: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::add_vs(uv, c.vf[8], c.vf[0][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
+    const V4 uv = fr4::add_vs_r(c.vf[8], c.vf[0][0], 7u);
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P21: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::msub_vs(uv, c.acc, c.vf[8], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::msub_vs_r(A, c.vf[8], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P22: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[9], c.vf[1][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[9], c.vf[1][0], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P23: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[11][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[11][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P24: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[11][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[11][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P25: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[11][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[11][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P26: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[11][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[6][0] = u0;
-    c.vf[6][1] = u1;
-    c.vf[6][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[11][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
 }
 P27: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[12][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[12][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P28: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[12][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[12][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P29: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[12][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[12][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P30: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[12][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[7][0] = u0;
-    c.vf[7][1] = u1;
-    c.vf[7][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[12][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
 }
 P31: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[13][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[13][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P32: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[13][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[13][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P33: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[13][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[13][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P34: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[13][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[8][0] = u0;
-    c.vf[8][1] = u1;
-    c.vf[8][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[13][3], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
 }
 P35: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[10], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[10][0] = u0;
-    c.vf[10][1] = u1;
-    c.vf[10][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[10], us, 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
 }
 P36: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[14][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[14][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P37: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[14][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[14][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P38: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[14][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[14][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P39: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[14][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[9][0] = u0;
-    c.vf[9][1] = u1;
-    c.vf[9][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[14][3], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
 }
 P40: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[15][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[15][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P41: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[15][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[15][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P42: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[15][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[15][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P43: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[15][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[11][0] = u0;
-    c.vf[11][1] = u1;
-    c.vf[11][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[15][3], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
 }
 P44: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[16][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[16][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P45: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[16][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[16][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P46: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[16][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[16][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P47: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[16][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[12][0] = u0;
-    c.vf[12][1] = u1;
-    c.vf[12][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[16][3], 7u);
+    store4<7u>(c.vf[12], uv);
+    ++now;
 }
 P48: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[17][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[17][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P49: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[17][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[17][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P50: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[17][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[17][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P51: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[17][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[13][0] = u0;
-    c.vf[13][1] = u1;
-    c.vf[13][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[17][3], 7u);
+    store4<7u>(c.vf[13], uv);
+    ++now;
 }
 P52: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], c.vf[18][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], c.vf[18][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P53: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[3], c.vf[18][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[3], c.vf[18][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P54: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[4], c.vf[18][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[4], c.vf[18][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P55: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[5], c.vf[18][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[14][0] = u0;
-    c.vf[14][1] = u1;
-    c.vf[14][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[5], c.vf[18][3], 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
 }
 P56: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[11], c.vf[19][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[11], c.vf[19][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P57: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[12], c.vf[19][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[12], c.vf[19][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P58: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[13], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[13], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P59: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[14], c.vf[19][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[14], c.vf[19][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P60: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P61: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P62: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P63: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[4], c.vf[4], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[4], c.vf[4], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P64: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P65: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P66: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P67: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P68: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[25][0], c.vf[24][2]);
-    c.vf[24][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P69: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P70: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P71: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P72: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P73: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P74: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P75: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P76: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P77: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P78: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P79: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P80: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P81: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P82: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P83: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P84: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P85: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[4], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[4][0] = u0;
-    c.vf[4][1] = u1;
-    c.vf[4][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[4], us, 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
 }
 P86: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P87: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P88: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P89: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[10][2]);
     const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[10][0]);
     const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[10][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P90: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[10][1], c.vf[4][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[10][2], c.vf[4][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[10][0], c.vf[4][1]);
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[10][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[10][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[10][0], c.vf[4][1]);
+    store4v<7u>(c.vf[3], u0, u1, u2, 0u);
+    ++now;
 }
 P91: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P92: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P93: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P94: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[3], c.vf[3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[3], c.vf[3], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P95: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P96: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P97: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P98: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P99: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[25][0], c.vf[24][2]);
-    c.vf[24][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P100: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P101: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P102: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P103: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P104: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P105: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P106: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P107: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P108: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P109: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P110: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P111: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P112: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P113: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P114: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P115: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P116: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[3], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[3][0] = u0;
-    c.vf[3][1] = u1;
-    c.vf[3][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[3], us, 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
 }
 P117: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P118: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P119: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P120: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::mul(c.vf[3][1], c.vf[4][2]);
     const std::uint32_t u1 = fr::mul(c.vf[3][2], c.vf[4][0]);
     const std::uint32_t u2 = fr::mul(c.vf[3][0], c.vf[4][1]);
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
 }
 P121: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::msub(c.acc[0], c.vf[4][1], c.vf[3][2]);
-    const std::uint32_t u1 = fr::msub(c.acc[1], c.vf[4][2], c.vf[3][0]);
-    const std::uint32_t u2 = fr::msub(c.acc[2], c.vf[4][0], c.vf[3][1]);
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    ++rt.now;
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[4][1], c.vf[3][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[4][2], c.vf[3][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[4][0], c.vf[3][1]);
+    store4v<7u>(c.vf[2], u0, u1, u2, 0u);
+    ++now;
 }
 P122: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P123: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P124: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P125: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vv(uv, c.vf[2], c.vf[2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[24][0] = u0;
-    c.vf[24][1] = u1;
-    c.vf[24][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vv_r(c.vf[2], c.vf[2], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
 }
 P126: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P127: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P128: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P129: {
-    rt.commit_q_due();
     const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
-    c.acc[0] = u0;
-    ++rt.now;
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
 }
 P130: {
-    rt.commit_q_due();
-    const std::uint32_t u0 = fr::madd(c.acc[0], c.vf[25][0], c.vf[24][2]);
-    c.vf[24][0] = u0;
-    ++rt.now;
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
 }
 P131: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P132: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P133: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P134: {
-    rt.commit_q_due();
     {
         { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
           rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
-          rt.qs = st; rt.qp = true; rt.qr = rt.now + 13; }
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
     }
-    ++rt.now;
+    ++now;
 }
 P135: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P136: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P137: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P138: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P139: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P140: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P141: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P142: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
 }
 P143: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[6], c.vf[19][0], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[6], c.vf[19][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P144: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[7], c.vf[19][1], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[7], c.vf[19][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P145: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[8], c.vf[19][2], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.acc[0] = u0;
-    c.acc[1] = u1;
-    c.acc[2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[8], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
 }
 P146: {
-    rt.commit_q_due();
-    alignas(16) std::uint32_t uv[4];
-    fr4::madd_vs(uv, c.acc, c.vf[9], c.vf[19][3], 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[5][0] = u0;
-    c.vf[5][1] = u1;
-    c.vf[5][2] = u2;
-    ++rt.now;
+    const V4 uv = fr4::madd_vs_r(A, c.vf[9], c.vf[19][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
 }
 P147: {
-    rt.commit_q_due();
+    rt.commit_q_due(now);
     const std::uint32_t us = rt.qread();
-    alignas(16) std::uint32_t uv[4];
-    fr4::mul_vs(uv, c.vf[2], us, 7u);
-    const std::uint32_t u0 = uv[0];
-    const std::uint32_t u1 = uv[1];
-    const std::uint32_t u2 = uv[2];
-    c.vf[2][0] = u0;
-    c.vf[2][1] = u1;
-    c.vf[2][2] = u2;
-    rt.push_flags(lane_mac(u0, 0) | lane_mac(u1, 1) | lane_mac(u2, 2));
-    ++rt.now;
+    const V4 uv = fr4::mul_vs_r(c.vf[2], us, 7u);
+    store4<7u>(c.vf[2], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
 }
 P148: {
-    rt.commit_q_due();
-    ++rt.now;
+    ++now;
     ending = true;
 }
 P149: {
-    rt.commit_q_due();
-    ++rt.now;
-    if (ending) { c.tpc = 150u; rt.finish(); return true; }
+    ++now;
+    if (ending) { c.tpc = 150u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
     b3host::fatal("vu0 aot: 004839E0 ran past its last pair");
 }
 }
-const Image kImages[] = {{"004787D0", 452u, "da242c7e206da5f8089f44ad17d5c14cdc4e247746836820e165d61aa0e2a61f", run_004787D0}, {"00479610", 327u, "17052fc0fb77c0dbf2d600646c58860742cee7b9749329fea40bf10b94814538", run_00479610}, {"0047F6D0", 417u, "533b554f6d0dbbaed2be4ea38294c37254bb1df8bd75318cde6ca13a67a9d2f3", run_0047F6D0}, {"004839E0", 150u, "72fe9d33a9507ee60af0ae1152bd5b2a8318b49743870238e01baa4b7e413088", run_004839E0}};
+bool run_004839E0_fast(Core& c, std::uint32_t* data, std::uint32_t entry) {
+    Rt rt(c, data);
+    std::uint64_t now = 0;
+    V4 A = fr4::v4_load(c.acc);   // vu0fast: ACC in a local (a register) for the launch
+    const std::uint64_t fb = rt.flag_commits; (void)fb;
+    bool bp = false, ending = false;
+    (void)bp; (void)ending;
+    switch (entry & 511u) {
+    case 0: goto P0;
+    case 5: goto P5;
+    case 12: goto P12;
+    case 24: goto P24;
+    case 39: goto P39;
+    case 113: goto P113;
+    case 114: goto P114;
+    case 123: goto P123;
+    case 124: goto P124;
+    default: return false;
+    }
+P0: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[5], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P1: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[5], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P2: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[7], c.vf[19][2], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P3: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P4: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[4], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P5: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[6], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P6: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, false>(A, c.vf[10], c.vf[0][3], 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P7: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[2], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P8: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[2], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P9: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[1][0], 7u);
+    store4<7u>(c.vf[2], uv);
+    ++now;
+}
+P10: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[10], c.vf[10], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P11: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[0][0], c.vf[0][3]);
+    store4v<1u>(c.vf[25], u0, 0u, 0u, 0u);
+    ++now;
+}
+P12: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[4], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P13: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[4], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P14: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[1][0], 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P15: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P16: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P17: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[6], c.vf[0][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P18: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[6], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P19: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[7], c.vf[1][0], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P20: __attribute__((unused)); {
+    const V4 uv = fr4::add_vs_r<true, false>(c.vf[8], c.vf[0][0], 7u);
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P21: __attribute__((unused)); {
+    const V4 uv = fr4::msub_vs_r<false, true, true>(A, c.vf[8], c.vf[1][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P22: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[9], c.vf[1][0], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P23: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[11][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P24: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[3], c.vf[11][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P25: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[11][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P26: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[11][3], 7u);
+    store4<7u>(c.vf[6], uv);
+    ++now;
+}
+P27: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[12][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P28: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[12][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P29: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[12][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P30: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[12][3], 7u);
+    store4<7u>(c.vf[7], uv);
+    ++now;
+}
+P31: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[13][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P32: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[13][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P33: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[13][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P34: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[13][3], 7u);
+    store4<7u>(c.vf[8], uv);
+    ++now;
+}
+P35: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[10], us, 7u);
+    store4<7u>(c.vf[10], uv);
+    ++now;
+}
+P36: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[14][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P37: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[14][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P38: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[14][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P39: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<true, true, true>(A, c.vf[5], c.vf[14][3], 7u);
+    store4<7u>(c.vf[9], uv);
+    ++now;
+}
+P40: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[15][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P41: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[15][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P42: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[15][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P43: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[15][3], 7u);
+    store4<7u>(c.vf[11], uv);
+    ++now;
+}
+P44: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[16][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P45: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[16][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P46: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[16][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P47: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[16][3], 7u);
+    store4<7u>(c.vf[12], uv);
+    ++now;
+}
+P48: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[17][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P49: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[17][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P50: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[17][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P51: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[17][3], 7u);
+    store4<7u>(c.vf[13], uv);
+    ++now;
+}
+P52: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], c.vf[18][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P53: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[3], c.vf[18][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P54: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[4], c.vf[18][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P55: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[5], c.vf[18][3], 7u);
+    store4<7u>(c.vf[14], uv);
+    ++now;
+}
+P56: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[11], c.vf[19][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P57: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[12], c.vf[19][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P58: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[13], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P59: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, false, true>(A, c.vf[14], c.vf[19][3], 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P60: __attribute__((unused)); {
+    ++now;
+}
+P61: __attribute__((unused)); {
+    ++now;
+}
+P62: __attribute__((unused)); {
+    ++now;
+}
+P63: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[4], c.vf[4], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P64: __attribute__((unused)); {
+    ++now;
+}
+P65: __attribute__((unused)); {
+    ++now;
+}
+P66: __attribute__((unused)); {
+    ++now;
+}
+P67: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P68: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P69: __attribute__((unused)); {
+    ++now;
+}
+P70: __attribute__((unused)); {
+    ++now;
+}
+P71: __attribute__((unused)); {
+    ++now;
+}
+P72: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P73: __attribute__((unused)); {
+    ++now;
+}
+P74: __attribute__((unused)); {
+    ++now;
+}
+P75: __attribute__((unused)); {
+    ++now;
+}
+P76: __attribute__((unused)); {
+    ++now;
+}
+P77: __attribute__((unused)); {
+    ++now;
+}
+P78: __attribute__((unused)); {
+    ++now;
+}
+P79: __attribute__((unused)); {
+    ++now;
+}
+P80: __attribute__((unused)); {
+    ++now;
+}
+P81: __attribute__((unused)); {
+    ++now;
+}
+P82: __attribute__((unused)); {
+    ++now;
+}
+P83: __attribute__((unused)); {
+    ++now;
+}
+P84: __attribute__((unused)); {
+    ++now;
+}
+P85: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<false, true>(c.vf[4], us, 7u);
+    store4<7u>(c.vf[4], uv);
+    ++now;
+}
+P86: __attribute__((unused)); {
+    ++now;
+}
+P87: __attribute__((unused)); {
+    ++now;
+}
+P88: __attribute__((unused)); {
+    ++now;
+}
+P89: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[4][1], c.vf[10][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[4][2], c.vf[10][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[4][0], c.vf[10][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P90: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[10][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[10][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[10][0], c.vf[4][1]);
+    store4v<7u>(c.vf[3], u0, u1, u2, 0u);
+    ++now;
+}
+P91: __attribute__((unused)); {
+    ++now;
+}
+P92: __attribute__((unused)); {
+    ++now;
+}
+P93: __attribute__((unused)); {
+    ++now;
+}
+P94: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<false, false>(c.vf[3], c.vf[3], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P95: __attribute__((unused)); {
+    ++now;
+}
+P96: __attribute__((unused)); {
+    ++now;
+}
+P97: __attribute__((unused)); {
+    ++now;
+}
+P98: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P99: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P100: __attribute__((unused)); {
+    ++now;
+}
+P101: __attribute__((unused)); {
+    ++now;
+}
+P102: __attribute__((unused)); {
+    ++now;
+}
+P103: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P104: __attribute__((unused)); {
+    ++now;
+}
+P105: __attribute__((unused)); {
+    ++now;
+}
+P106: __attribute__((unused)); {
+    ++now;
+}
+P107: __attribute__((unused)); {
+    ++now;
+}
+P108: __attribute__((unused)); {
+    ++now;
+}
+P109: __attribute__((unused)); {
+    ++now;
+}
+P110: __attribute__((unused)); {
+    ++now;
+}
+P111: __attribute__((unused)); {
+    ++now;
+}
+P112: __attribute__((unused)); {
+    ++now;
+}
+P113: __attribute__((unused)); {
+    ++now;
+}
+P114: __attribute__((unused)); {
+    ++now;
+}
+P115: __attribute__((unused)); {
+    ++now;
+}
+P116: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[3], us, 7u);
+    store4<7u>(c.vf[3], uv);
+    ++now;
+}
+P117: __attribute__((unused)); {
+    ++now;
+}
+P118: __attribute__((unused)); {
+    ++now;
+}
+P119: __attribute__((unused)); {
+    ++now;
+}
+P120: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::mul(c.vf[3][1], c.vf[4][2]);
+    const std::uint32_t u1 = fr::mul(c.vf[3][2], c.vf[4][0]);
+    const std::uint32_t u2 = fr::mul(c.vf[3][0], c.vf[4][1]);
+    A = v4_blend<7u>(A, v4_set(u0, u1, u2, 0u));
+    ++now;
+}
+P121: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::msub(v4_lane<0>(A), c.vf[4][1], c.vf[3][2]);
+    const std::uint32_t u1 = fr::msub(v4_lane<1>(A), c.vf[4][2], c.vf[3][0]);
+    const std::uint32_t u2 = fr::msub(v4_lane<2>(A), c.vf[4][0], c.vf[3][1]);
+    store4v<7u>(c.vf[2], u0, u1, u2, 0u);
+    ++now;
+}
+P122: __attribute__((unused)); {
+    ++now;
+}
+P123: __attribute__((unused)); {
+    ++now;
+}
+P124: __attribute__((unused)); {
+    ++now;
+}
+P125: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vv_r<true, true>(c.vf[2], c.vf[2], 7u);
+    store4<7u>(c.vf[24], uv);
+    ++now;
+}
+P126: __attribute__((unused)); {
+    ++now;
+}
+P127: __attribute__((unused)); {
+    ++now;
+}
+P128: __attribute__((unused)); {
+    ++now;
+}
+P129: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::add(c.vf[24][0], c.vf[24][1]);
+    A = v4_blend<1u>(A, v4_set(u0, 0u, 0u, 0u));
+    ++now;
+}
+P130: __attribute__((unused)); {
+    const std::uint32_t u0 = fr::madd(v4_lane<0>(A), c.vf[25][0], c.vf[24][2]);
+    store4v<1u>(c.vf[24], u0, 0u, 0u, 0u);
+    ++now;
+}
+P131: __attribute__((unused)); {
+    ++now;
+}
+P132: __attribute__((unused)); {
+    ++now;
+}
+P133: __attribute__((unused)); {
+    ++now;
+}
+P134: __attribute__((unused)); {
+    {
+        { const std::uint32_t n = c.vf[0][3], d = c.vf[24][0]; std::uint32_t st = 0; if (rt.qp) rt.commit_q();
+          rt.qn = fr::vu_rsqrt(n, d); if ((fr::clamp(d) & 0x7FFFFFFFu) == 0) st = 0x20u; else if (d & 0x80000000u) st = 0x10u;
+          rt.qs = st; rt.qp = true; rt.qr = now + 13; }
+    }
+    ++now;
+}
+P135: __attribute__((unused)); {
+    ++now;
+}
+P136: __attribute__((unused)); {
+    ++now;
+}
+P137: __attribute__((unused)); {
+    ++now;
+}
+P138: __attribute__((unused)); {
+    ++now;
+}
+P139: __attribute__((unused)); {
+    ++now;
+}
+P140: __attribute__((unused)); {
+    ++now;
+}
+P141: __attribute__((unused)); {
+    ++now;
+}
+P142: __attribute__((unused)); {
+    ++now;
+}
+P143: __attribute__((unused)); {
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[6], c.vf[19][0], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P144: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[7], c.vf[19][1], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P145: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[8], c.vf[19][2], 7u);
+    A = v4_blend<7u>(A, uv);
+    ++now;
+}
+P146: __attribute__((unused)); {
+    const V4 uv = fr4::madd_vs_r<false, true, true>(A, c.vf[9], c.vf[19][3], 7u);
+    store4<7u>(c.vf[5], uv);
+    ++now;
+}
+P147: __attribute__((unused)); {
+    rt.commit_q_due(now);
+    const std::uint32_t us = rt.qread();
+    const V4 uv = fr4::mul_vs_r<true, true>(c.vf[2], us, 7u);
+    store4<7u>(c.vf[2], uv);
+    rt.push_flags(now, mac4<7u>(uv));
+    ++now;
+}
+P148: __attribute__((unused)); {
+    ++now;
+    ending = true;
+}
+P149: __attribute__((unused)); {
+    ++now;
+    if (ending) { c.tpc = 150u; fr4::v4_store(c.acc, A); rt.finish(now); return true; }
+    b3host::fatal("vu0 aot: 004839E0 ran past its last pair");
+}
+}
+bool run_004839E0(Core& c, std::uint32_t* data, std::uint32_t entry) {   // vu0fast: retail's entries run the fast form
+    switch (entry & 511u) {
+    case 0:
+    case 5:
+    case 12:
+    case 24:
+    case 39:
+    case 113:
+    case 114:
+    case 123:
+    case 124:
+        return run_004839E0_fast(c, data, entry);
+    default:
+        return run_004839E0_safe(c, data, entry);
+    }
+}
+const Image kImages[] = {{"004787D0", 452u, "da242c7e206da5f8089f44ad17d5c14cdc4e247746836820e165d61aa0e2a61f", run_004787D0, kMasks_004787D0, run_004787D0_safe}, {"00479610", 327u, "17052fc0fb77c0dbf2d600646c58860742cee7b9749329fea40bf10b94814538", run_00479610, kMasks_00479610, run_00479610_safe}, {"0047F6D0", 417u, "533b554f6d0dbbaed2be4ea38294c37254bb1df8bd75318cde6ca13a67a9d2f3", run_0047F6D0, kMasks_0047F6D0, run_0047F6D0_safe}, {"004839E0", 150u, "72fe9d33a9507ee60af0ae1152bd5b2a8318b49743870238e01baa4b7e413088", run_004839E0, kMasks_004839E0, run_004839E0_safe}};
 }  // namespace
 const Image* images(unsigned* n) { *n = 4; return kImages; }
 }  // namespace b3native::vu0aot

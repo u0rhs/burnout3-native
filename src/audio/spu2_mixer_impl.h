@@ -25,6 +25,7 @@
 #include <array>
 #include <cstddef>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace b3audio {
@@ -116,11 +117,41 @@ public:
         // one frame of the mix in; the frame kLookahead + 1 earlier out, limited
         void step(int64_t l, int64_t r, int16_t& out_l, int16_t& out_r);
     };
-    void set_hard_clip(bool on) {   // (B3_AUDIO_HARD_CLIP=1 keeps it on)
+    uint64_t time_rendered() const override { return t_; }
+    void set_hard_clip(bool on) override {   // (B3_AUDIO_HARD_CLIP=1 keeps it on)
         const bool h = on || hard_env_;
         if (h != hard_clip_) limiter_ = Limiter{};   // audioq2: a switch starts the limiter afresh (no old frames played)
         hard_clip_ = h;
     }
+
+    // ---- spu2thread: the control mode (spu2_split.h) ----
+    // Control: every sample keeps exactly what the guest can observe -- each voice's envelope, volume sweeps, pitch
+    // counter, ADPCM blocks (NAX, ENDX, LSAX, loops), core 0's voices' decoded samples, the samples and core 0's wet-bus
+    // rings (sound RAM 0x2800-0x2FFF, which B3ROUTE reads) of the voices mixed into that bus, the noise generator, the
+    // reverb's address walk and every IRQ -- and skips the rest (the other voices' samples, the dry buses, MEMIN,
+    // core 1's mix, the reverb's data, MVOL, the limiter and the output: host-only). Its state then differs from the
+    // full mixer's in nothing a read-back, an IRQ or B3ROUTE's ring read gives out. Where it could not stay exact it
+    // trips (tripped(), why in trip_reason()) and stops at once, the state discarded by its owner (the full mixer's taken
+    // over): a voice entering a block of sound RAM only the full mixer writes (the output / MEMOUT rings other than core
+    // 0's wet bus, a reverb work area the effect has written), PMON set (a voice's pitch from another's samples), or a
+    // voice already in such a block when a reverb area becomes one. Full (the default): the mixer as it always was.
+    enum class Mode : uint8_t { Full, Control };
+    void set_mode(Mode m);
+    Mode mode() const { return mode_; }
+    bool tripped() const { return trip_ != nullptr; }
+    const char* trip_reason() const { return trip_ ? trip_ : ""; }
+    uint32_t trip_block() const { return trip_block_; }
+    int trip_voice() const { return trip_voice_; }
+    // the full mixer's state taken over (a trip): everything but the IRQs this one has latched or counted; Full mode
+    void adopt(const Spu2MixerImpl& full);
+    // a full mixer that the control mode could follow from now on (no voice in an area only the full mixer writes, no
+    // PMON): the mixing thread's split taken up again (spu2_split.h)
+    bool control_can_follow() const;
+    // spu2thread check mode: the guest-observable state against a full mixer at the same time ("" when the same, else
+    // the first difference in words)
+    std::string compare_observable(const Spu2MixerImpl& full, bool with_ram = true) const;
+    uint32_t pending_irqs() const { return pending_; }
+    void render_to(uint64_t t) { advance(t); }   // (the mixing thread's replay of the control mixer's clock)
 
     // ---- inspection ----
     uint64_t time() const { return t_; }
@@ -129,6 +160,8 @@ public:
     const Adsr& envelope(int hw) const { return core_[hw / 24].v[hw % 24].env; }
     uint32_t nax(int hw) const { return core_[hw / 24].v[hw % 24].nax; }
     uint32_t lsax(int hw) const { return core_[hw / 24].v[hw % 24].lsax; }
+    uint16_t pitch(int hw) const { return core_[hw / 24].v[hw % 24].pitch; }
+    uint32_t ssa(int hw) const { return core_[hw / 24].v[hw % 24].ssa; }
     uint32_t endx(int core) const { return core_[core & 1].endx; }
     uint32_t esa(int core) const { return core_[core & 1].esa; }
     uint32_t eea(int core) const { return core_[core & 1].eea; }
@@ -174,11 +207,19 @@ private:
         int64_t host_l = 0, host_r = 0;
     };
 
-    void advance(uint64_t t);   // render samples up to t; IRQs on the way are latched into pending_
+    void advance(uint64_t t);   // render samples up to t; IRQs on the way are latched into pending_ (control: stops at a trip)
     void render_one();
+    void render_one_control();   // spu2thread (Mode::Control)
+    void reverb_touches(Core& k);   // ... the reverb step's accesses for the IRQ, without its data
+    bool dirty_block(uint32_t block) const;   // ... a block only the full mixer writes
+    void mark_reverb_dirty(const Core& k);
+    void trip(const char* why) { if (!trip_) trip_ = why; }
+    // ... a voice that reads no sound RAM until a write: no pitch (PMON is 0 in control mode) and its decoded samples
+    // ahead of the counter (a voice parked where it stood when its pitch was set to 0)
+    static bool resting(const Voice& v) { return v.pitch == 0 && v.wr - v.rd > kDecodeAhead; }
     void voice_sample(Core& k, int vi, int32_t prev_outx, int32_t mix[4]);
     void enter_block(Voice& v, uint32_t addr);
-    void decode_next(Core& k, int vi);
+    void decode_next(Core& k, int vi, bool samples = true);   // samples false: the block walk alone (control)
     static void noise_tick(Core& k);
     void reverb_step(Core& k, int32_t in_l, int32_t in_r, int32_t& out_l, int32_t& out_r);
     void touch(uint32_t byte_addr);   // an SPU2 access: IRQA match
@@ -193,6 +234,11 @@ private:
     void key_off(int c, uint32_t mask);
 
     std::vector<uint8_t> ram_;
+    Mode mode_ = Mode::Full;             // spu2thread
+    const char* trip_ = nullptr;         // ... why the control mode cannot go on (nullptr: it can)
+    uint32_t trip_block_ = 0;            // ... (a block entered: its address and the voice, 0-47)
+    int trip_voice_ = -1;
+    std::vector<std::pair<uint32_t, uint32_t>> rev_dirty_;   // ... reverb work areas the full mixer has written ([lo, hi) bytes)
     bool hard_clip_ = false;   // audioq (limit)
     bool hard_env_ = false;    // audioq: B3_AUDIO_HARD_CLIP=1
     Limiter limiter_;          // audioq

@@ -78,6 +78,12 @@ private:
     std::uint64_t calls_ = 0, timing_diffs_ = 0;
     std::uint64_t generated_ = 0, interpreted_ = 0, uncovered_ = 0, aot_checked_ = 0, aot_diffs_ = 0;
     std::map<std::uint64_t, EntryStats> by_entry_;   // (caller pc << 16) | entry
+    // perfwin (2026-12-10): the last launch's row and the image whose name stands in a native caller's pc (parsed once,
+    // not per launch: msvcrt's strtoul was ~1% of the Windows game thread; map nodes stay put)
+    EntryStats* last_es_ = nullptr;
+    std::uint64_t last_key_ = 0;
+    const vu0aot::Image* who_img_ = nullptr;
+    std::uint32_t who_img_pc_ = 0;
     std::uint32_t vif_mpg_left_ = 0, vif_mpg_addr_ = 0, vif_mpg_lower_ = 0;
     bool vif_mpg_have_lower_ = false;
     std::uint64_t vif_mpg_pairs_ = 0, vif_words_ = 0;

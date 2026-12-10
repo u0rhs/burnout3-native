@@ -103,7 +103,7 @@ TESTS += $(BUILD)/test_ipu_model
 # The native RW Audio IOP executor (audio1, docs/audio.md §3.1) with the stub and the SPU2-equivalent mixer: synthetic
 # tests; the mixer's own unit tests (test_spu2_mixer). The replay of a
 # logged command stream (test B0) is `make test_rwa_iop_b0` (needs the log; skips without it), not part of `make test`.
-TESTS += $(BUILD)/test_rwa_iop $(BUILD)/test_spu2_mixer
+TESTS += $(BUILD)/test_rwa_iop $(BUILD)/test_spu2_mixer $(BUILD)/test_spu2_split
 # B3ROUTE.IRX (the distortion router, docs/audio-b3route.md) beside the executor: RPC, core-1 IRQ cycle, EE round trip.
 TESTS += $(BUILD)/test_b3route
 CALLS_SELECT := config/test_calls.txt
@@ -249,8 +249,8 @@ TESTS += $(BUILD)/test_save_card
 $(BUILD)/test_save_card: tests/test_save_card.cpp tests/test.h src/native/save_card.h src/native/save_formats.h src/native/save_store.h src/native/save_card.cpp src/native/save_formats.cpp src/native/save_store.cpp
 	@mkdir -p $(BUILD)
 	$(CXX) $(CPPFLAGS) -Isrc/native $(REQFLAGS) $(CXXFLAGS) $< src/native/save_card.cpp src/native/save_formats.cpp src/native/save_store.cpp -o $@
-RWA_IOP_SRC := src/audio/rwa_iop.cpp src/audio/spu2_stub_mixer.cpp src/audio/spu2_mixer_impl.cpp
-RWA_IOP_DEP := $(RWA_IOP_SRC) src/native/rwa_iop.h src/audio/spu2_mixer.h src/audio/spu2_stub_mixer.h src/audio/spu2_mixer_impl.h src/audio/spu2_tables.inc
+RWA_IOP_SRC := src/audio/rwa_iop.cpp src/audio/spu2_stub_mixer.cpp src/audio/spu2_mixer_impl.cpp src/audio/spu2_split.cpp
+RWA_IOP_DEP := $(RWA_IOP_SRC) src/native/rwa_iop.h src/audio/spu2_mixer.h src/audio/spu2_stub_mixer.h src/audio/spu2_mixer_impl.h src/audio/spu2_tables.inc src/audio/spu2_split.h
 $(BUILD)/test_rwa_iop: tests/test_rwa_iop.cpp tests/test.h $(RWA_IOP_DEP)
 	@mkdir -p $(BUILD)
 	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< $(RWA_IOP_SRC) -o $@
@@ -258,6 +258,10 @@ $(BUILD)/test_rwa_iop: tests/test_rwa_iop.cpp tests/test.h $(RWA_IOP_DEP)
 $(BUILD)/test_spu2_mixer: tests/test_spu2_mixer.cpp tests/test.h $(RWA_IOP_DEP)
 	@mkdir -p $(BUILD)
 	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< $(RWA_IOP_SRC) -o $@
+# spu2thread: the mixing thread (src/audio/spu2_split.cpp) against the mixer on one thread, sample for sample
+$(BUILD)/test_spu2_split: tests/test_spu2_split.cpp tests/test.h $(RWA_IOP_DEP)
+	@mkdir -p $(BUILD)
+	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< $(RWA_IOP_SRC) -pthread -o $@
 B3ROUTE_SRC := src/audio/b3route.cpp
 $(BUILD)/test_b3route: tests/test_b3route.cpp tests/test.h $(RWA_IOP_DEP) $(B3ROUTE_SRC) src/audio/b3route.h
 	@mkdir -p $(BUILD)
@@ -317,7 +321,7 @@ ifneq ($(if $(wildcard $(VU_STAMP)),x$(strip $(VU_STAMP_NOW))),x$(strip $(VU_DEF
 $(shell mkdir -p $(BUILD))
 $(file >$(VU_STAMP),$(VU_DEFS))
 endif
-$(BUILD)/render/%.o: %.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h src/b3view/*.h src/b3gfx/shaders_gen.h)
+$(BUILD)/render/%.o: %.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h src/b3view/*.h src/b3gfx/shaders_gen.h src/b3gfx/far_bins.h)
 	@mkdir -p $(dir $@)
 	$(CXX) -Iinclude $(RENDER_FLAGS) $(CXXFLAGS) $(RENDER_CPPFLAGS) -c $< -o $@
 # betabytes: betaimport.cpp reads trafficseries' table (a traffic vehicle's donor)
@@ -640,7 +644,7 @@ $(BUILD)/test_chase_box: tests/test_chase_box.cpp tests/test.h src/b3replay/chas
 	$(CXX) -Iinclude -Isrc/b3replay -Isrc/b3gfx $(REQFLAGS) $(CXXFLAGS) $< -o $@
 # nightlights1 (src/b3replay/night_lights.h): night mode's lights from the track (shared by View and b3view --lights)
 TESTS += $(BUILD)/test_night_lights
-$(BUILD)/test_night_lights: tests/test_night_lights.cpp tests/test.h src/b3replay/night_lights.cpp src/b3replay/night_lights.h src/b3replay/lights_file.cpp src/b3replay/lights_file.h src/b3replay/capture.h src/b3replay/coronas.h
+$(BUILD)/test_night_lights: tests/test_night_lights.cpp tests/test.h src/b3replay/night_lights.cpp src/b3replay/night_lights.h src/b3replay/lights_file.cpp src/b3replay/lights_file.h src/b3replay/capture.h src/b3replay/coronas.h src/b3gfx/far_bins.h
 	@mkdir -p $(BUILD)
 	$(CXX) -Iinclude -Isrc/b3replay -Isrc/b3gfx $(REQFLAGS) $(CXXFLAGS) $< src/b3replay/night_lights.cpp src/b3replay/lights_file.cpp -o $@
 # splitlayout1 (src/b3replay/splitlayout.h): the split screen's layouts -- views, projections, HUD placement, the setting
@@ -703,7 +707,7 @@ LAUNCHER_SRC := $(LAUNCHER_CORE_SRC) src/b3mod/archive.cpp src/b3launcher/font.c
                 $(REPORT_SRC) src/b3report/sysinfo.cpp $(SHOWROOM_VIEW_SRC)
 LAUNCHER_DEP := tools/native/extra_series.h tools/native/traffic_series.h $(wildcard include/b3port/app_icon*.h) include/b3port/file_url.h $(wildcard src/b3launcher/*.h src/b3launcher/third_party/*.h include/b3settings/*.h include/b3mod/*.h) src/native/input_keys.h src/native/input_bindings.h src/native/pad_gyro.h src/native/pad_triggers.h \
                 src/native/input_keys_sdl.h src/native/save_card.h src/native/save_formats.h src/native/save_store.h src/native/save_stats.h src/native/pcsx2_cards.h \
-                src/native/custom_music.h src/native/now_playing.h src/native/dbus_dl.h src/native/replay_file.h $(wildcard src/b3view/*.h include/b3gfx/*.h) src/b3gfx/shaders_gen.h
+                src/native/custom_music.h src/native/now_playing.h src/native/dbus_dl.h src/native/replay_file.h $(wildcard src/b3view/*.h include/b3gfx/*.h) src/b3gfx/shaders_gen.h src/b3gfx/far_bins.h
 # update1: the update check (src/b3launcher/update.h: versions, the API's JSON, launcher.ini's update_* keys; the
 # request itself, update_net.cpp, only in the launcher: WinHTTP / libcurl loaded at run time). test_launcher_update: canned answers, no network
 LAUNCHER_CORE_SRC += src/b3launcher/update.cpp
@@ -725,6 +729,22 @@ TESTS += $(BUILD)/test_launcher_getmods
 $(BUILD)/test_launcher_getmods: tests/test_launcher_getmods.cpp tests/test.h src/b3launcher/getmods.h src/b3launcher/getmods_testlist.h src/b3launcher/sign.h src/b3launcher/update_key.h src/b3launcher/update.h include/b3mod/archive.h include/b3mod/mods.h src/native/sha256.h $(GETMODS_TEST_SRC)
 	@mkdir -p $(BUILD)
 	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< $(GETMODS_TEST_SRC) -lz -o $@
+# hdpackdl: the HD Textures page's Download and install (src/b3launcher/hdpack.h: the pack downloaded, checked and put in
+# place) and its 7z reader (sevenzip.h; LZMA from the LZMA SDK libchdr bundles, in $(CHD_OBJ)). test_launcher_hdpack:
+# synthetic archives (tests/sevenzip_samples.h), a made-up server
+LAUNCHER_SRC += src/b3launcher/hdpack.cpp src/b3launcher/sevenzip.cpp
+HDPACK_TEST_SRC := src/b3launcher/hdpack.cpp src/b3launcher/sevenzip.cpp src/b3launcher/update_net.cpp $(GETMODS_TEST_SRC)
+TESTS += $(BUILD)/test_launcher_hdpack
+$(BUILD)/test_launcher_hdpack: tests/test_launcher_hdpack.cpp tests/test.h tests/sevenzip_samples.h src/b3launcher/hdpack.h src/b3launcher/sevenzip.h src/b3launcher/update_net.h src/b3launcher/getmods.h src/b3launcher/update.h include/b3port/fileio.h include/b3settings/i18n.h src/native/sha256.h $(HDPACK_TEST_SRC) $(CHD_OBJ)
+	@mkdir -p $(BUILD)
+	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< $(HDPACK_TEST_SRC) $(CHD_OBJ) -lz -ldl -pthread -o $@
+# whatsnew: the launcher's WHAT'S NEW page (src/b3launcher/notes.h: the release notes' Markdown subset, the links it
+# opens, the first start after an update). test_launcher_notes: no SDL
+LAUNCHER_SRC += src/b3launcher/notes.cpp
+TESTS += $(BUILD)/test_launcher_notes
+$(BUILD)/test_launcher_notes: tests/test_launcher_notes.cpp tests/test.h src/b3launcher/notes.h src/b3launcher/notes.cpp
+	@mkdir -p $(BUILD)
+	$(CXX) $(CPPFLAGS) $(REQFLAGS) $(CXXFLAGS) $< src/b3launcher/notes.cpp -o $@
 TESTS += $(BUILD)/test_launcher_update
 $(BUILD)/test_launcher_update: tests/test_launcher_update.cpp tests/test.h src/b3launcher/update.h src/b3launcher/update.cpp include/b3port/file_url.h
 	@mkdir -p $(BUILD)
@@ -982,12 +1002,12 @@ $(BUILD)/b3latsim: tools/render/b3latsim.cpp src/b3replay/clock.h
 # captured arrays (src/b3asset/particleshade.cpp)
 B3RENDER_SO_SRC := $(filter-out src/b3replay/main.cpp,$(B3REPLAY_SRC)) src/b3replay/inproc.cpp $(B3ASSET_RT_SRC) src/b3asset/vu1.cpp src/b3asset/particleshade.cpp
 B3RENDER_SO_OBJ := $(B3RENDER_SO_SRC:%.cpp=$(BUILD)/render-pic/%.o) $(BUILD)/render-pic/b3render_main.o $(CHD_OBJ)
-$(BUILD)/render-pic/%.o: %.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h include/b3live/*.h src/b3view/*.h src/b3replay/*.h src/b3gfx/shaders_gen.h include/b3settings/*.h include/b3report/*.h include/b3mod/*.h include/b3tune/*.h) src/native/input_keys.h src/native/input_keys_sdl.h src/native/input_bindings.h src/native/pad_gyro.h src/native/pad_triggers.h
+$(BUILD)/render-pic/%.o: %.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h include/b3live/*.h src/b3view/*.h src/b3replay/*.h src/b3gfx/shaders_gen.h src/b3gfx/far_bins.h include/b3settings/*.h include/b3report/*.h include/b3mod/*.h include/b3tune/*.h) src/native/input_keys.h src/native/input_keys_sdl.h src/native/input_bindings.h src/native/pad_gyro.h src/native/pad_triggers.h
 	@mkdir -p $(dir $@)
 	$(CXX) -Iinclude $(RENDER_FLAGS) $(CXXFLAGS) -fPIC $(SDL3_CFLAGS) -Isrc/b3gfx -c $< -o $@
 # mac5: the same headers as every other render-pic object -- with only src/b3replay/*.h it kept a b3gfx.h change's old
 # CarParams layout while view.o had the new one (an ODR mismatch: View's destructor crashed at the end of every run)
-$(BUILD)/render-pic/b3render_main.o: src/b3replay/main.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h include/b3live/*.h src/b3view/*.h src/b3replay/*.h src/b3gfx/shaders_gen.h include/b3settings/*.h include/b3report/*.h include/b3mod/*.h include/b3tune/*.h) src/native/input_keys.h src/native/input_keys_sdl.h src/native/input_bindings.h src/native/pad_gyro.h src/native/pad_triggers.h
+$(BUILD)/render-pic/b3render_main.o: src/b3replay/main.cpp $(wildcard include/b3asset/*.h include/b3gfx/*.h include/b3live/*.h src/b3view/*.h src/b3replay/*.h src/b3gfx/shaders_gen.h src/b3gfx/far_bins.h include/b3settings/*.h include/b3report/*.h include/b3mod/*.h include/b3tune/*.h) src/native/input_keys.h src/native/input_keys_sdl.h src/native/input_bindings.h src/native/pad_gyro.h src/native/pad_triggers.h
 	@mkdir -p $(dir $@)
 	$(CXX) -Iinclude $(RENDER_FLAGS) $(CXXFLAGS) -fPIC $(SDL3_CFLAGS) -Isrc/b3gfx -DB3REPLAY_LIBRARY -c $< -o $@
 $(BUILD)/libb3render.so: $(B3RENDER_SO_OBJ)
@@ -1128,7 +1148,7 @@ VU0_INTERP ?= 0
 VU0_INTERP_SRC := src/b3asset/vu1.cpp
 VU0_INTERP_STAMP := $(BUILD)/native/vu0_interp.txt
 $(shell python3 -c "import os, sys; p, v = sys.argv[1], sys.argv[2]; os.makedirs(os.path.dirname(p), exist_ok=True); (os.path.exists(p) and open(p).read() == v) or open(p, 'w').write(v)" '$(VU0_INTERP_STAMP)' '$(VU0_INTERP)')
-NATIVE_SRC := src/b3host/native_backend.cpp src/native/native_table.cpp src/native/hook_table.cpp src/native/input_keys.cpp src/native/input_report.cpp src/native/platform.cpp src/native/platform_crt.cpp src/native/platform_printf.cpp src/native/platform_iop.cpp src/native/platform_kernel.cpp src/native/platform_time.cpp src/native/platform_malloc.cpp src/native/platform_hw.cpp src/native/platform_sif.cpp src/native/platform_disc.cpp src/native/platform_gtfs.cpp src/native/platform_distortion.cpp src/native/platform_devices.cpp src/native/platform_dbc.cpp src/native/platform_charge.cpp src/native/platform_threads.cpp src/native/sampler.cpp src/native/save_card.cpp src/native/save_formats.cpp src/native/save_store.cpp src/native/save_stats.cpp src/native/platform_rwa.cpp src/native/custom_music.cpp src/native/music_decoders.cpp src/native/now_playing.cpp src/native/now_playing_mpris.cpp src/native/now_playing_win.cpp src/audio/rwa_iop.cpp src/audio/b3route.cpp src/audio/spu2_stub_mixer.cpp src/audio/spu2_mixer_impl.cpp src/native/platform_movie.cpp src/native/mpeg2_decoder.cpp src/native/platform_vu0.cpp src/native/vu0_unit.cpp src/b3asset/discfs.cpp src/b3mod/mods.cpp src/b3mod/codemod.cpp src/native/code_mods.cpp src/native/script_mods.cpp src/native/script_lua.cpp src/b3settings/settings.cpp src/b3settings/safemode.cpp $(VU0_AOT_GEN) $(if $(filter 1,$(VU0_INTERP)),$(VU0_INTERP_SRC))
+NATIVE_SRC := src/b3host/native_backend.cpp src/native/native_table.cpp src/native/hook_table.cpp src/native/input_keys.cpp src/native/input_report.cpp src/native/platform.cpp src/native/platform_crt.cpp src/native/platform_printf.cpp src/native/platform_iop.cpp src/native/platform_kernel.cpp src/native/platform_time.cpp src/native/platform_malloc.cpp src/native/platform_hw.cpp src/native/platform_sif.cpp src/native/platform_disc.cpp src/native/platform_gtfs.cpp src/native/platform_distortion.cpp src/native/platform_devices.cpp src/native/platform_dbc.cpp src/native/platform_charge.cpp src/native/platform_threads.cpp src/native/sampler.cpp src/native/save_card.cpp src/native/save_formats.cpp src/native/save_store.cpp src/native/save_stats.cpp src/native/platform_rwa.cpp src/native/custom_music.cpp src/native/music_decoders.cpp src/native/now_playing.cpp src/native/now_playing_mpris.cpp src/native/now_playing_win.cpp src/audio/rwa_iop.cpp src/audio/b3route.cpp src/audio/spu2_stub_mixer.cpp src/audio/spu2_mixer_impl.cpp src/audio/spu2_split.cpp src/native/platform_movie.cpp src/native/mpeg2_decoder.cpp src/native/platform_vu0.cpp src/native/vu0_unit.cpp src/b3asset/discfs.cpp src/b3mod/mods.cpp src/b3mod/codemod.cpp src/native/code_mods.cpp src/native/script_mods.cpp src/native/script_lua.cpp src/b3settings/settings.cpp src/b3settings/safemode.cpp $(VU0_AOT_GEN) $(if $(filter 1,$(VU0_INTERP)),$(VU0_INTERP_SRC))
 NATIVE_FLAGS = -Isrc/native -I$(NATIVE_GEN) -Itests -Itools/native -DB3_BOUNCE_CANARY=1 $(NATIVE_OPT)
 # mac4 (boot2's condition): a stale bundle is loud -- a decomp-mode build of the native programs warns when gen/native
 # was generated from another decomp commit than $(DECOMP)'s (refresh: make native-bundle, then commit gen/native)
