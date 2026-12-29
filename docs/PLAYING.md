@@ -1213,6 +1213,14 @@ playing in the same popup. While that app plays, the game's own music is silent,
 a PlayStation 2 layout, View / Back on Xbox, L3 on PlayStation) skips to that app's next song instead. The music itself
 still plays from its own app. The game has no "previous song" button, so going back is done in the app.
 
+**SPLIT SCREEN MUSIC** (SETTINGS > AUDIO > RACE SOUNDS, off by default): the game plays no music in a two-player race. On,
+the radio keeps playing there, with the same song list as in a single player race. The DJ stays silent. The pause menu's
+AUDIO page then has the music's volume in split screen too. Player 1's music skip button works there.
+
+In a race the song starts when you drive off. With **INTRO MUSIC** (the row below, off by default) it already starts in the
+intro before the race, for one player and, with SPLIT SCREEN MUSIC on, in split screen. In World Tour the DJ, if on, speaks
+first. Crash events have no music, as in the game.
+
 ### Eliminator in Single Event
 
 With **SETTINGS > EXTRAS > ELIMINATOR** on (the default), SINGLE EVENT > SELECT MODE has **ELIMINATOR** between ROAD RAGE and CRASH: World Tour's Eliminator on any race track,

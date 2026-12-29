@@ -1748,6 +1748,50 @@ TEST(other_music_apps_row) {
                   in->rows[i + 3].label == "OTHER MUSIC APPS");
 }
 
+TEST(split_screen_music_row) {
+    // splitmusic (tools/native/split_music.h): SPLIT SCREEN MUSIC Off / On, default Off (the game's), ini split_music,
+    // untouched by the presets, in AUDIO > RACE SOUNDS, in the game and in the launcher
+    const Settings d{};
+    CHECK(!d.split_music && !d.intro_music);
+    Settings s;
+    s.split_music = s.intro_music = true;
+    CHECK(from_ini(to_ini(s)) == s);
+    for (Preset p : {Preset::kPs2, Preset::kLow, Preset::kMedium, Preset::kHigh, Preset::kUltra}) CHECK(with_preset(s, p).split_music && with_preset(s, p).intro_music);
+    Env env;
+    env.music = true;
+    const Content c = build_content(d, env);
+    const Row* r = nullptr;
+    for (const Tab& t : c.tabs)
+        for (std::size_t i = 1; i < t.rows.size(); ++i)
+            if (t.rows[i].label == "SPLIT SCREEN MUSIC") {
+                r = &t.rows[i];
+                CHECK(t.label == "AUDIO" && t.rows[i - 1].label == "BOOST MUSIC");
+            }
+    CHECK(r && r->id == 95 && r->value == 0);
+    if (!r) return;
+    Settings x;
+    CHECK(apply_edit(x, Edit{r->id, 1, 0, false}) && x.split_music);
+    // INTRO MUSIC right after it, whether it is on or not (it is for one player too), default Off, ini intro_music
+    for (const Settings& w : {d, x}) {
+        const Content cw = build_content(w, env);
+        const Row* in = nullptr;
+        for (const Tab& t : cw.tabs)
+            for (std::size_t i = 1; i < t.rows.size(); ++i)
+                if (t.rows[i].label == "INTRO MUSIC" && t.rows[i - 1].id == 95) in = &t.rows[i];
+        CHECK(in && in->id == 96 && in->value == 0 && !in->disabled);
+    }
+    CHECK(apply_edit(x, Edit{96, 1, 0, false}) && x.intro_music);
+    CHECK(apply_edit(x, Edit{96, 0, 0, false}) && !x.intro_music);
+    CHECK(apply_edit(x, Edit{r->id, 0, 0, false}) && !x.split_music);
+    // the launcher's page has both rows as well (its AUDIO tab ends before the game's MUSIC rows)
+    Env launcher;
+    launcher.launcher = true;
+    int found = 0;
+    for (const Tab& t : build_content(d, launcher).tabs)
+        for (const Row& row : t.rows) found += t.label == "AUDIO" && (row.id == 95 || row.id == 96);
+    CHECK(found == 2);
+}
+
 TEST(custom_music_loudness_row) {
     // musicloud: CUSTOM MUSIC LOUDNESS Off / Even out, default Even out, ini custom_music_loudness, live
     const Settings d{};

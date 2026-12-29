@@ -382,6 +382,9 @@ B3R_EXPORT int b3r_speed_units() { return settings_now()->speed_units; }
 B3R_EXPORT int b3r_boot_to() { return settings_now()->boot_to; }
 B3R_EXPORT int b3r_idle_pause() { return settings_now()->idle_pause ? 1 : 0; }
 B3R_EXPORT int b3r_long_event_end() { return settings_now()->long_event_end ? 1 : 0; }
+// splitmusic: SPLIT SCREEN MUSIC (bit 0) and INTRO MUSIC (bit 1) (tools/native/split_music.h), read at each of the
+// radio's race and intro updates
+B3R_EXPORT int b3r_split_music() { const auto s = settings_now(); return (s->split_music ? 1 : 0) | (s->intro_music ? 2 : 0); }
 // hudmods: TAKEDOWN STREAK PITCH (b3settings::Settings::takedown_pitch; tools/native/takedown_pitch.h), read at each takedown
 B3R_EXPORT int b3r_takedown_pitch() { return settings_now()->takedown_pitch; }
 B3R_EXPORT int b3r_boost_music() { return settings_now()->boost_music ? 1 : 0; }   // boostmusic (native_play: BOOST MUSIC)

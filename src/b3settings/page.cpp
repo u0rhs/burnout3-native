@@ -36,6 +36,8 @@ enum : std::uint32_t {
     kRowPlaylistMode = 90, kRowOtherMusicApps,   // kRowOtherMusicApps = 91: nowplaying1
     kRowCustomMusicVolume = 92,   // musicvol1 (CUSTOM MUSIC VOLUME; after PLAYLIST)
     kRowSoundOutput = 93,         // audioq (SOUND OUTPUT; AUDIO > OUTPUT, first)
+    kRowSplitMusic = 95,          // splitmusic (SPLIT SCREEN MUSIC; AUDIO > RACE SOUNDS)
+    kRowIntroMusic = 96,          // splitmusic (INTRO MUSIC; after SPLIT SCREEN MUSIC)
     kRowCustomMusicLoudness = 94, // musicloud (CUSTOM MUSIC LOUDNESS; after CUSTOM MUSIC VOLUME)
     kRowFlashes = 120, kRowHudColour, kRowBoostMode, kRowHudSize,   // accessibility (kRowHudSize = 123: textsize1)
     kRowGhost = 130,   // ghost1 (Time Attack ghosts)
@@ -341,6 +343,13 @@ void audio_rows(Tab& t, const Settings& s, const Env& env) {
     t.rows.push_back(toggle(kRowBoostMusic, "BOOST MUSIC", s.boost_music,
                             "On: while you boost, the music gets fuller, its bass and instruments coming up, as in Burnout 2. "
                             "The game's songs and your own alike. Sound only."));
+    // splitmusic (tools/native/split_music.h): here and not in MUSIC, so the launcher's page has them too
+    t.rows.push_back(toggle(kRowSplitMusic, "SPLIT SCREEN MUSIC", s.split_music,
+                            "On: the radio keeps playing in a two-player race. Off: no music in split screen, as in the game. Live."));
+    t.rows.push_back(toggle(kRowIntroMusic, "INTRO MUSIC", s.intro_music,
+                            "On: the song starts in the intro before the race, in World Tour after the DJ. "
+                            "In split screen this needs SPLIT SCREEN MUSIC. "
+                            "Off: the song starts when you drive off, as in the game. From the next race."));
     // issues #42 / #20 (tools/native/dj_modes.h): the Crash FM DJ, sound only, the game's by default
     t.rows.push_back(section(53, "DJ"));
     t.rows.push_back(toggle(kRowDjSingleEvent, "DJ IN SINGLE EVENT", s.dj_single_event,
@@ -2416,6 +2425,8 @@ bool apply_edit(Settings& s, const Edit& e) {
     case kRowLauncherAtStart: s.launcher_at_start = v != 0; return true;   // launchskip1
     case kRowPlaylistMode: s.playlist_mode = int(std::min<std::size_t>(v, 2)); return true;   // custom soundtrack
     case kRowOtherMusicApps: s.other_music_apps = v ? 1 : 0; return true;   // nowplaying1
+    case kRowSplitMusic: s.split_music = v != 0; return true;   // splitmusic
+    case kRowIntroMusic: s.intro_music = v != 0; return true;
     case kRowCustomMusicVolume: s.custom_music_volume = int(std::min<std::size_t>(v, 20)) * 10; return true;   // musicvol1
     case kRowSoundOutput: s.sound_output = int(std::min<std::size_t>(v, 2)); return true;   // audioq; soundc C6a: 2 Enhanced
     case kRowCustomMusicLoudness: s.custom_music_loudness = v ? 1 : 0; return true;   // musicloud
