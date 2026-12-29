@@ -431,6 +431,37 @@ TEST(hud_markers_anchor_and_project) {
     CHECK_NEAR(x, 320.0 + 160.0 / 0.75, 1e-3);
 }
 
+TEST(hud_split_marker_projection) {
+    // §29.9: a split frame's marker goes through its own player's view into that view's half of the 640 x 448 space, where
+    // the game's own projection (hud_marker_project in the 640 x 224 viewport, plus the pass's origin) puts it
+    const float half_w = 1.0f, half_h = half_w / (8.0f / 3.0f);   // the game's top / bottom view window at 4:3
+    b3replay::HudMarker m;
+    m.world[0] = 3.0f; m.world[1] = 1.2f; m.world[2] = 20.0f;
+    // a camera at the origin looking along +z: x / z in 0..1 across the window, y down
+    const float s[4][4] = {{0.5f / half_w, 0, 0, 0}, {0, -0.5f / half_h, 0, 0}, {0.5f, 0.5f, 1, 0}, {0, 0, 0, 1}};
+    std::memcpy(m.screen, s, sizeof s);
+    m.k[2] = 1.0f / half_w;
+    m.sw = 640; m.sh = 224;
+    m.znear = 0.5f; m.zfar = 1000.0f;
+    b3replay::hud_marker_project(m);
+    CHECK(m.valid);
+    for (const float aspect : {4.0f / 3.0f, 16.0f / 9.0f, 64.0f / 27.0f}) {
+        // the half as displayed is twice as wide as the output; the view widens with it (Hor+), its height is the game's
+        const float hw = half_h * 2.0f * aspect;
+        const float vp[16] = {1.0f / hw, 0, 0, 0, 0, 1.0f / half_h, 0, 0, 0, 0, 0, 1, 0, 0, 0.1f, 0};
+        for (int view = 0; view < 2; ++view) {
+            float x = 0, y = 0, z = 0;
+            CHECK(b3replay::hud_project_split(vp, view, aspect, 640, 448, m.world, &x, &y, &z));
+            CHECK_NEAR(x, m.x, 1e-2);
+            CHECK_NEAR(y, m.y + 224.0 * view, 1e-2);
+            CHECK_NEAR(z, 20.0, 1e-4);
+        }
+        const float behind[3] = {0.0f, 0.0f, -5.0f};
+        float x, y, z;
+        CHECK(!b3replay::hud_project_split(vp, 0, aspect, 640, 448, behind, &x, &y, &z));
+    }
+}
+
 TEST(hud_movie_tiles_and_picture) {
     // menu1: a CGt2dObjectVideoImage object (callback 0x326960) and its VIDEO event; its textured sprite (no Gt2d texture:
     // SetTileTexture uploads outside the buffer) becomes a movie draw with u, v over the whole picture, and the captured

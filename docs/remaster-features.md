@@ -1913,7 +1913,7 @@ at most 4; Strong: 20 and 8); a sideways change over 0.1 in one tick (a camera c
 row) after the drawn FOV, distance and orbit, times the chase share (sigcam's `Camera::chase`, as CAMERA DISTANCE), only
 with the player's car ahead within reach (as the orbit: not the bumper or in-car views). The game's camera is never
 written. The rival markers the game projected with its own camera follow the rolled view where the renderer
-re-projects them (hud4); where it draws them at the game's places (the split screen's top / bottom) they shrink away
+re-projects them (hud4, native-renderer.md §29.9); where it draws them at the game's places (`--hud-markers tick`) they shrink away
 while the view is rolled, as for the orbit. Check: `race_check.sh SCENARIO=camroll` (US/C2_V2's bends: about +7 and
 -5 degrees; `ROLL_INI="camera_roll = 0"`: none); tests `test_orbitcam` (`roll_leans_into_corners`,
 `roll_turns_the_drawn_camera`, `roll_per_tick`), `test_settings` (`camera_roll_row`); `B3_CAMERA_ROLL=0|1|2` overrides

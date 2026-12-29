@@ -3617,7 +3617,8 @@ Follows §28.2 (what was wrong). Tags as above.
     never share a dynamic buffer or a kept picture.
   - The 2D (both HUDs) is laid out once with hud2's wide rules for the whole window. Each player's components anchor to
     the window's edges in their own half.
-  - Markers are drawn at the game's own places (hud4's per-frame reprojection is off in split frames, §29.4).
+  - Markers are projected per displayed frame through their own view's camera (§29.9; before it, at the game's own
+    places, §29.4).
 - **Used in**: the live window, offscreen shots and the bench (live.cpp), and offline `b3replay --offscreen` (main.cpp).
   The offline window (`b3replay <capture>`) too, with the game camera (the free camera keeps one view).
 - **Not modelled** [G]:
@@ -3630,7 +3631,7 @@ Follows §28.2 (what was wrong). Tags as above.
 - In-process REPLAY OK with split shots equal to the offline ones (0 pixels differ).
 - 18 one-player frames pixel-identical to the pre-split build.
 
-### 29.4 Player 2's zoom blur, look-back, marker reprojection: looked at, not done (blur and look-back: done in §29.6)
+### 29.4 Player 2's zoom blur, look-back, marker reprojection: looked at, not done (blur and look-back: done in §29.6, markers: §29.9)
 
 - **Zoom blur** (directional / radial) and **look-back hiding**: the inputs are per player.
   - The player camera managers are `D_004EE040 + 0x28E00 + i x 0xBB0` [C decomp func_002E6F60].
@@ -3643,9 +3644,8 @@ Follows §28.2 (what was wrong). Tags as above.
   - With the camera exactly the marker's own viewport (tick camera's screen matrix == the marker's captured one, max
     diff 0.000000 at polls 1994 / 2404), the captured world point still landed 0..2.9 px (x) / up to 0.8 px (y) from
     the game's projection for on-screen markers. hud4's one-player rule gives 0.5 px.
-  - So the half mapping is not exact. It was backed out: split frames draw markers where the game put them (exact at the
-    tick; they follow the 3D only per tick). `hud_project_split` stays as a diagnostic (B3HUD_MARKER_TRACE on offline
-    split shots).
+  - It was backed out as not exact: split frames drew markers where the game put them. §29.9 found the difference to be
+    the drawn camera's, not the mapping's, and turned it on.
   - Kept: every marker, drawn or not, is in frame space with its view (`HudMarker::view` / `pass_oy`, set at its MARKER
     event).
 
@@ -3799,6 +3799,46 @@ docs/pc-settings.md §7.11; the maths in `src/b3replay/splitlayout.{h,cpp}` (tes
   now a `shared_ptr` the worker holds, so it moves with its view's future.
 - The latency log (`--latency-log`) now has each tick's ticks per frame, cameras (view 2's too) and the two players'
   cars on its T rows, and the drawn ones on its F rows.
+
+### 29.9 Rival markers projected per view, not shrunk with the view's lean
+
+- **Symptom**: in a top / bottom two-player race the arrows over the rivals shrink, vanish and come back, and sit beside
+  their cars.
+- **Why**: the first two because the markers were drawn where the game's camera put them at the tick (§29.4), over a 3D
+  picture drawn with another camera; the third is the wide HUD layout's:
+  - **Size**: CAMERA ROLL leans the drawn view in corners and the orbit camera turns it. A marker that is not projected
+    again is then shrunk about its point (`Frame::orbit_away`), and gone from 1 degree of roll on. Subtle, the lowest
+    level, leans up to 4 degrees, so the arrows went in most corners.
+  - **Place**: two-player frames are 2 ticks, so `interp_camera` draws the ticks between two camera keys with a camera
+    half way between them, and the cars move on between ticks. The marker stayed at the tick's place.
+  - **Side**: a draw belongs to the last HUD object drawn before it, and an arrow has none of its own. After a panel at
+    the left edge (Road Rage's TAKEDOWNS) the wide layout took the arrows and the players' names (SP1, SP2) for pieces
+    of that panel and moved them out with it, 106.7 2D units at 16:9 (120 px at 960 x 540).
+- **§29.4's residual** (0..2.9 px) was the second point: it compared the drawn, interpolated camera's projection with the
+  tick camera's. Through the tick's own camera (`Frame::tick_cam` / `tick_cam2`) `hud_project_split` gives the game's
+  projection: 642 drawn markers, median 0.002, max 0.039 2D px.
+- **Now**: `View::split_frame` hands `hud_list` both views' view-projections (`HudProjection::split`, `view_proj2`), and a
+  marker follows hud4's rule (§17.13) through its own view's (`HudMarker::view`), with the frame's interpolated car. The
+  roll and the orbit are in that camera, so nothing is shrunk away.
+  In `hud_list` a marker's draws take no component shift, object side or edge rule, and do not vote on an object's side.
+- **Side by side** already projected them (`split_hud`), but on top of `hud_list`'s shrinking, which stayed in the item's
+  matrix: right place, wrong size. `split_frame` now clears `View::orbit_away` before that `hud_list`. The same drive side
+  by side, 34 shots: the arrows' and names' area against the same frames with CAMERA ROLL Off was 0.02 (median), now 1.00.
+- **Numbers** (a two-player race with CAMERA ROLL Subtle, 144 offscreen shots at 960 x 540 over polls 1500..4126, alpha 0
+  and 0.5, 642 drawn markers; the last row from the pixels of 72 of the shots, the 111 arrows of 12 units or more that
+  stand clear of another):
+
+  | | Before | Now |
+  |---|---|---|
+  | Not shown at all | 228 | 0 |
+  | Under half the game's size | 374 | 0 |
+  | Scale against the game's size | 0 .. 1 | 0.940 .. 1.049 (the depth between ticks) |
+  | Arrow found over its car | 13 of 111 | 108 of 111, median 0.5 px off (the other 3: 2 under a message's sign, 1 at 12.7 units partly covered) |
+
+- Which markers exist is still the game's choice at the tick: a car outside the game's own view has none, also where the
+  wider window shows it.
+- One player: 32 of 32 Road Rage shots (640 x 360) identical to 1.5.2's.
+- Test: `tests/test_hud.cpp` `hud_split_marker_projection`.
 
 ## 30. Menus at ultrawide: the panel layout, the backdrop's side fill, the boost bar in the takedown camera (fe3, 2026-11-05)
 

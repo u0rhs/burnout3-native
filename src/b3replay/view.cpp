@@ -5135,7 +5135,7 @@ void View::hud_list(b3gfx::Device& dev, const std::shared_ptr<const HudFrame>& h
             std::map<int, int> votes;   // bit 0 left, bit 1 right
             for (std::size_t di = 0; di < hud->draws.size(); ++di) {
                 const HudDraw& d = hud->draws[di];
-                if (d.texture == 0) continue;
+                if (d.texture == 0 || d.marker >= 0) continue;   // (§29.9: a marker's label over a car is at no edge)
                 // wide1: a draw inside a clip region narrower than the raster does not vote (it does not move with the
                 // anchor either, cam1 below): the main menu's ticker shares its object with the d-pad prompt, and a
                 // scrolling glyph whose edge lands on x 640 made the d-pad jump to the output's right edge for that
@@ -5744,22 +5744,25 @@ void View::hud_list(b3gfx::Device& dev, const std::shared_ptr<const HudFrame>& h
                 it.repeat_v = d.texture != 0 && (d.wmt == 0 || d.wmt == 3);
             }
             // the component's anchor shift (wide layout): its frame's place in the HUD rect, fx 0 / 0.5 / 1
+            // §29.9: a marker over a car keeps the car's place: no shift, no side, no edge rule. Its draws carry the last object
+            // drawn before them (the arrow has none of its own), e.g. the TAKEDOWNS panel at the left edge
+            const bool over_car = d.marker >= 0;
             float shift = 0;
-            if (ext > 0 && d.object >= 0 && std::size_t(d.object) < hud->objects.size()) {
+            if (ext > 0 && !over_car && d.object >= 0 && std::size_t(d.object) < hud->objects.size()) {
                 const int c = hud->objects[std::size_t(d.object)].component;
                 if (c >= 0 && hud->components[std::size_t(c)].align >= 0 && hud->components[std::size_t(c)].align < 8)
                     shift = (2.0f * hud->components[std::size_t(c)].fx - 1.0f) * ext;
             }
             // incar: the SCORE banner below the bonnet view's mirror (hud_score_dy: set by mirror_frame when it is drawn)
             float score_dy = 0;
-            if (hud_score_dy > 0 && d.object >= 0 && std::size_t(d.object) < hud->objects.size()) {
+            if (hud_score_dy > 0 && !over_car && d.object >= 0 && std::size_t(d.object) < hud->objects.size()) {
                 const int c = hud->objects[std::size_t(d.object)].component;
                 if (c >= 0) {
                     const HudComponent& hc = hud->components[std::size_t(c)];
                     if (hc.addr == kScoreComponentP1 || hc.align == 0 || hc.addr == kPrimaryMessageP1) score_dy = hud_score_dy;
                 }
             }
-            const bool trax = ext > 0 && !lay_fe && (trax_group(d) || (di < overlay_shift.size() && overlay_shift[di] != 0.0f));   // perf1
+            const bool trax = ext > 0 && !lay_fe && !over_car && (trax_group(d) || (di < overlay_shift.size() && overlay_shift[di] != 0.0f));   // perf1
             if (trax) shift = trax_group(d) ? -ext : overlay_shift[di];
             // mac5 (Mac 2026-11-08): the menus' EA TRAX panel goes to the window's bottom-left corner too, whole
             // (not through the front end's band / panel rules)
@@ -5777,7 +5780,7 @@ void View::hud_list(b3gfx::Device& dev, const std::shared_ptr<const HudFrame>& h
             float sc0 = float(d.scissor[0]), sc2 = float(d.scissor[2] + 1);
             const bool clip_region = hud_in_clip_region(d, right);
             int side = 0;
-            if (ext > 0 && !clip_region && !lay_fe) {
+            if (ext > 0 && !clip_region && !lay_fe && !over_car) {
                 const auto a = anchor.find(d.object >= 0 ? d.object : -2 - int(di));
                 if (a != anchor.end() && !trax) side = a->second;
             }
@@ -5870,7 +5873,7 @@ void View::hud_list(b3gfx::Device& dev, const std::shared_ptr<const HudFrame>& h
                     }
                     const bool tl = std::fabs(lo) < 0.5f, tr = std::fabs(hi - right) < 0.5f;
                     float dx = side != 0 ? float(side) * ext : shift;
-                    if (di < mosaic.size() && mosaic[di]) {}   // issue #25: a picture's tile keeps its place
+                    if (over_car || (di < mosaic.size() && mosaic[di])) {}   // issue #25: a picture's tile keeps its place
                     else if (trax && di < overlay_vertexwise.size() && overlay_vertexwise[di])   // perf1: a moved row's selection bar
                         dx = std::fabs(hv.x) < 0.5f ? -ext : std::fabs(hv.x - right) < 0.5f ? ext : shift;
                     else if (d.texture == 0 && (tl || tr)) {
@@ -6027,7 +6030,10 @@ void View::hud_list(b3gfx::Device& dev, const std::shared_ptr<const HudFrame>& h
                 for (const Vehicle& v : *proj->vehicles)
                     if (v.id == mk.vehicle) { for (int k = 0; k < 3; ++k) w[k] = v.main.r[3][k] + mk.offset[k]; break; }
             float x, y, z;
-            if (!hud_project(proj->view_proj, aspect, hud->width, hud->height, w, &x, &y, &z) || !(z > mk.znear)) { pl.shown = false; continue; }
+            const bool in_view = proj->split   // §29.9: through its own player's view, into that view's half
+                ? hud_project_split(mk.view == 1 ? proj->view_proj2 : proj->view_proj, mk.view, aspect, hud->width, hud->height, w, &x, &y, &z)
+                : hud_project(proj->view_proj, aspect, hud->width, hud->height, w, &x, &y, &z);
+            if (!in_view || !(z > mk.znear)) { pl.shown = false; continue; }
             pl.dx = x - mk.x;
             pl.dy = y - mk.y;
             pl.x = x;
@@ -6320,7 +6326,7 @@ void View::split_frame(b3gfx::Device& dev, const Frame& f, const std::vector<Mod
                        const std::map<std::uint64_t, std::shared_ptr<const HudTexture>>& hud_textures, bool game_cull, bool fog,
                        bool spec, int out_w, int out_h, float view_aspect, float hud_aspect,
                        std::vector<b3gfx::Device::ViewPass>& views, b3gfx::FrameParams& ofp, std::vector<b3gfx::DrawItem>& overlay) {
-    orbit_away[0] = f.orbit_away[0];   // orbitcam1 (the markers at the game's places: hud_list)
+    orbit_away[0] = f.orbit_away[0];   // orbitcam1 (markers at the game's places, --hud-markers tick: hud_list)
     orbit_away[1] = f.orbit_away[1];
     marker_takedown[0] = f.cam.takedown;   // takedowncam
     marker_takedown[1] = f.cam2.takedown;
@@ -6430,16 +6436,23 @@ void View::split_frame(b3gfx::Device& dev, const Frame& f, const std::vector<Mod
     const bool panels = f.hud && hud_overlay_panels(*f.hud);
     if (own_layout && (!panels || solo >= 0)) {
         hud_split_pass_ = true;
+        orbit_away[0] = orbit_away[1] = 0.0f;   // §29.9: split_hud projects the markers through the drawn views: none shrunk here
         hud_carousel = f.carousel; hud_tick = f.tick;   // paint3
         hud_list(dev, f.hud, hud_textures, 4.0f / 3.0f, overlay, out_h, out_w, nullptr);
         hud_split_pass_ = false;
         if (f.hud) split_hud(hud_mods.laid_out(f.hud), f, views, view_half_w, out_w, out_h, overlay, panels);   // hudmods: the draws laid out
         return;
     }
-    // markers at the game's own places (no hud4 reprojection: through a view of this frame they land up to ~3 px off the
-    // game's projection although the camera is the marker's own viewport [C B3HUD_MARKER_TRACE, gsoff1mp2]; not settled)
+    // the rival markers through their own view's camera of this frame, as one player's (hud4; §29.9): it is not the tick's
+    // (interpolated between the game's 2-tick frames, leaning with CAMERA ROLL, turned by the orbit camera). Not under an
+    // overlay in another layout: the 2D is then laid out for the top / bottom halves, which the views are not in
+    HudProjection hp;
+    hp.split = true;
+    std::memcpy(hp.view_proj, views[0].fp.view_proj, sizeof hp.view_proj);
+    std::memcpy(hp.view_proj2, views[1].fp.view_proj, sizeof hp.view_proj2);
+    hp.vehicles = &f.vehicles;
     hud_carousel = f.carousel; hud_tick = f.tick;   // paint3
-    hud_list(dev, f.hud, hud_textures, hud_aspect, overlay, out_h, out_w, nullptr);
+    hud_list(dev, f.hud, hud_textures, hud_aspect, overlay, out_h, out_w, !own_layout && f.hud && f.hud->split ? &hp : nullptr);
 }
 
 // splitlayout1: each item of a split frame's 2D (hud_list at 4:3 over the whole output: x_ndc = sx x - 1 + hx, y_ndc =

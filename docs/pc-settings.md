@@ -2017,8 +2017,8 @@ shows the view at N. A right-button drag ends when the button comes up, when the
 input stops counting (paused, a page, photo mode).
 
 What the game projected with its own camera: the rival markers over the cars follow the turned view where the renderer
-re-projects them already (hud4: one player's view; splitlayout1's side by side); where it draws them at the game's
-places (the split screen's top / bottom, `--hud-markers tick`) they shrink away about their point as the view turns
+re-projects them (hud4: one player's view; both split-screen layouts, native-renderer.md §29.9); where it draws them at the
+game's places (`--hud-markers tick`) they shrink away about their point as the view turns
 (fully gone 0.15 rad from the game's view) and grow back as it returns (`Frame::orbit_away`, `View::orbit_away`). The
 HUD's own 2D (position, lap, score, the takedown and crash captions) is the screen's. The coronas and the popcorn bits
 face the drawn camera; the smoke, dust and sparks the game builds (its particle program on its arrays) are flat sprites

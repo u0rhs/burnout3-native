@@ -240,8 +240,8 @@ void hud_anchor_markers(HudFrame& hf, const std::vector<HudAnchorRef>& refs);
 // of `aspect`) through `view_proj`; false behind the eye. `depth`: the clip w (view-space distance along the view axis).
 bool hud_project(const float view_proj[16], float aspect, int width, int height, const float world[3], float* x, float* y, float* depth);
 // gsoff1 (§29): the same for a split-screen frame: through view `view`'s view-projection (its own half, 0 top / 1 bottom)
-// into the frame-sized 2D space. Diagnostics only (B3HUD_MARKER_TRACE on split shots): split frames draw their markers
-// where the game put them (not reprojected; residual up to ~3 px against the game's projection, not settled).
+// into the frame-sized 2D space (player 1's rows 0..223, player 2's 224..447). View::hud_list places the top / bottom
+// split screen's markers with it (§29.9); also B3HUD_MARKER_TRACE on split shots.
 bool hud_project_split(const float view_proj[16], int view, float aspect, int width, int height, const float world[3], float* x, float* y,
                        float* depth);
 // The game's marker size rule as a function of depth (DrawPositionMarker: (1 + (z - 1) / 74) / z, before its scale and cap).

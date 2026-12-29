@@ -246,6 +246,10 @@ std::uint32_t chase_target(const Camera& c, const std::vector<Vehicle>& vehicles
 struct HudProjection {
     float view_proj[16] = {};                   // the 3D pass's view-projection (b3gfx column-major, clip y up)
     const std::vector<Vehicle>* vehicles = nullptr;   // the frame's (interpolated) vehicles
+    // the split screen's top / bottom (§29.9): view_proj is player 1's view (the top half), view_proj2 player 2's (the
+    // bottom half); each marker goes through its own view's (HudMarker::view)
+    bool split = false;
+    float view_proj2[16] = {};
 };
 
 // ---- the route's scenes and the draw list ---------------------------------------------------------------------------
@@ -783,7 +787,7 @@ public:
     // hud4: markers projected per displayed frame (--hud-markers frame, default | tick: as captured; key K)
     bool hud_reproject = true;
     // orbitcam1: the frame's Frame::orbit_away (set by draw_list / split_frame / frontend_frame): a marker hud_list places
-    // where the game projected it (no hud4 reprojection: the split screen's top / bottom, --hud-markers tick) is scaled
+    // where the game projected it (no hud4 reprojection: --hud-markers tick) is scaled
     // about its point by 1 - away, hidden at 1 (the game projected it with its own camera, not the turned one)
     float marker_takedown[2] = {0.0f, 0.0f};   // takedowncam: each view's takedown-camera share (the markers hidden by it)
     float orbit_away[2] = {0.0f, 0.0f};
