@@ -229,10 +229,11 @@ void next(const std::shared_ptr<ReadAhead::State>& ap, std::uint64_t end, std::s
             const auto t0 = std::chrono::steady_clock::now();
             test_slow(w.name);
             std::vector<std::uint8_t> buf;
-            for (std::uint64_t off = 0; off < w.job_n;) {
+            for (std::uint64_t off = 0;;) {
                 const std::uint64_t k = std::min<std::uint64_t>(kPiece, w.job_n - off);
                 buf.resize(static_cast<std::size_t>(k));
                 const std::int64_t got = job_file.read_at(w.job_at + off, buf.data(), buf.size());
+                const bool done = got < std::int64_t(k) || off + k == w.job_n;
                 {
                     std::lock_guard<std::mutex> l(w.m);
                     if (got > 0) {
@@ -251,18 +252,16 @@ void next(const std::shared_ptr<ReadAhead::State>& ap, std::uint64_t end, std::s
                         }
                     }
                     if (got < std::int64_t(k)) w.job_n = off + std::uint64_t(got > 0 ? got : 0);   // (an error or the end: the job stops here)
+                    // Publish the last bytes and release the job together. Otherwise a reader can
+                    // drain the window while next() still sees busy and misses the refill.
+                    if (done) w.busy = false;
                 }
                 w.cv.notify_all();
-                if (got < std::int64_t(k)) break;
+                if (done) break;   // a new worker may already own the job fields
                 off += k;
             }
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             if (ms > ReadAhead::kSlowMs) say(w.name, "a slow read ahead of", ms);
-            {
-                std::lock_guard<std::mutex> l(w.m);
-                w.busy = false;
-            }
-            w.cv.notify_all();
         }).detach();
     } catch (const std::system_error&) {
         b3port::spawn_note("the disc's read-ahead");

@@ -122,7 +122,7 @@ TEST(a_reopen_reads_its_header_and_block_from_memory) {
         for (std::uint64_t at = 1000000; at < 1000000 + 40 * 16384; at += 16384) reads.push_back({at, 16384});
         CHECK(run(x, first, reads, direct));
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(200));   // (the worker's block in)
+    // Reopen immediately. A pending read covering the requested bytes must also be a hit.
     ReadAhead again;
     int direct2 = 0;
     // the header, then a seek to where the last reader stopped (the block held runs on from there: what was read is
