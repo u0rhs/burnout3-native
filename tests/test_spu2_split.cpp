@@ -86,6 +86,12 @@ Result run_workload(M& m, const Workload& w, PostFn post = nullptr, SinkFn sink 
         for (int k = 2; k < 16; ++k) data[b + k] = static_cast<uint8_t>(rnd());
     }
     m.voice_trans(0, 1, 0x10000, data.data(), static_cast<uint32_t>(data.size()));
+    // Without LIBSD the work area is silent. Voice 47 still starts in its last block (the trip),
+    // then reads this short ADPCM pulse. Seed the reference and the variant identically.
+    if (!b3audio::libsd_reverb_presets_loaded()) {
+        const uint8_t pulse[16] = {0x02, 0x01, 0x54, 0x76, 0x45, 0x23, 0x01};
+        m.voice_trans(0, 1, 0x100000, pulse, sizeof(pulse));
+    }
     for (int c = 0; c < 2; ++c) {
         m.set_addr(0, static_cast<uint16_t>(sd::A_EEA | c), c ? 0x1FFFFF : 0x0FFFFF);
         b3audio::Spu2EffectAttr a;
