@@ -513,7 +513,9 @@ def main():
         f.write('// addresses and operations only (include/b3asset/usprogram.h). %s\n' % '; '.join(rep[1:3]))
         f.write('#pragma once\n#include "b3asset/usprogram_recipe.h"\n')
         f.write('namespace b3asset::usprogram::gen_%s {\n' % a.name)
-        f.write('inline constexpr Input kInput{"%s", %du, 0x%016xull};\n' % (pal_name, len(pal_elf), fnv1a64(pal_elf)))
+        # the pointers and string ids the runs read, in their order: what a fan translation keeps (usprogram.h links_fnv)
+        links = fnv1a64(b''.join(struct.pack('<%dI' % r[2], *P[r[1]:r[1] + r[2]]) for r in runs if r[3]))
+        f.write('inline constexpr Input kInput{"%s", %du, 0x%016xull, 0x%016xull};\n' % (pal_name, len(pal_elf), fnv1a64(pal_elf), links))
         f.write('inline constexpr std::uint64_t kImageFnv = 0x%016xull;\n' % img_fnv)
         f.write('inline constexpr Run kRuns[] = {\n')
         for r in runs:   # {US word, PAL word, words, kind, delta}

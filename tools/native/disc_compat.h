@@ -40,7 +40,8 @@ inline std::string disc_session_part(const DiscInfo&) { return "dmg=host"; }
 
 // eu2p review: what sits in the guest RAM from the disc beyond what the identity compares -- the disc's program (its
 // art and data files go with it: the two European discs differ too) and the text tables the game reads (the disc's,
-// a European table in the US ids, an imported one): "<program> <GLOBAL's FNV> <HEAD's FNV>". Two copies whose values
+// a European table in the US ids, an imported one): "<program> <GLOBAL's FNV> <HEAD's FNV>" (a translated program's
+// name has its own FNV after it: usprogram.h identity_on). Two copies whose values
 // differ compare the behaviour (state_digest.h), not raw RAM. Set once the language is decided (native_play).
 inline std::string disc_data_identity(const std::string& program) {
     auto fnv_of = [](const std::string& guest) {

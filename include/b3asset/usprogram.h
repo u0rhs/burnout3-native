@@ -17,12 +17,17 @@
 // there word by word against the US program in every word outside the code: pal_recipe.py), so a different
 // European program, or a damaged one, is refused instead of run.
 //
+// A fan-translated disc's program has other text in it, so neither whole-file FNV can match. It is taken when it has the
+// retail size and every pointer and string id the recipe reads is the retail one's (Input::links): the text differs, the
+// layout the recipe relies on does not. Its made image has the translated text, so there is no FNV to check it against.
+//
 // Header-only on discfs.h, so every program that reads the disc's program (native_play, the launcher, the viewers,
 // native_boot) gets it without another object.
 #ifndef B3ASSET_USPROGRAM_H
 #define B3ASSET_USPROGRAM_H
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <string>
@@ -208,12 +213,34 @@ inline std::vector<std::uint8_t> load_segment(const std::vector<std::uint8_t>& e
     return {};
 }
 
+// The FNV-1a 64 of the words `r` reads as pointers (kind 1) and string ids (kind 2), in the recipe's order, from a
+// program's load segment `pal`; 0 when a run is outside it
+inline std::uint64_t links_fnv(const Recipe& r, const std::vector<std::uint8_t>& pal) {
+    std::uint64_t h = 0xcbf29ce484222325ull;
+    for (std::size_t k = 0; k < r.nruns; ++k) {
+        const Run& run = r.runs[k];
+        if (run.kind == 0) continue;
+        if (4 * (std::uint64_t(run.pal) + run.n) > pal.size()) return 0;
+        for (std::size_t i = 4 * std::size_t(run.pal); i < 4 * (std::size_t(run.pal) + run.n); ++i) { h ^= pal[i]; h *= 0x100000001b3ull; }
+    }
+    return h;
+}
+
+// Whether `pal_elf` is `r`'s program with other text (a fan translation): not the retail file, but its size and links
+inline bool translated_copy(const Recipe& r, const std::vector<std::uint8_t>& pal_elf) {
+    if (r.input.links == 0 || pal_elf.size() != r.input.size || fnv1a64(pal_elf.data(), pal_elf.size()) == r.input.fnv) return false;
+    std::uint32_t va = 0;
+    const std::vector<std::uint8_t> pal = load_segment(pal_elf, &va);
+    return !pal.empty() && va == kVaddr && links_fnv(r, pal) == r.input.links;
+}
+
 // The US image (the load segment's 0x3E2680 bytes) from a European program by `r`. False (why) when the program is not
-// the recipe's or the result is not the image the recipe was checked to make.
+// the recipe's (the retail file, or a translated copy of it) or the retail file's result is not the image the recipe was
+// checked to make.
 inline bool rebuild(const Recipe& r, const std::vector<std::uint8_t>& pal_elf, std::vector<std::uint8_t>& image, std::string* why = nullptr) {
     auto fail = [&](const std::string& s) { if (why) *why = s; return false; };
-    if (pal_elf.size() != r.input.size || fnv1a64(pal_elf.data(), pal_elf.size()) != r.input.fnv)
-        return fail(std::string("not the retail ") + r.input.name);
+    const bool retail = pal_elf.size() == r.input.size && fnv1a64(pal_elf.data(), pal_elf.size()) == r.input.fnv;
+    if (!retail && !translated_copy(r, pal_elf)) return fail(std::string("not the retail ") + r.input.name);
     std::uint32_t pva = 0;
     const std::vector<std::uint8_t> pal = load_segment(pal_elf, &pva);
     if (pal.empty() || pva != kVaddr) return fail(std::string(r.input.name) + ": no load segment at 0x100000");
@@ -249,7 +276,7 @@ inline bool rebuild(const Recipe& r, const std::vector<std::uint8_t>& pal_elf, s
         }
     }
     for (const Word& w : kUsOnlyWords) std::memcpy(image.data() + (w.at - kVaddr), &w.value, 4);
-    if (fnv1a64(image.data(), image.size()) != r.image_fnv) return fail(std::string(r.input.name) + ": the made image is not the checked one");
+    if (retail && fnv1a64(image.data(), image.size()) != r.image_fnv) return fail(std::string(r.input.name) + ": the made image is not the checked one");
     return true;
 }
 
@@ -366,6 +393,7 @@ struct Program {
     std::vector<std::uint8_t> elf;   // the US program's ELF (as on the US disc, or made: code zero)
     std::string from;                // the file it came from: "SLUS_210.50", "SLES_525.84", "SLES_525.85", "SLKA_252.06", "SLPM_657.19"
     bool rebuilt = false;            // made from a European (or the Korean, or the Japanese) program
+    bool translated = false;         // ... whose text is a fan translation's (translated_copy)
 };
 
 // The US program from a program file (the US one, or a European one this header knows). False (why) otherwise.
@@ -383,13 +411,15 @@ inline bool load_file(const std::filesystem::path& file, Program& out, std::stri
         return true;
     }
     for (const Recipe& r : recipes()) {
-        if (d.size() != r.input.size || h != r.input.fnv) continue;
+        const bool translated = h != r.input.fnv && translated_copy(r, d);
+        if (d.size() != r.input.size || (h != r.input.fnv && !translated)) continue;
         std::vector<std::uint8_t> image, fonts;
         if (!rebuild(r, d, image, why)) return false;
         if (std::string(r.input.name) == kJpName && !jp_fonts(load_segment(d), image, fonts, why)) return false;   // jpdisc
         out.elf = wrap_elf(image, fonts, kJpFontRegion);
         out.from = r.input.name;
         out.rebuilt = true;
+        out.translated = translated;
         return true;
     }
     if (why) *why = file.filename().string() + " is not the retail US program (SLUS-21050), a European one (SLES-52584, SLES-52585), the Korean one (SLKA-25206) nor "
@@ -405,6 +435,22 @@ inline void fill_code(std::uint8_t* seg, std::size_t bytes, std::uint8_t fill) {
         if (r.begin < kVaddr || r.end - kVaddr > bytes) continue;
         std::memset(seg + (r.begin - kVaddr), fill, r.end - r.begin);
     }
+}
+
+// The program's name for comparing two copies' discs: program_on, and for a translated copy its FNV-1a 64 too, as its
+// text is in the guest RAM (native_play's online state checks, disc_compat.h)
+inline std::string identity_on(const std::filesystem::path& disc) {
+    std::filesystem::path p;
+    std::string name = program_on(disc, &p);
+    std::vector<std::uint8_t> d;
+    if (name.empty() || !disc::read_file(p, d)) return name;
+    for (const Recipe& r : recipes()) {
+        if (!translated_copy(r, d)) continue;
+        char b[20];
+        std::snprintf(b, sizeof b, "#%016llx", static_cast<unsigned long long>(fnv1a64(d.data(), d.size())));
+        return name + b;
+    }
+    return name;
 }
 
 // The disc's program (program_on, then load_file)

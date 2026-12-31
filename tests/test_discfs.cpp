@@ -1160,6 +1160,43 @@ TEST(usprogram_rebuild_synthetic) {
     CHECK(!U::rebuild(longrun, elf, img, &why));
 }
 
+// A fan-translated European program: the retail size, pointers and string ids with other text. Taken, its text in the made
+// image; with a pointer or an id changed, another size, or a recipe that does not know its links, refused
+TEST(usprogram_translated_copy) {
+    namespace U = b3asset::usprogram;
+    std::vector<std::uint32_t> w(66);
+    for (std::uint32_t k = 0; k < 64; ++k) w[k] = 0x1000 + k;
+    w[64] = 0x100010;   // a pointer
+    w[65] = 2900;       // a string id
+    const std::vector<std::uint8_t> elf = eud::pal_elf(w);
+    static const U::Run runs[] = {{4, 0, 8, 0, 0}, {20, 64, 1, 1, 0}, {21, 65, 1, 2, -1}};
+    static const U::Seg map[] = {{0x100000, 0x100010, 0x40}};
+    U::Recipe r{{"SLES_TEST.00", std::uint32_t(elf.size()), U::fnv1a64(elf.data(), elf.size())}, 0, runs, 3, map, 1};
+    r.input.links = U::links_fnv(r, U::load_segment(elf));
+    CHECK(r.input.links != 0 && !U::translated_copy(r, elf));   // (the retail file itself is not a translated copy)
+    std::vector<std::uint8_t> img;
+    std::string why;
+    CHECK(!U::rebuild(r, elf, img, &why) && why.find("not the checked one") != std::string::npos);   // (still held to its image)
+    auto with = [&](std::size_t word, std::uint32_t v) {
+        std::vector<std::uint32_t> x = w;
+        x[word] = v;
+        return eud::pal_elf(x);
+    };
+    const std::vector<std::uint8_t> text = with(2, 0x41424344);
+    CHECK(U::translated_copy(r, text) && U::rebuild(r, text, img, &why));
+    CHECK_BITS(eud::word(img, 0x100018), 0x41424344);
+    CHECK_BITS(eud::word(img, 0x100050), 0x100020);
+    CHECK_BITS(eud::word(img, 0x100054), 2899);
+    CHECK(!U::rebuild(r, with(64, 0x100014), img, &why) && why.find("not the retail") != std::string::npos);
+    CHECK(!U::rebuild(r, with(65, 2901), img, &why) && why.find("not the retail") != std::string::npos);
+    std::vector<std::uint8_t> longer = text;
+    longer.resize(longer.size() + 4, 0);
+    CHECK(!U::rebuild(r, longer, img, &why));
+    U::Recipe unknown = r;
+    unknown.input.links = 0;
+    CHECK(!U::rebuild(unknown, text, img, &why) && why.find("not the retail") != std::string::npos);
+}
+
 TEST(usprogram_elf_and_disc) {
     namespace U = b3asset::usprogram;
     // the wrapped ELF has the US layout and gives the image back
@@ -1293,6 +1330,37 @@ TEST(usprogram_real_discs) {
         std::printf("    %s (%s): %zu non-zero words made, %zu differ from the US program\n", disc.c_str(), p.from.c_str(), made, differ);
         CHECK(got.size() == want.size() && differ == 0 && made > 80000);
         CHECK(got == want);
+    }
+}
+
+// Optional real checks of the links (not part of `make test`): B3_TEST_EU_DISCS=<untranslated European discs>: each one's
+// links are its recipe's; B3_TEST_EU_TRANSLATED=<a fan-translated one>: taken as a translated copy
+TEST(usprogram_real_links) {
+    namespace U = b3asset::usprogram;
+    const char* eu = std::getenv("B3_TEST_EU_DISCS");
+    const char* tr = std::getenv("B3_TEST_EU_TRANSLATED");
+    if ((!eu || !*eu) && (!tr || !*tr)) return t::skip("B3_TEST_EU_DISCS / B3_TEST_EU_TRANSLATED not set");
+    const std::string list = eu ? eu : "";
+    for (std::size_t at = 0; at < list.size();) {
+        const std::size_t semi = std::min(list.find(';', at), list.size());
+        fs::path p;
+        const std::string name = U::program_on(list.substr(at, semi - at), &p);
+        at = semi + 1;
+        std::vector<std::uint8_t> d;
+        CHECK(b3asset::disc::read_file(p, d));
+        for (const U::Recipe& r : U::recipes()) {
+            if (name != r.input.name) continue;
+            const std::uint64_t links = U::links_fnv(r, U::load_segment(d));
+            std::printf("    %s: links %016llx (its recipe's %016llx)\n", name.c_str(), static_cast<unsigned long long>(links),
+                        static_cast<unsigned long long>(r.input.links));
+            CHECK(r.input.links == 0 || links == r.input.links);
+        }
+    }
+    if (tr && *tr) {
+        U::Program p;
+        std::string why;
+        CHECK(U::load(tr, p, &why) && p.rebuilt && p.translated);
+        CHECK(U::identity_on(tr).rfind(p.from + "#", 0) == 0);
     }
 }
 

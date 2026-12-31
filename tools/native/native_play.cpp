@@ -3111,7 +3111,7 @@ int main(int argc, char** argv) {
                 {"info.release", b3native::disc_release(b3native::disc_info_now())},   // (not compared: net_play.h)
                 // (eu2p review: what decides the guest RAM beyond the identity -- the disc's program and the text tables
                 //  the game reads: the same, raw RAM is compared; else the behaviour)
-                {"info.data", b3native::disc_data_identity(b3asset::usprogram::program_on(b3io::u8path(game)))},
+                {"info.data", b3native::disc_data_identity(b3asset::usprogram::identity_on(b3io::u8path(game)))},
                 {"info.movies", b3native::session_movies::identity()},   // (eu2p: the films' files, session_movies.h)
                 {"schedule", b3native::platform::logical_schedule()                                  // logsched: both copies on one schedule
                                  ? "logical/" + std::to_string(b3native::platform::spin_vblanks()) : std::string("cycle")}};
@@ -3168,7 +3168,7 @@ int main(int argc, char** argv) {
                 const std::string* theirs = net->info("release");
                 const std::string* their_data = net->info("data");
                 const std::string mine = b3native::disc_release(b3native::disc_info_now());
-                const std::string my_data = b3native::disc_data_identity(b3asset::usprogram::program_on(b3io::u8path(game)));
+                const std::string my_data = b3native::disc_data_identity(b3asset::usprogram::identity_on(b3io::u8path(game)));
                 net_cross_release = !theirs || *theirs != mine || !their_data || *their_data != my_data;
                 if (net_cross_release)
                     std::printf("native_play: online: the other copy's disc or text differs from this one's (%s %s, here %s %s): the "
@@ -3220,6 +3220,9 @@ int main(int argc, char** argv) {
                                 b3asset::usprogram::release_of(made_from) == "KR"   ? "Korean"
                                 : b3asset::usprogram::release_of(made_from) == "JP" ? "Japanese"
                                                                                     : "European");
+                    if (prog.translated)
+                        std::printf("native_play: %s: a translated copy (its text differs from the retail program's, its pointers and "
+                                    "string ids do not)\n", made_from.c_str());
                 } else if (const std::string rel = b3asset::usprogram::release_of(b3asset::usprogram::program_on(b3io::u8path(game)));
                            rel == "EU" || rel == "KR" || rel == "JP") {
                     std::fprintf(stderr, "native_play: %s\n", why.c_str());

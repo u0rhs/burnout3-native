@@ -7,11 +7,15 @@
 
 namespace b3asset::usprogram {
 
-// The European program a recipe reads: its name on the disc, size and FNV-1a 64 (the retail file, nothing else)
+// The European program a recipe reads: its name on the disc, size and FNV-1a 64 (the retail file, nothing else).
+// `links`: the FNV-1a 64 of only the words the recipe reads as pointers and string ids (usprogram.h links_fnv), which a
+// fan translation keeps: a program of this size with these links is the retail one with other text. 0: not known, only
+// the retail file is taken.
 struct Input {
     const char* name;
     std::uint32_t size;
     std::uint64_t fnv;
+    std::uint64_t links = 0;
 };
 
 // A run of US words (word indexes in the load segment, from 0x100000): word us + k is made from the PAL segment's word

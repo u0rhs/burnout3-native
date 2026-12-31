@@ -3,7 +3,7 @@
 #pragma once
 #include "b3asset/usprogram_recipe.h"
 namespace b3asset::usprogram::gen_sles52584 {
-inline constexpr Input kInput{"SLES_525.84", 4075224u, 0x88a7cfd5d0bcbd7cull};
+inline constexpr Input kInput{"SLES_525.84", 4075224u, 0x88a7cfd5d0bcbd7cull, 0xf3f68b4ce1b2e27bull};
 inline constexpr std::uint64_t kImageFnv = 0x3938526c2e24da4aull;
 inline constexpr Run kRuns[] = {
 {1u,1u,1u,0,0},

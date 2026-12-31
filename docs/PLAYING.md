@@ -30,7 +30,9 @@ the English game), or the Japanese one (SLPM-65719).** Other regions and version
 program, checks it, and plays at 60 Hz. The game is in your disc's languages (choose one with **LANGUAGE**; UK English
 or French until you do), nothing to import. On the French, German and Italian disc the Crash FM DJ speaks your
 disc's language (that disc has no English DJ; the game's own DJ setting still turns him off). The menu art, the
-loading screens and some car models are your disc's own versions, which differ slightly from the US disc's.
+loading screens and some car models are your disc's own versions, which differ slightly from the US disc's. A fan
+translation of SLES-52584 works too, as long as it changes the program's text only: its text is in the place of one of
+the disc's languages, so choose that one with **LANGUAGE**.
 
 **From the Korean disc** the port runs the same way: the game in English, with that disc's menu art and loading
 screens.
