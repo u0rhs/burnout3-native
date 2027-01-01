@@ -4838,6 +4838,8 @@ int run_live_window(const LiveOptions& o) {
                 const b3settings::Settings s = on_batt ? b3settings::on_battery(cur_settings) : cur_settings;
                 for (Effects* e : {&ls.view.effects, &ls.view.view2_state.effects}) {   // split2p: player 2's view too
                     e->sparks = s.sparks;
+                    e->boost_light = s.boost_light;
+                    e->spark_light = s.spark_light;
                     e->popcorn = s.popcorn;
                 }
                 max_fps = frame_cap_in_effect(s.frame_cap) > 0 ? double(frame_cap_in_effect(s.frame_cap)) : o.max_fps;

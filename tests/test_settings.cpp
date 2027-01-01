@@ -67,6 +67,68 @@ TEST(defaults_are_main_and_the_high_preset) {
     CHECK(!with_preset(d, Preset::kPs2).whole_track && with_preset(d, Preset::kLow).whole_track);   // PS2 streaming: PS2 only
 }
 
+TEST(boost_light_is_opt_in) {
+    Settings d{}, edited{};
+    CHECK(!d.boost_light);
+    int seen = 0;
+    for (const Tab& t : build_content(d, env_hd(true)).tabs)
+        for (const Row& r : t.rows)
+            if (r.id == 50) {
+                ++seen;
+                CHECK(t.label == "EFFECTS" && r.label == "BOOST LIGHT" && r.value == 0);
+                for (const char* level : {"Low", "Medium", "High"})
+                    CHECK(r.description.find(level) != std::string::npos);
+                for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW", "JA"}) {
+                    CHECK(translate_text(r.label, code) != r.label);
+                    CHECK(translate_text(r.description, code) != r.description);
+                }
+                CHECK((r.values == std::vector<std::string>{"Off", "Low", "Medium", "High"}));
+                for (std::size_t i = 0; i <= 3; ++i) {
+                    CHECK(apply_edit(edited, Edit{r.id, i, 0, false}));
+                    CHECK(edited.boost_light == int(i));
+                    CHECK(from_ini(to_ini(edited)).boost_light == int(i));
+                }
+            }
+    CHECK(seen == 1 && from_ini(to_ini(edited)).boost_light);
+    CHECK(!with_preset(edited, Preset::kPs2).boost_light && !with_preset(edited, Preset::kLow).boost_light);
+    edited.battery_saver = false;
+    CHECK(on_battery(edited).boost_light);
+    edited.battery_saver = true;
+    CHECK(!on_battery(edited).boost_light);
+    CHECK(apply_edit(edited, Edit{50, 0, 0, false}) && !edited.boost_light);
+}
+
+TEST(spark_light_is_opt_in) {
+    Settings d{}, edited{};
+    CHECK(!d.spark_light);
+    int seen = 0;
+    for (const Tab& t : build_content(d, env_hd(true)).tabs)
+        for (const Row& r : t.rows)
+            if (r.id == 51) {
+                ++seen;
+                CHECK(t.label == "EFFECTS" && r.label == "SPARK LIGHT" && r.value == 0);
+                for (const char* level : {"Low", "Medium", "High"})
+                    CHECK(r.description.find(level) != std::string::npos);
+                for (const char* code : {"FR", "GE", "IT", "SP", "DU", "SW", "JA"}) {
+                    CHECK(translate_text(r.label, code) != r.label);
+                    CHECK(translate_text(r.description, code) != r.description);
+                }
+                CHECK((r.values == std::vector<std::string>{"Off", "Low", "Medium", "High"}));
+                for (std::size_t i = 0; i <= 3; ++i) {
+                    CHECK(apply_edit(edited, Edit{r.id, i, 0, false}));
+                    CHECK(edited.spark_light == int(i));
+                    CHECK(from_ini(to_ini(edited)).spark_light == int(i));
+                }
+            }
+    CHECK(seen == 1 && from_ini(to_ini(edited)).spark_light);
+    CHECK(!with_preset(edited, Preset::kPs2).spark_light && !with_preset(edited, Preset::kLow).spark_light);
+    edited.battery_saver = false;
+    CHECK(on_battery(edited).spark_light);
+    edited.battery_saver = true;
+    CHECK(!on_battery(edited).spark_light);
+    CHECK(apply_edit(edited, Edit{51, 0, 0, false}) && !edited.spark_light);
+}
+
 TEST(extra_particles_off_by_default_and_in_the_light_presets) {
     using namespace b3settings;
     const Settings d{};
@@ -4852,7 +4914,7 @@ TEST(settingsui_tabs_and_sections) {
     CHECK((sections(c.tabs[0]) == std::vector<std::string>{"WINDOW", "HDR", "LAYOUT", "RACE HUD", "CAMERA", "SMOOTHNESS"}));   // hudmods: RACE HUD; hdr
     CHECK((sections(c.tabs[1]) == std::vector<std::string>{"IMAGE", "TEXTURES", "WORLD", "LIGHTING"}));
     CHECK(c.tabs[1].rows[0].label == "QUALITY PRESET");   // the first row of the tab it changes
-    CHECK((sections(c.tabs[2]) == std::vector<std::string>{"POST", "CRASHES"}));
+    CHECK((sections(c.tabs[2]) == std::vector<std::string>{"POST", "LIGHTING", "CRASHES"}));
     CHECK((sections(c.tabs[3]) == std::vector<std::string>{"CAR PAINT", "PLAYER 2 CAR PAINT", "RIVALS", "CAR LOOK", "GARAGE"}));
     CHECK((sections(c.tabs[4]) == std::vector<std::string>{"FEEDBACK", "DRIVING", "BINDINGS", "GYRO"}));
     CHECK((sections(c.tabs[5]) == std::vector<std::string>{"OUTPUT", "RACE SOUNDS", "DJ", "MUSIC"}));   // audioq: OUTPUT; hudmods: RACE SOUNDS; issues #42 / #20: DJ

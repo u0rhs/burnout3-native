@@ -9,6 +9,7 @@
 #undef far
 #endif
 #include "view.h"
+#include "effect_lights.h"
 #include "trail_blend.h"   // issue #23: the skid marks with the interpolated cars
 #include "chase_box.h"
 #include "night_lights.h"
@@ -2385,6 +2386,15 @@ void View::rain_frame(const Frame& f, float aspect, b3gfx::FrameParams& fp) cons
 }
 
 void View::post_frame(const Frame& f, float display_aspect, b3gfx::FrameParams& fp) const {
+    std::shared_ptr<b3gfx::EffectLights> local_lights;
+    if (show_effects && show_coronas && effects.boost_light) {
+        const std::int64_t flame[2] = {car_paint[0].flame_custom ? std::int64_t(car_paint[0].flame_rgb) : -1,
+                                       car_paint[1].flame_custom ? std::int64_t(car_paint[1].flame_rgb) : -1};
+        effect_light::boost::gather(f, local_lights, track_rays_ready(), rain_on(f), flame, effects.boost_light);
+    }
+    if (show_effects && show_particles && effects.sparks > 0 && effects.spark_light)
+        effect_light::sparks::gather(f, local_lights, track_rays_ready(), rain_on(f), effects.sparks, effects.spark_light);
+    fp.effect_lights = std::move(local_lights);
     // TUNNEL LIGHTS (§35.4): the fittings glow by day (xboxglow §35.5: Xbox, its own gain)
     fp.day_glow = tunnel_lights && day_route && !night_on(f) ? (tunnel_lights >= 2 ? xbox_glow_gain() : 1.0f) : 0.0f;
     fp.day_glow_mode = std::clamp(tunnel_lights, 1, 2);           // xboxglow (§35.5): Glow, Xbox

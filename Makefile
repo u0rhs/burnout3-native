@@ -412,6 +412,10 @@ TESTS += $(BUILD)/test_read_ahead
 TESTS += $(BUILD)/test_kept_files
 $(BUILD)/test_kept_files: tests/test_kept_files.cpp tests/test.h tests/iso_writer.h src/native/kept_files.h include/b3asset/discfs.h $(BUILD)/render/src/b3asset/discfs.o $(CHD_OBJ)
 	$(CXX) -Iinclude -Isrc/native $(RENDER_FLAGS) $(CXXFLAGS) $< $(BUILD)/render/src/b3asset/discfs.o $(CHD_OBJ) -pthread -lz -o $@
+# Optional Vulkan regression. Keep make test usable on headless builders.
+$(BUILD)/test_effect_lights_gpu: tests/test_effect_lights_gpu.cpp $(BUILD)/render/src/b3gfx/b3gfx_sdl.o
+	$(CXX) -Iinclude $(RENDER_FLAGS) $(CXXFLAGS) $(SDL3_CFLAGS) $^ $(SDL3_LIBS) -pthread -o $@
+
 $(BUILD)/test_read_ahead: tests/test_read_ahead.cpp tests/test.h src/native/read_ahead.h src/native/read_ahead.cpp include/b3asset/discfs.h $(BUILD)/render/src/b3asset/discfs.o $(CHD_OBJ)
 	$(CXX) -Iinclude -Isrc/native $(RENDER_FLAGS) $(CXXFLAGS) $< src/native/read_ahead.cpp $(BUILD)/render/src/b3asset/discfs.o $(CHD_OBJ) -pthread -lz -o $@
 $(BUILD)/test_discfs: tests/test_discfs.cpp tests/test.h src/b3asset/reader_pool.h tests/iso_writer.h tests/chd_writer.h include/b3asset/discfs.h include/b3asset/usprogram.h include/b3asset/disc_release.h include/b3asset/language.h tools/native/start_words.h include/b3settings/i18n.h include/b3asset/usprogram_recipe.h $(wildcard gen/usprogram/*.h) $(BUILD)/render/src/b3asset/discfs.o $(CHD_OBJ)

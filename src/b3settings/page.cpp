@@ -31,6 +31,8 @@ enum : std::uint32_t {
     kRowMsaa = 20, kRowFilter, kRowHd, kRowCarDetail, kRowShadows, kRowSkids, kRowSpecular, kRowSun, kRowCoronas, kRowDither, kRowWholeTrack,
     kRowBlur = 40, kRowRadial, kRowBloom, kRowPost, kRowSparks, kRowScrapes, kRowPopcorn, kRowDamage, kRowGlass,
     kRowExtraParticles = 49,   // extraparticles (EFFECTS > CRASHES, after CRASH DEBRIS)
+    kRowBoostLight = 50,
+    kRowSparkLight = 51,
     kRowFov = 60, kRowFovCorrection, kRowCameraDistance, kRowCameraHeight,   // 62 / 63: 1.1 chase camera
     kRowGlyphs = 81, kRowSkipHint, kRowElsewhere, kRowDateFormat = 85,
     kRowPlaylistMode = 90, kRowOtherMusicApps,   // kRowOtherMusicApps = 91: nowplaying1
@@ -810,9 +812,14 @@ Content build_content(const Settings& s, const Env& env) {
                                 "The glow around bright lights. Soft: a gentle glow that keeps the detail of signs and sky. Standard: the game's own, strong glow."));
         t.rows.push_back(choice(kRowPost, "POST QUALITY", {"PS2", "PC"}, s.post_pc ? 1 : 0,
                                 "PC draws blur and bloom at the window's resolution; PS2 at the console's buffer sizes."));
+        t.rows.push_back(section(22, "LIGHTING"));
+        const std::vector<std::string> levels = {"Off", "Low", "Medium", "High"};
+        t.rows.push_back(choice(kRowBoostLight, "BOOST LIGHT", levels, std::size_t(std::clamp(s.boost_light, 0, 3)),
+                                "Light from boost flames. Low is subtle, Medium is noticeable and High is very bright."));
+        t.rows.push_back(choice(kRowSparkLight, "SPARK LIGHT", levels, std::size_t(std::clamp(s.spark_light, 0, 3)),
+                                "Light from sparks. Low is subtle, Medium is noticeable and High is very bright."));
         t.rows.push_back(section(21, "CRASHES"));
         // effects2: Off / Low / Medium / High; High is the game's whole set, Low and Medium draw a share of the particles
-        const std::vector<std::string> levels = {"Off", "Low", "Medium", "High"};
         t.rows.push_back(choice(kRowSparks, "SPARKS", levels, std::size_t(std::clamp(s.sparks, 0, 3)),
                                 "Sparks from scrapes and crashes. High: all of them. Medium: half. Low: a quarter, still bright. A weaker PC "
                                 "draws crashes faster with less. Drawn only: the crash is the same."));
@@ -2340,6 +2347,8 @@ bool apply_edit(Settings& s, const Edit& e) {
     case kRowHdrHighlights: s.hdr_highlights = v != 0 ? 1 : 0; return true;
     case kRowDamage: s.damage = v != 0; return true;
     case kRowGlass: s.glass_damage = v != 0; return true;
+    case kRowBoostLight: s.boost_light = int(std::min<std::size_t>(v, 3)); return true;
+    case kRowSparkLight: s.spark_light = int(std::min<std::size_t>(v, 3)); return true;
     case kRowExtraParticles: s.extra_particles = v != 0; return true;   // extraparticles
     case kRowFov: s.fov = fov_of_level(v); return true;
     case kRowFovCorrection: s.fov_correction = v != 0; return true;

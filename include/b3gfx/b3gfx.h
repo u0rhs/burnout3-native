@@ -343,7 +343,9 @@ struct CarLook {
     float traffic = 0.55f;         // traffic cars' strength against the racers'
 };
 
+struct EffectLights;
 struct FrameParams {
+    std::shared_ptr<const EffectLights> effect_lights;   // optional, owned by this view only
     // TUNNEL LIGHTS (nightfix §35.4): > 0 by day with the setting on: DrawItem::day_glow draws glow, x this (0: nothing runs)
     float day_glow = 0;
     // xboxglow (§35.5): 2 Xbox (the masked texels self-lit at the texture's full colour, opaque: the frame's bloom makes

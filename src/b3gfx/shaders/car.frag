@@ -68,6 +68,8 @@ layout(set = 3, binding = 0) uniform CarFragmentUniforms {
     // which nothing below incar2.x is drawn
     vec4 incar;
     vec4 incar2;   // incar: x the part-space height below which nothing behind incar.w is drawn (the cabin)
+    vec4 spark_info;
+    vec4 streak[48];
 };
 
 float fog_amount(float w) {
@@ -223,6 +225,34 @@ vec3 hue_turn(vec3 c, float a) {
     const vec3 k = vec3(0.57735);
     float cs = cos(a), sn = sin(a);
     return c * cs + cross(k, c) * sn + k * dot(k, c) * (1.0 - cs);
+}
+
+// Both the view vector and streak endpoints are camera-relative world vectors.
+// Compare the reflected ray with the closest point on each live segment.
+vec3 sparkReflection(float mask) {
+    if (spark_info.x < .5 || mask < .015 || dot(v_nrm, v_nrm) < .01 || dot(v_view, v_view) < .0001)
+        return vec3(0.);
+    vec3 n = normalize(v_nrm), v = normalize(v_view);
+    if (dot(n, v) > 0.) n = -n;
+    vec3 dir = reflect(v, n);
+    float e = 0.;
+    for (int i = 0; i < int(spark_info.x); ++i) {
+        vec4 first = streak[2*i];
+        vec3 a = first.xyz - v_view, b = streak[2*i+1].xyz - v_view;
+        if (max(dot(n, a), dot(n, b)) < -.015) continue;
+        vec3 d = b - a, p = a - dir * dot(a, dir), q = d - dir * dot(d, dir);
+        float t = clamp(-dot(p, q) / max(1.e-8, dot(q, q)), 0., 1.);
+        float along = dot(a + t * d, dir);
+        if (along < .018 || along > 6.) continue;
+        float width = .037 + .046 * along;
+        vec3 dist = p + t * q;
+        float r = dot(dist, dist) / (width * width);
+        float hit = exp2(-1.35 * r) + .105 * exp2(-.084 * r);
+        e += 1.62 * first.w * (.32 + .68 * t) * hit / (1. + .11 * along * along);
+    }
+    float fresnel = .58 + .42 * pow(1. - clamp(-dot(n, v), 0., 1.), 3.);
+    vec3 warm = vec3(.85, .42, .085) * e + vec3(0., .024, .065) * e * e;
+    return mask * fresnel * min(vec3(.48, .41, .29), warm);
 }
 
 void main() {
@@ -435,6 +465,10 @@ void main() {
             vec3 trim = vec3(0.045, 0.045, 0.05) * (0.55 + 0.45 * lit) * (night.w > 0.5 ? 0.4 : 1.0);
             X = mix(X, trim * (1.0 - keep), back);
         }
+    }
+    if (spark_info.x > .5) {
+        vec3 shine = sparkReflection(smoothstep(.085, .36, t.a) * clamp(1. - keep, 0., 1.));
+        X += min(max(vec3(0.), vec3(.5) - X), spark_info.y * shine);
     }
     // CB3Fog::Render is a post pass over the whole frame by Z [C]: fog the car's own contribution here; what shows
     // through glass carries the fog of its own depth (as for the track's blended draws).

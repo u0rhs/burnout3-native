@@ -109,6 +109,8 @@ public:
     bool shadows = true, trails = true, scrapes = true;   // settings1: one row each
     int sparks = 3, popcorn = 3;   // effects2: the levels of SPARKS and CRASH DEBRIS (b3settings kLevel*: 0 off .. 3 high, the whole set)
     bool extra = false;            // extraparticles: EXTRA PARTICLES (sparks.h kExtra*: moved copies of the game's particles; drawn only)
+    int boost_light = 0;   // Off / Low / Medium / High
+    int spark_light = 0;   // Off / Low / Medium / High
     // Sparks (fx2, §19.2): the post-fog spark quads of frame `fx` (after the coronas, RenderPostFogEffects 0x261E00).
     void draw_sparks(b3gfx::Device& dev, const FrameEffects& fx, std::vector<b3gfx::DrawItem>& out, EffectStats* stats = nullptr);
     // Popcorn (fx2, §19.3): first of the post-fog effects (before the particles and coronas), only while the player's

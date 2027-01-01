@@ -45,6 +45,11 @@ public:
     // (takedowncam: `tri`, when given, the hit triangle's index)
     bool segment(const float a[3], const float b[3], float* t, std::uint32_t* tri = nullptr) const;
     const Tri& tri(std::uint32_t i) const { return tris_[i]; }
+    // Read-only access for light volumes. No changes to camera segment stamps.
+    const std::vector<std::uint32_t>* light_cell(int x, int z) const {
+        const auto it = cells_.find(key(x,z));
+        return it == cells_.end() ? nullptr : &it->second;
+    }
 
     // The near-vertical test of one triangle (the build's filter)
     static bool keep(const float v[9]);

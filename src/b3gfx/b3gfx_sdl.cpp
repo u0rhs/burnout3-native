@@ -1,5 +1,6 @@
 // b3gfx on SDL3 SDL_GPU (see include/b3gfx/b3gfx.h).
 #include "b3gfx/b3gfx.h"
+#include "b3gfx/effect_lights.h"
 #include "b3live/loadtrace.h"   // loadcache: $B3_LOAD_TRACE
 
 #include <chrono>
@@ -594,7 +595,9 @@ struct CarFragmentUniforms { float env_colour[4], mode[4], to_sun[4], sun_colour
                              float sph_x[4], sph_y[4], sph_z[4];   // spheremap: the env basis (car.frag)
                              float wet2[4];      // rainwet: the beads' share, the car's speed, 1 a wheel's draw, the time
                              float incar[4];     // incar: x 1 the view's own car from inside
-                             float incar2[4]; }; // incar: x the cabin's cut height
+                             float incar2[4];    // incar: x the cabin's cut height
+                             float spark_info[4];
+                             SparkStreak streaks[24]; };
 // The GS frame: half intensity like the PS2's render buffer, float so the frame alpha (As / 128, read by the
 // full-screen specular pass) is not clamped at 1.
 // bloom2: the SOFT level's share of the game's bloom intensity (before the screen blend)
@@ -723,6 +726,8 @@ public:
         if (sampler_) SDL_ReleaseGPUSampler(dev_, sampler_);
         if (white_) SDL_ReleaseGPUTexture(dev_, white_);
         if (d3d12_blit_rt_) SDL_ReleaseGPUTexture(dev_, d3d12_blit_rt_);   // gh29
+        if (effect_light_pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, effect_light_pipe_);
+        if (effect_light_fs_) SDL_ReleaseGPUShader(dev_, effect_light_fs_);
         for (auto* p : {night_pipe_[0], night_pipe_[1], light_pipe_, beam_pipe_, emissive_pipe_}) if (p) SDL_ReleaseGPUGraphicsPipeline(dev_, p);
         for (auto* sh : {vs_, fs_, fsq_vs_, spec_fs_, present_fs_, car_vs_, car_fs_, sun_vs_, sun_fs_, blur_fs_, post_fs_, post_lean_fs_, dof_fs_, light_fs_, night_fs_, beam_fs_, emissive_fs_, motion_fs_, drops_fs_}) if (sh) SDL_ReleaseGPUShader(dev_, sh);
         if (drops_pipe_) SDL_ReleaseGPUGraphicsPipeline(dev_, drops_pipe_);
@@ -1976,6 +1981,7 @@ private:
         Buf dw, dg;
         Buf ao;   // surface (FrameParams::Surface::ao): the half-size visibility (r) and view distance (g)
         Buf ao2;  // nightfix: the same after the half-size blur (ao.frag mode 3), what the composite reads
+        Buf light_src;
         Buf nc;   // night mode without MSAA: the copy of the frame the grade reads (with MSAA it reads the resolve)
         Buf pre2d;   // hdr: the frame just before the 2D stage (hdr_2d_snapshot), while the HDR output is on
         bool pre2d_valid = false;   // (this frame's: present compares with it, then clears it)
@@ -2168,6 +2174,100 @@ private:
         ct.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
         ct.blend_state.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B;
         ct.blend_state.enable_color_write_mask = true;
+    }
+    SDL_GPUShader* effect_light_fs_ = nullptr;
+    SDL_GPUGraphicsPipeline* effect_light_pipe_ = nullptr;
+    bool effect_light_tried_ = false;
+    SDL_GPUGraphicsPipeline* effect_light_pipeline() {
+        if (effect_light_tried_) return effect_light_pipe_;
+        effect_light_tried_ = true;
+        using namespace shaders;
+        effect_light_fs_ = shader(effect_light_frag_spv, sizeof effect_light_frag_spv, effect_light_frag_msl, SDL_GPU_SHADERSTAGE_FRAGMENT, 2, 1);
+        if (!effect_light_fs_) {
+            SDL_Log("b3gfx: effect lights: shader error %s", SDL_GetError());
+            return nullptr;
+        }
+        SDL_GPUColorTargetDescription ct{};
+        ct.format = kSceneFormat;
+        auto& bs = ct.blend_state;
+        bs.enable_blend = true;
+        bs.src_color_blendfactor = bs.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        bs.color_blend_op = SDL_GPU_BLENDOP_ADD;
+        bs.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
+        bs.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        bs.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+        bs.color_write_mask = SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B;
+        bs.enable_color_write_mask = true;
+        SDL_GPUGraphicsPipelineCreateInfo pi{};
+        pi.vertex_shader = fsq_vs_;
+        pi.fragment_shader = effect_light_fs_;
+        pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+        pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+        pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+        pi.multisample_state.sample_count = sample_count(msaa_);
+        pi.target_info.color_target_descriptions = &ct;
+        pi.target_info.num_color_targets = 1;
+        pi.target_info.depth_stencil_format = depth_format_;
+        pi.target_info.has_depth_stencil_target = true;
+        effect_light_pipe_ = SDL_CreateGPUGraphicsPipeline(dev_, &pi);
+        if (!effect_light_pipe_) SDL_Log("b3gfx: effect lights: pipeline error %s", SDL_GetError());
+        return effect_light_pipe_;
+    }
+    void draw_effect_lights(SDL_GPURenderPass* pass, SDL_GPUCommandBuffer* cmd, const Targets& t, const FrameParams& fp,
+                     SDL_GPUGraphicsPipeline*& bound) {
+        struct Payload {
+            float inv[16], eye[4];
+            LightGroup pair;
+        };
+        static_assert(sizeof(Payload) == 3920);
+        Payload u{};
+        if (!depth_src_ || !mat4_invert(fp.view_proj, u.inv)) return;
+        for (int k = 0; k < 3; ++k) u.eye[k] = fp.eye[k];
+        SDL_GPUTextureSamplerBinding tex[2] = {{t.light_src.t, clamp_sampler_}, {depth_src_, clamp_sampler_}};
+        SDL_BindGPUGraphicsPipeline(pass, effect_light_pipe_);
+        bound = effect_light_pipe_;
+        SDL_BindGPUFragmentSamplers(pass, 0, tex, 2);
+        const float* m = fp.view_proj;
+        const SDL_Rect all{0, 0, int(t.w), int(t.h)};
+        for (const auto& g : fp.effect_lights->groups) {
+            // Conservative projected AABB of both light spheres. A light behind
+            // the eye can still illuminate a visible wall within its range.
+            const float* b = g.lamp[1][3] > 0 ? g.lamp[1] : g.lamp[0];
+            float x0 = float(t.w), y0 = float(t.h), x1 = 0, y1 = 0;
+            bool full = false;
+            for (int i = 0; i < 8; ++i) {
+                float p[3];
+                const float radius = g.tint[3] == 4.f ? g.lamp[0][3] + .01f : 4.66f;
+                for (int k = 0; k < 3; ++k)
+                    p[k] = (i & (1 << k)) ? std::max(g.lamp[0][k], b[k]) + radius : std::min(g.lamp[0][k], b[k]) - radius;
+                float w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+                if (!std::isfinite(w) || w < .025f) {
+                    full = true;
+                    continue;
+                }
+
+                const float x = (.5f + .5f * (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w) * float(t.w);
+                const float y = (.5f - .5f * (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) * float(t.h);
+                x0 = std::min(x0, x);
+                y0 = std::min(y0, y);
+                x1 = std::max(x1, x);
+                y1 = std::max(y1, y);
+            }
+
+            SDL_Rect rect = all;
+            if (!full) {
+                const int l = int(std::clamp(x0 - 1, 0.f, float(t.w))), r = int(std::clamp(x1 + 2, 0.f, float(t.w)));
+                const int top = int(std::clamp(y0 - 1, 0.f, float(t.h))), bt = int(std::clamp(y1 + 2, 0.f, float(t.h)));
+                if (r <= l || bt <= top) continue;
+                rect = SDL_Rect{l, top, r - l, bt - top};
+            }
+            SDL_SetGPUScissor(pass, &rect);
+            u.pair = g;
+            SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+            SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+            ++stats_.draws;
+        }
+        SDL_SetGPUScissor(pass, &all);
     }
     SDL_GPUGraphicsPipeline* beam_pipeline() {
         if (beam_pipe_ || !beam_fs_) return beam_pipe_;
@@ -4849,6 +4949,7 @@ private:
 
     void release_targets(Targets& t) {
         for (auto* x : {t.scene, t.scene_resolve, t.bloom_src, t.depth, t.resolve, t.dof_depth, t.dof_colour, t.sd, t.sd_res, t.sd_fix, t.sd_copy}) if (x) SDL_ReleaseGPUTexture(dev_, x);
+        if (t.light_src.t) SDL_ReleaseGPUTexture(dev_, t.light_src.t);
         for (auto* b : {&t.zb[0], &t.zb[1], &t.bh, &t.bq[0], &t.bq[1], &t.bp[0], &t.bp[1], &t.dw, &t.dg, &t.ao, &t.ao2, &t.hz[0], &t.hz[1], &t.rm, &t.rr1[0], &t.rr2[0], &t.rr1[1], &t.rr2[1], &t.nc, &t.mv, &t.ma, &t.mt, &t.mn, &t.mir, &t.kept, &t.pre2d}) if (b->t) SDL_ReleaseGPUTexture(dev_, b->t);
         t = Targets{};
     }
@@ -5161,6 +5262,26 @@ private:
         fu.incar[2] = c.inside_cut;
         fu.incar[3] = c.inside_cut_z;
         fu.incar2[0] = c.inside_cut_y;
+        if (!env_face_ && !dof && !c.wheel && fp.effect_lights && !fp.effect_lights->streaks.empty()) {
+            fu.spark_info[1] = fp.effect_lights->paint_gain;
+            int count = 0;
+            for (const auto& item : fp.effect_lights->streaks) {
+                float d2 = 0;
+                for (int k = 0; k < 3; ++k) {
+                    const float offset = it.model[12 + k] - item.head[k];
+                    d2 += offset * offset;
+                }
+                if (d2 > 100.f) continue;
+                auto& seg = fu.streaks[count++];
+                seg = item;
+                for (int k = 0; k < 3; ++k) {
+                    seg.head[k] -= fp.eye[k];
+                    seg.tail[k] -= fp.eye[k];
+                }
+                if (count == 24) break;
+            }
+            fu.spark_info[0] = float(count);
+        }
         SDL_PushGPUFragmentUniformData(cmd, 0, &fu, sizeof fu);
         ++stats_.draws;
         SDL_DrawGPUIndexedPrimitives(pass, it.index_count, 1, it.first_index, 0, 0);
@@ -5804,7 +5925,9 @@ private:
         // (218 fps against 238 in the same race replay), so the split is the default; $B3_BLOOM_LEAN=1 opts into the lean form.
         static const bool lean_env = std::getenv("B3_BLOOM_LEAN") != nullptr;
         const bool lean_on = bloom_lean_ >= 0 ? bloom_lean_ != 0 : lean_env;   // fifauto: B3_PERF_BISECT's step
-        const bool lean = bloom && msaa_ > 1 && !fp.post_game && lean_on && !motion && !rr && post_lean_fs_ && ensure_bloom_src(t);
+        const bool effect_lights = fp.effect_lights && !env_face_ && effect_light_pipeline() && dof_ready() &&
+                            ensure_buf(t.light_src, t.w, t.h, "effects.source") && depth_pass();
+        const bool lean = bloom && msaa_ > 1 && !fp.post_game && lean_on && !motion && !rr && !effect_lights && post_lean_fs_ && ensure_bloom_src(t);
         // night mode (§17): the scene pass ends before the grade (its samples kept, resolved for the grade to read) and
         // resumes with its depth (the grade's sky / world split, the headlight pools, the coronas' depth test)
         const bool night = fp.night.on && night_fs_ && ensure_buf(t.nc, t.w, t.h, "t.nc");
@@ -5832,8 +5955,8 @@ private:
         SDL_GPUTexture* const resolve_to = lean ? t.bloom_src : t.scene_resolve;
         const bool hdr2d = overlay && overlay_only == 0 && hdr_2d_wanted(t);   // hdr: the copy before the 2D stage
         if (msaa_ > 1) {
-            ci.store_op = (!lean && (blur || bloom || dof || motion || rr)) || (night && !(night_diag_ & 4)) || ao_split || hdr2d ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_RESOLVE;
-            ci.resolve_texture = night ? t.nc.t : resolve_to;   // night: the part before the grade resolves into its copy
+            ci.store_op = (!lean && (blur || bloom || dof || motion || rr || effect_lights)) || (night && !(night_diag_ & 4)) || ao_split || hdr2d ? SDL_GPU_STOREOP_RESOLVE_AND_STORE : SDL_GPU_STOREOP_RESOLVE;
+            ci.resolve_texture = night ? t.nc.t : effect_lights ? t.light_src.t : resolve_to;
         } else {
             ci.store_op = SDL_GPU_STOREOP_STORE;
         }
@@ -5856,7 +5979,7 @@ private:
         sd_.begun = false;
         sd_.mask_on = sd_.bound_mask = false;
         // the last pass that reads it: the target is not stored at that break and is left out after it
-        const int sd_last = dof || motion || rr ? 6 : night_spot ? 5 : ao_split ? 2 : -1;
+        const int sd_last = dof || motion || rr || effect_lights ? 6 : night_spot ? 5 : ao_split ? 2 : -1;
         sd_.keep = !(sd_last == 2 || (sd_last == 5 && !ao_split));
         SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &ci, 1, &di);
         sh_live_ = sun_shadow && !moon_shadow;   // the track draws below take the map (draw_item); at night the spot pass does
@@ -5890,6 +6013,25 @@ private:
         };
         for (int phase = 0; phase < 7; ++phase) {
             if (neg && phase >= 2) { clamp_frame(pass, cmd, bound); neg = false; }   // the specular and on read the frame
+            if (phase == 6 && effect_lights) {
+                SDL_EndGPURenderPass(pass);
+                depth_fix();
+                // All opaque depth writers are finished. Later post passes read
+                // the same resolved depth without attaching it to this pass.
+                sd_.scene = nullptr;
+                if (msaa_ > 1)
+                    ci.resolve_texture = resolve_to;
+                else {
+                    SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
+                    SDL_GPUTextureLocation from{}, to{};
+                    from.texture = t.scene;
+                    to.texture = t.light_src.t;
+                    SDL_CopyGPUTextureToTexture(cp, &from, &to, t.w, t.h, 1, false);
+                    SDL_EndGPUCopyPass(cp);
+                }
+                resume();
+                draw_effect_lights(pass, cmd, t, fp, bound);
+            }
             if (phase == 6 && rr) {   // roadrefl: after the night's grade and lights, before the motion blur and the bloom
                 // (with the bloom: one end of the pass for both, its chain on the same resolve)
                 const bool share = bloom && !lean && !motion;
@@ -6055,7 +6197,7 @@ private:
                 if (sd_last == 5) sd_.scene = nullptr;   // scenedepth: no later reader
                 SDL_GPUTexture* src = t.nc.t;   // MSAA: the pass resolved into it; else copied here
                 if (msaa_ > 1) {
-                    ci.resolve_texture = resolve_to;
+                    ci.resolve_texture = effect_lights ? t.light_src.t : resolve_to;
                 } else {
                     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
                     SDL_GPUTextureLocation from{}, to{};

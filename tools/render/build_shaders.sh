@@ -22,7 +22,7 @@ SRC=$PORT/src/b3gfx/shaders
 OUT=$PORT/build/shaders
 mkdir -p "$OUT"
 # every shader, in the header's order (d3d12: one list for the SPIR-V / MSL / HLSL pass, the DXIL pass and the header)
-SHADERS="mesh.vert mesh.frag fullscreen.vert specular.frag present.frag car.vert car.frag sun.vert sun.frag blur.frag post.frag post_lean.frag dof.frag light.frag ao.frag night.frag shadow.frag shadow_mesh.frag mesh_shadow.frag beam.frag emissive.frag motion.frag drops.frag mesh_depth.frag mesh_shadow_depth.frag car_depth.frag sdfix.frag mesh_rmask.frag roadrefl.frag haze.frag"
+SHADERS="mesh.vert mesh.frag fullscreen.vert specular.frag present.frag car.vert car.frag sun.vert sun.frag blur.frag post.frag post_lean.frag dof.frag light.frag ao.frag night.frag shadow.frag shadow_mesh.frag mesh_shadow.frag beam.frag emissive.frag motion.frag drops.frag mesh_depth.frag mesh_shadow_depth.frag car_depth.frag sdfix.frag mesh_rmask.frag roadrefl.frag haze.frag effect_light.frag"
 for s in $SHADERS; do
     # mesh_shadow.frag: mesh.frag with SUN_SHADOW defined (the track draws that receive the sun shadow)
     # scenedepth: mesh_depth.frag / mesh_shadow_depth.frag / car_depth.frag with SCENE_DEPTH (the scene depth target)
@@ -49,7 +49,7 @@ partner() {
         mesh.frag|mesh_shadow.frag|light.frag|emissive.frag|shadow_mesh.frag|mesh_depth.frag|mesh_shadow_depth.frag|mesh_rmask.frag) echo mesh.vert ;;
         car.frag|shadow.frag|car_depth.frag) echo car.vert ;;
         sun.frag) echo sun.vert ;;
-        specular.frag|present.frag|blur.frag|post.frag|post_lean.frag|dof.frag|ao.frag|night.frag|beam.frag|motion.frag|drops.frag|sdfix.frag|roadrefl.frag|haze.frag) echo fullscreen.vert ;;
+        specular.frag|present.frag|blur.frag|post.frag|post_lean.frag|dof.frag|ao.frag|night.frag|beam.frag|motion.frag|drops.frag|sdfix.frag|roadrefl.frag|haze.frag|effect_light.frag) echo fullscreen.vert ;;
         *) echo "build_shaders.sh: $1 has no vertex shader in partner() (add its pipeline's pair)" >&2; return 1 ;;
     esac
 }

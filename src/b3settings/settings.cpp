@@ -73,6 +73,8 @@ const Key kKeys[] = {
     {"sparks", nullptr, &Settings::sparks, 0, 3},                           // effects2 (levels; true / false still read)
     {"scrapes", &Settings::scrapes, nullptr, 0, 0},
     {"popcorn", nullptr, &Settings::popcorn, 0, 3},
+    {"boost_light", nullptr, &Settings::boost_light, 0, 3},
+    {"spark_light", nullptr, &Settings::spark_light, 0, 3},
     {"extra_particles", &Settings::extra_particles, nullptr, 0, 0},       // extraparticles (drawn only)
     {"damage", &Settings::damage, nullptr, 0, 0},
     {"glass_damage", &Settings::glass_damage, nullptr, 0, 0},
@@ -314,6 +316,8 @@ Settings on_battery(Settings s) {
     s.sparks = std::min(s.sparks, int(kLevelMedium));
     s.popcorn = std::min(s.popcorn, int(kLevelMedium));
     s.extra_particles = false;   // extraparticles
+    s.boost_light = 0;
+    s.spark_light = 0;
     return s;
 }
 
@@ -369,6 +373,8 @@ Settings with_preset(Settings s, Preset p) {
         s.whole_track = false;
         s.sun_shadows = false;   // sunshadow: a remaster feature (the other presets leave the row as it is)
         s.extra_particles = false;   // extraparticles: likewise
+        s.boost_light = 0;
+        s.spark_light = 0;
         s.tunnel_lights = 0;     // nightfix: TUNNEL LIGHTS Game, the PS2's look (the other presets leave it)
         s.road_reflections = 0;  // roadrefl: a remaster feature (the other presets leave it)
         s.lamp_shadows = 0;      // nightshadow: likewise
@@ -391,6 +397,8 @@ Settings with_preset(Settings s, Preset p) {
         s.popcorn = kLevelLow;
         s.sun_shadows = false;       // sunshadow: the extra pass is for faster cards
         s.extra_particles = false;   // extraparticles: likewise
+        s.boost_light = 0;
+        s.spark_light = 0;
         s.road_reflections = 0;      // roadrefl: its passes are for faster cards
         s.lamp_shadows = 0;          // nightshadow: likewise
         s.headlight_beams = 0;       // headbeam: Classic
